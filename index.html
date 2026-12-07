@@ -3,61 +3,53 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Radar de Ofertas — Região</title>
-
-  <!-- Leaflet CSS (Mapa gratuito sem API Key) -->
+  <title>Radar de Ofertas — Regional</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
   <style>
     :root {
-      --primary: #0f2942;
-      --primary-light: #1a3f63;
-      --accent: #eab308;
-      --accent-dark: #ca8a04;
-      --success: #16a34a;
-      --danger: #dc2626;
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --text: #0f172a;
+      --navy: #0f2942;
+      --navy-2: #183b5d;
+      --gold: #eab308;
+      --gold-dark: #ca8a04;
+      --green: #16a34a;
+      --red: #dc2626;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --ink: #0f172a;
       --muted: #64748b;
-      --border: #e2e8f0;
-      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.16), 0 8px 10px -6px rgba(15, 23, 42, 0.1);
+      --line: #e2e8f0;
+      --shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Inter', sans-serif;
-      -webkit-tap-highlight-color: transparent;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
     }
 
-    body, html {
-      height: 100%;
+    html, body {
       width: 100%;
+      height: 100%;
       overflow: hidden;
       background: var(--bg);
-      color: var(--text);
+      color: var(--ink);
     }
 
-    /* TOPO FIXO */
-    .top-bar {
+    /* CABEÇALHO FIXO */
+    .topbar {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
       z-index: 1000;
-      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      background: linear-gradient(135deg, var(--navy), var(--navy-2));
       color: #fff;
       padding: 10px 12px 8px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
     }
 
-    .header-row {
+    .topbar-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -69,67 +61,58 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      font-weight: 800;
       font-size: 16px;
-      letter-spacing: -0.3px;
+      font-weight: 800;
     }
 
-    .brand-badge {
-      background: var(--accent);
-      color: var(--primary);
-      padding: 4px 7px;
-      border-radius: 8px;
-      font-size: 14px;
+    .brand-tag {
+      background: var(--gold);
+      color: var(--navy);
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 7px;
+      border-radius: 6px;
+      letter-spacing: 0.4px;
     }
 
-    .header-actions {
+    .topbar-actions {
       display: flex;
-      align-items: center;
       gap: 6px;
     }
 
-    .btn-top {
+    .btn {
       border: none;
       border-radius: 8px;
-      padding: 6px 10px;
+      padding: 7px 11px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      transition: transform 0.15s ease, opacity 0.15s ease;
     }
 
-    .btn-top:active {
-      transform: scale(0.96);
-    }
-
-    .btn-merchant {
-      background: var(--accent);
-      color: var(--primary);
-    }
-
-    .btn-view {
-      background: rgba(255, 255, 255, 0.16);
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.15);
       color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.24);
     }
 
-    /* BUSCA */
-    .search-box {
+    .btn-gold {
+      background: var(--gold);
+      color: var(--navy);
+    }
+
+    .search-wrap {
       position: relative;
       margin-bottom: 8px;
     }
 
-    .search-box input {
+    .search-wrap input {
       width: 100%;
       padding: 8px 34px 8px 12px;
-      border-radius: 10px;
       border: none;
+      border-radius: 10px;
       font-size: 13px;
       background: #fff;
-      color: var(--text);
+      color: var(--ink);
       outline: none;
     }
 
@@ -138,20 +121,20 @@
       right: 10px;
       top: 50%;
       transform: translateY(-50%);
-      background: none;
       border: none;
+      background: none;
       color: var(--muted);
-      font-size: 15px;
+      font-size: 14px;
+      font-weight: 700;
       cursor: pointer;
       display: none;
     }
 
-    /* ABAS DE CIDADES */
     .city-tabs {
       display: flex;
       gap: 6px;
       overflow-x: auto;
-      padding-bottom: 4px;
+      padding-bottom: 2px;
       scrollbar-width: none;
     }
 
@@ -171,29 +154,27 @@
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      transition: all 0.18s ease;
+      gap: 6px;
     }
 
     .city-tab.active {
-      background: var(--accent);
-      color: var(--primary);
-      border-color: var(--accent);
+      background: var(--gold);
+      color: var(--navy);
+      border-color: var(--gold);
       font-weight: 800;
     }
 
-    .city-count {
-      background: rgba(15, 23, 42, 0.22);
-      color: inherit;
+    .city-badge {
+      background: rgba(15, 23, 42, 0.2);
       padding: 1px 6px;
       border-radius: 999px;
       font-size: 11px;
     }
 
-    /* FILTRO DE CATEGORIAS FLUTUANTE */
-    .category-bar {
+    /* CATEGORIAS */
+    .cat-bar {
       position: fixed;
-      top: 124px;
+      top: 132px;
       left: 0;
       right: 0;
       z-index: 900;
@@ -205,200 +186,168 @@
       pointer-events: none;
     }
 
-    .category-bar::-webkit-scrollbar {
+    .cat-bar::-webkit-scrollbar {
       display: none;
     }
 
-    .cat-chip {
+    .cat-btn {
       pointer-events: auto;
       flex: 0 0 auto;
       background: #fff;
-      color: var(--text);
-      border: 1px solid var(--border);
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+      color: var(--ink);
+      border: 1px solid var(--line);
       border-radius: 999px;
       padding: 5px 11px;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
       cursor: pointer;
     }
 
-    .cat-chip.active {
-      background: var(--primary);
+    .cat-btn.active {
+      background: var(--navy);
       color: #fff;
-      border-color: var(--primary);
+      border-color: var(--navy);
     }
 
-    /* MAPA EM TELA CHEIA */
+    /* ÁREA DO MAPA E LISTA */
     #map {
       position: fixed;
-      top: 118px;
-      bottom: 0;
+      top: 126px;
       left: 0;
       right: 0;
+      bottom: 0;
       z-index: 1;
-      background: #e2e8f0;
+      background: #cbd5e1;
     }
 
-    /* PINOS INTELIGENTES NO MAPA */
-    .offer-pin-wrapper {
-      background: transparent !important;
-      border: none !important;
-    }
-
-    .offer-pin {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: #ffffff;
-      color: var(--text);
-      border: 2px solid var(--primary);
-      border-radius: 12px;
-      padding: 4px 8px 4px 5px;
-      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.28);
-      white-space: nowrap;
-      transform: translate(-50%, -100%);
-      transition: transform 0.15s ease;
-      cursor: pointer;
-    }
-
-    .offer-pin:hover {
-      transform: translate(-50%, -105%) scale(1.04);
-      z-index: 9999;
-    }
-
-    .offer-pin.featured {
-      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
-      border: 2.5px solid var(--accent-dark);
-      box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.35), 0 8px 18px rgba(15, 23, 42, 0.3);
-    }
-
-    .offer-pin::after {
-      content: '';
-      position: absolute;
-      bottom: -8px;
+    .map-status {
+      position: fixed;
+      top: 174px;
       left: 50%;
       transform: translateX(-50%);
-      border-width: 8px 7px 0;
-      border-style: solid;
-      border-color: var(--primary) transparent transparent transparent;
-    }
-
-    .offer-pin.featured::after {
-      border-color: var(--accent-dark) transparent transparent transparent;
-    }
-
-    .pin-thumb {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      object-fit: cover;
-      background: #f1f5f9;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-      flex-shrink: 0;
-    }
-
-    .pin-info {
-      display: flex;
-      flex-direction: column;
-      line-height: 1.1;
-    }
-
-    .pin-price {
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--success);
-    }
-
-    .pin-title {
-      font-size: 10px;
-      font-weight: 600;
-      color: var(--text);
-      max-width: 96px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .pin-badge-extra {
-      position: absolute;
-      top: -7px;
-      right: -7px;
-      background: var(--danger);
+      z-index: 820;
+      background: rgba(15, 23, 42, 0.85);
       color: #fff;
-      font-size: 10px;
-      font-weight: 800;
-      padding: 1px 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 12px;
       border-radius: 999px;
-      border: 1.5px solid #fff;
+      display: none;
     }
 
-    .pin-badge-star {
-      position: absolute;
-      top: -8px;
-      left: -6px;
-      background: var(--accent);
-      color: var(--primary);
-      font-size: 9px;
-      font-weight: 800;
-      padding: 1px 5px;
-      border-radius: 6px;
-      border: 1px solid #fff;
+    .list-panel {
+      position: fixed;
+      top: 168px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 800;
+      background: var(--bg);
+      overflow-y: auto;
+      padding: 12px 12px 84px;
+      display: none;
     }
 
-    /* BOTÃO GPS FLUTUANTE */
-    .btn-gps {
+    .list-panel.active {
+      display: block;
+    }
+
+    .gps-fab {
       position: fixed;
       right: 14px;
-      bottom: 24px;
+      bottom: 22px;
       z-index: 850;
       width: 44px;
       height: 44px;
       border-radius: 50%;
+      border: 1px solid var(--line);
       background: #fff;
-      border: 1px solid var(--border);
+      color: var(--navy);
+      font-size: 11px;
+      font-weight: 900;
       box-shadow: var(--shadow);
-      font-size: 19px;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
 
-    /* CARTÃO INFERIOR (BOTTOM SHEET DA LOJA) */
-    .store-sheet {
+    /* PINOS DO MAPA */
+    .pin-wrap {
+      background: transparent;
+      border: none;
+    }
+
+    .pin-box {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      background: #fff;
+      color: var(--ink);
+      border: 2px solid var(--navy);
+      border-radius: 11px;
+      padding: 4px 8px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+      white-space: nowrap;
+      transform: translate(-50%, -100%);
+      cursor: pointer;
+    }
+
+    .pin-box.featured {
+      background: #fffbeb;
+      border: 2.5px solid var(--gold-dark);
+      box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.3), 0 8px 18px rgba(15, 23, 42, 0.28);
+    }
+
+    .pin-price {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--green);
+      line-height: 1.15;
+    }
+
+    .pin-name {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink);
+      max-width: 105px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pin-count {
+      position: absolute;
+      top: -7px;
+      right: -7px;
+      background: var(--red);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 999px;
+    }
+
+    /* CARTÃO INFERIOR DA LOJA */
+    .sheet {
       position: fixed;
       left: 0;
       right: 0;
       bottom: 0;
       z-index: 1100;
       background: #fff;
-      border-top-left-radius: 20px;
-      border-top-right-radius: 20px;
-      box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.22);
-      padding: 12px 16px 18px;
+      border-top-left-radius: 18px;
+      border-top-right-radius: 18px;
+      box-shadow: 0 -10px 28px rgba(15, 23, 42, 0.22);
+      padding: 14px 16px 20px;
       transform: translateY(105%);
-      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.22s ease;
       max-height: 76vh;
       overflow-y: auto;
     }
 
-    .store-sheet.open {
+    .sheet.open {
       transform: translateY(0);
     }
 
-    .sheet-handle {
-      width: 40px;
-      height: 4px;
-      background: #cbd5e1;
-      border-radius: 999px;
-      margin: 0 auto 10px;
-    }
-
-    .sheet-header {
+    .sheet-top {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
@@ -406,184 +355,131 @@
       margin-bottom: 10px;
     }
 
-    .store-title {
+    .sheet-title {
       font-size: 17px;
       font-weight: 800;
-      color: var(--primary);
+      color: var(--navy);
     }
 
-    .store-meta {
+    .sheet-sub {
       font-size: 12px;
       color: var(--muted);
       margin-top: 2px;
     }
 
-    .btn-close-sheet {
-      background: #f1f5f9;
-      border: none;
+    .close-btn {
       width: 30px;
       height: 30px;
       border-radius: 50%;
-      font-size: 16px;
+      border: none;
+      background: #f1f5f9;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 800;
       cursor: pointer;
-      color: var(--text);
       flex-shrink: 0;
     }
 
-    .sheet-actions {
+    .sheet-cta {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
-    .free-plan-notice {
-      background: #f1f5f9;
+    .cta-link {
+      text-decoration: none;
+      text-align: center;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .cta-route {
+      background: var(--navy);
+    }
+
+    .cta-whats {
+      background: var(--green);
+    }
+
+    .free-box {
+      background: #f8fafc;
       border: 1px dashed #cbd5e1;
       color: var(--muted);
       font-size: 12px;
-      padding: 9px 11px;
-      border-radius: 10px;
-      margin-bottom: 12px;
-      line-height: 1.35;
-    }
-
-    .btn-action {
       padding: 10px 12px;
       border-radius: 10px;
-      border: none;
-      font-size: 13px;
-      font-weight: 700;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      cursor: pointer;
+      margin-bottom: 12px;
     }
 
-    .btn-route {
-      background: var(--primary);
-      color: #fff;
-    }
-
-    .btn-whats {
-      background: var(--success);
-      color: #fff;
-    }
-
-    /* LISTA DE OFERTAS DENTRO DO CARTÃO */
-    .sheet-offers {
+    .offers-stack {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
 
-    .offer-row-card {
+    .offer-item {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 10px;
-      padding: 10px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
       background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
     }
 
-    .offer-row-card.featured {
-      border-color: var(--accent-dark);
+    .offer-item.featured {
       background: #fffbeb;
+      border-color: var(--gold-dark);
     }
 
-    .offer-row-img {
-      width: 56px;
-      height: 56px;
-      border-radius: 10px;
-      object-fit: cover;
-      background: #e2e8f0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 26px;
-      flex-shrink: 0;
-    }
-
-    .offer-row-body {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .offer-row-title {
+    .offer-prod {
       font-size: 14px;
       font-weight: 700;
-      color: var(--text);
     }
 
-    .offer-row-valid {
+    .offer-meta {
       font-size: 11px;
       color: var(--muted);
       margin-top: 2px;
     }
 
-    .offer-row-prices {
+    .offer-price-row {
       display: flex;
       align-items: baseline;
       gap: 6px;
       margin-top: 4px;
     }
 
-    .price-old {
+    .old-price {
       font-size: 11px;
       color: var(--muted);
       text-decoration: line-through;
     }
 
-    .price-new {
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--success);
+    .new-price {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--green);
     }
 
-    .btn-share-mini {
+    .share-btn {
       background: #fff;
-      border: 1px solid var(--border);
+      border: 1px solid var(--line);
+      color: var(--navy);
       border-radius: 8px;
-      padding: 6px 8px;
-      font-size: 12px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 700;
       cursor: pointer;
-      color: var(--primary);
-      font-weight: 600;
     }
 
-    /* MODO LISTA (ALTERNATIVA AO MAPA) */
-    .list-view {
-      position: fixed;
-      top: 158px;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 800;
-      background: var(--bg);
-      overflow-y: auto;
-      padding: 12px 12px 80px;
-      display: none;
-    }
-
-    .list-view.active {
-      display: block;
-    }
-
-    .section-label {
-      font-size: 13px;
-      font-weight: 800;
-      color: var(--primary);
-      margin: 6px 0 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    /* MODAL DO LOJISTA & ADMIN */
-    .modal-backdrop {
+    /* MODAL LOJISTA & ADMIN */
+    .modal-bg {
       position: fixed;
       inset: 0;
       z-index: 2000;
@@ -594,119 +490,109 @@
       padding: 14px;
     }
 
-    .modal-backdrop.open {
+    .modal-bg.open {
       display: flex;
     }
 
-    .modal-card {
-      background: #fff;
+    .modal-box {
       width: 100%;
       max-width: 460px;
       max-height: 92vh;
       overflow-y: auto;
-      border-radius: 18px;
-      padding: 18px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
       box-shadow: var(--shadow);
     }
 
-    .modal-header {
+    .modal-head {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       margin-bottom: 12px;
     }
 
-    .modal-header h2 {
-      font-size: 17px;
+    .modal-head h2 {
+      font-size: 16px;
       font-weight: 800;
-      color: var(--primary);
+      color: var(--navy);
     }
 
-    /* ABAS INTERNAS DO MODAL */
-    .modal-tabs {
+    .subtabs {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
-      gap: 6px;
+      gap: 5px;
       background: #f1f5f9;
       padding: 4px;
-      border-radius: 12px;
-      margin-bottom: 14px;
+      border-radius: 10px;
+      margin-bottom: 12px;
     }
 
-    .modal-tab-btn {
+    .subtab {
       border: none;
       background: transparent;
-      padding: 8px 6px;
-      border-radius: 9px;
-      font-size: 11px;
-      font-weight: 700;
       color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 7px 6px;
+      border-radius: 8px;
       cursor: pointer;
-      transition: all 0.15s ease;
     }
 
-    .modal-tab-btn.active {
+    .subtab.active {
       background: #fff;
-      color: var(--primary);
+      color: var(--navy);
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
 
-    .form-group {
+    .field {
       margin-bottom: 10px;
     }
 
-    .form-group label {
+    .field label {
       display: block;
       font-size: 12px;
       font-weight: 700;
-      color: var(--text);
       margin-bottom: 4px;
     }
 
-    .form-group input,
-    .form-group select {
+    .field input,
+    .field select {
       width: 100%;
-      padding: 9px 11px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
       font-size: 13px;
-      outline: none;
       background: #fff;
     }
 
-    .form-group input[readonly] {
+    .field input[readonly] {
       background: #f8fafc;
       color: var(--muted);
       font-family: monospace;
-      font-size: 12px;
     }
 
-    .form-row {
+    .two-col {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
     }
 
-    /* MINI MAPA SELETOR DE LOCALIZAÇÃO DA LOJA */
-    .picker-toolbar {
+    .picker-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 6px;
       margin-bottom: 6px;
-      flex-wrap: wrap;
-    }
-
-    .picker-hint {
       font-size: 11px;
       color: var(--muted);
       font-weight: 600;
     }
 
-    .btn-mini-action {
+    .mini-btn {
       background: #f1f5f9;
-      color: var(--primary);
-      border: 1px solid var(--border);
+      border: 1px solid var(--line);
+      color: var(--navy);
       border-radius: 7px;
       padding: 4px 8px;
       font-size: 11px;
@@ -714,94 +600,91 @@
       cursor: pointer;
     }
 
-    #storePickerMap {
+    #pickerMap {
       width: 100%;
-      height: 190px;
-      border-radius: 12px;
-      border: 1.5px solid var(--border);
-      margin-bottom: 10px;
-      z-index: 1;
+      height: 175px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      margin-bottom: 8px;
       background: #e2e8f0;
     }
 
-    .checkbox-row {
+    .check-box {
       display: flex;
       align-items: center;
       gap: 8px;
       background: #fffbeb;
       border: 1px solid #fde68a;
-      padding: 9px 11px;
-      border-radius: 10px;
-      margin: 10px 0 14px;
-      font-size: 13px;
-      font-weight: 600;
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      font-weight: 700;
       color: #92400e;
     }
 
-    .btn-submit {
+    .submit-btn {
       width: 100%;
-      padding: 12px;
-      background: var(--primary);
-      color: #fff;
       border: none;
       border-radius: 10px;
-      font-size: 14px;
+      padding: 11px;
+      background: var(--navy);
+      color: #fff;
+      font-size: 13px;
       font-weight: 800;
       cursor: pointer;
     }
 
-    .admin-box {
-      border: 1px solid var(--border);
+    .card-box {
+      border: 1px solid var(--line);
       background: #f8fafc;
       border-radius: 12px;
       padding: 12px;
       margin-bottom: 12px;
     }
 
-    .admin-box-title {
+    .card-box-title {
       font-size: 13px;
       font-weight: 800;
-      color: var(--primary);
+      color: var(--navy);
       margin-bottom: 8px;
     }
 
-    .admin-store-item {
+    .admin-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       padding: 8px 0;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--line);
       font-size: 12px;
     }
 
-    .admin-store-item:last-child {
+    .admin-row:last-child {
       border-bottom: none;
     }
 
-    .admin-store-item select {
+    .admin-row select {
       width: auto;
       padding: 5px 8px;
       font-size: 11px;
       font-weight: 700;
     }
 
-    /* TOAST DE FEEDBACK */
     .toast {
       position: fixed;
-      bottom: 24px;
+      bottom: 22px;
       left: 50%;
       transform: translateX(-50%) translateY(80px);
       z-index: 3000;
-      background: var(--primary);
+      background: var(--navy);
       color: #fff;
-      padding: 10px 16px;
+      padding: 9px 15px;
       border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 12px;
+      font-weight: 700;
       box-shadow: var(--shadow);
-      transition: transform 0.25s ease;
-      white-space: nowrap;
+      transition: transform 0.22s ease;
     }
 
     .toast.show {
@@ -810,1135 +693,851 @@
   </style>
 </head>
 <body>
-
-  <!-- TOPO FIXO -->
-  <header class="top-bar">
-    <div class="header-row">
+  <header class="topbar">
+    <div class="topbar-head">
       <div class="brand">
-        <span class="brand-badge">📍</span>
+        <span class="brand-tag">RADAR</span>
         <span>Radar de Ofertas</span>
       </div>
-      <div class="header-actions">
-        <button class="btn-top btn-view" id="toggleViewBtn" onclick="toggleViewMode()">📋 Lista</button>
-        <button class="btn-top btn-merchant" onclick="openMerchantModal('offer')">+ Lojista</button>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost" id="viewToggleBtn" onclick="toggleView()">Lista</button>
+        <button type="button" class="btn btn-gold" onclick="openModal('offer')">+ Lojista</button>
       </div>
     </div>
 
-    <div class="search-box">
-      <input type="text" id="searchInput" placeholder="Buscar produto ou loja (ex: carne, arroz, cerveja)..." oninput="handleSearch()" />
-      <button class="search-clear" id="searchClear" onclick="clearSearch()">✕</button>
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="Buscar produto ou loja..." oninput="onSearch()" />
+      <button type="button" class="search-clear" id="searchClearBtn" onclick="clearSearch()">X</button>
     </div>
 
     <nav class="city-tabs" id="cityTabs"></nav>
   </header>
 
-  <!-- CHIPS DE CATEGORIAS -->
-  <div class="category-bar" id="categoryBar"></div>
-
-  <!-- MAPA INTERATIVO -->
+  <div class="cat-bar" id="catBar"></div>
   <main id="map"></main>
+  <div class="map-status" id="mapStatus">Modo offline/simplificado — use "Lista" para ver as ofertas</div>
+  <button type="button" class="gps-fab" onclick="goToGPS()">GPS</button>
+  <section class="list-panel" id="listPanel"></section>
 
-  <!-- BOTÃO CENTRALIZAR GPS -->
-  <button class="btn-gps" title="Minha localização" onclick="centerOnUserGPS()">🎯</button>
-
-  <!-- VISÃO EM LISTA (ALTERNATIVA) -->
-  <section class="list-view" id="listView"></section>
-
-  <!-- CARTÃO INFERIOR DA LOJA SELECIONADA -->
-  <aside class="store-sheet" id="storeSheet">
-    <div class="sheet-handle"></div>
-    <div class="sheet-header">
+  <!-- CARTÃO INFERIOR DA LOJA -->
+  <aside class="sheet" id="storeSheet">
+    <div class="sheet-top">
       <div>
-        <div class="store-title" id="sheetStoreName">Nome da Loja</div>
-        <div class="store-meta" id="sheetStoreMeta">Endereço • Distância</div>
+        <div class="sheet-title" id="sheetName">Loja</div>
+        <div class="sheet-sub" id="sheetAddress">Endereco</div>
       </div>
-      <button class="btn-close-sheet" onclick="closeStoreSheet()">✕</button>
+      <button type="button" class="close-btn" onclick="closeSheet()">X</button>
     </div>
 
-    <div class="sheet-actions" id="sheetPaidActions">
-      <a class="btn-action btn-route" id="sheetRouteBtn" href="#" target="_blank" rel="noopener">🗺️ Traçar Rota</a>
-      <a class="btn-action btn-whats" id="sheetWhatsBtn" href="#" target="_blank" rel="noopener">💬 WhatsApp</a>
+    <div class="sheet-cta" id="paidCta">
+      <a class="cta-link cta-route" id="routeLink" href="#" target="_blank" rel="noopener">Tracar Rota</a>
+      <a class="cta-link cta-whats" id="whatsLink" href="#" target="_blank" rel="noopener">WhatsApp</a>
     </div>
 
-    <div class="free-plan-notice" id="sheetFreeNotice" style="display: none;">
-      Vitrine básica: rota no GPS e WhatsApp direto são liberados para estabelecimentos parceiros em destaque.
+    <div class="free-box" id="freeBox" style="display: none;">
+      Vitrine basica: rota GPS e WhatsApp direto sao liberados para lojas nos planos Destaque ou Master.
     </div>
 
-    <div class="sheet-offers" id="sheetOffersList"></div>
+    <div class="offers-stack" id="sheetOffers"></div>
   </aside>
 
-  <!-- MODAL DO LOJISTA & ADMIN -->
-  <div class="modal-backdrop" id="merchantModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="merchantModalTitle">📢 Área do Lojista</h2>
-        <button class="btn-close-sheet" onclick="closeMerchantModal()">✕</button>
+  <!-- MODAL LOJISTA & ADMIN -->
+  <div class="modal-bg" id="appModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="modalTitle">Area do Lojista</h2>
+        <button type="button" class="close-btn" onclick="closeModal()">X</button>
       </div>
 
-      <div class="modal-tabs">
-        <button type="button" class="modal-tab-btn active" id="tabOfferBtn" onclick="switchMerchantTab('offer')">
-          🏷️ Oferta
-        </button>
-        <button type="button" class="modal-tab-btn" id="tabStoreBtn" onclick="switchMerchantTab('store')">
-          🏪 Nova Loja
-        </button>
-        <button type="button" class="modal-tab-btn" id="tabAdminBtn" onclick="switchMerchantTab('admin')">
-          ⚙️ Admin
-        </button>
+      <div class="subtabs">
+        <button type="button" class="subtab active" id="tabOffer" onclick="setModalTab('offer')">Oferta</button>
+        <button type="button" class="subtab" id="tabStore" onclick="setModalTab('store')">Nova Loja</button>
+        <button type="button" class="subtab" id="tabAdmin" onclick="setModalTab('admin')">Admin</button>
       </div>
 
-      <!-- FORMULÁRIO 1: PUBLICAR OFERTA -->
-      <form id="offerForm" onsubmit="submitNewOffer(event)">
-        <div class="form-group">
+      <!-- FORM OFERTA -->
+      <form id="offerForm" onsubmit="saveOffer(event)">
+        <div class="field">
           <label>Cidade</label>
-          <select id="formCity" required onchange="populateStoresSelect()"></select>
+          <select id="offerCity" required onchange="fillStoreSelect()"></select>
         </div>
-
-        <div class="form-group">
-          <label>Estabelecimento</label>
-          <select id="formStore" required></select>
+        <div class="field">
+          <label>Loja</label>
+          <select id="offerStore" required></select>
         </div>
-
-        <div class="form-row">
-          <div class="form-group">
+        <div class="two-col">
+          <div class="field">
             <label>Categoria</label>
-            <select id="formCategory" required>
-              <option value="Carnes">🥩 Carnes</option>
-              <option value="Hortifrúti">🥬 Hortifrúti</option>
-              <option value="Bebidas">🍺 Bebidas</option>
-              <option value="Mercearia">🛒 Mercearia</option>
-              <option value="Padaria">🥖 Padaria</option>
-              <option value="Farmácia">💊 Farmácia</option>
+            <select id="offerCat" required>
+              <option value="Carnes">Carnes</option>
+              <option value="Hortifruti">Hortifruti</option>
+              <option value="Bebidas">Bebidas</option>
+              <option value="Mercearia">Mercearia</option>
+              <option value="Padaria">Padaria</option>
+              <option value="Farmacia">Farmacia</option>
             </select>
           </div>
-          <div class="form-group">
+          <div class="field">
             <label>Unidade</label>
-            <select id="formUnit">
+            <select id="offerUnit">
               <option value="kg">kg</option>
               <option value="un">un</option>
-              <option value="cx">cx / fardo</option>
+              <option value="cx">cx</option>
               <option value="pct">pct</option>
               <option value="L">L</option>
             </select>
           </div>
         </div>
-
-        <div class="form-group">
+        <div class="field">
           <label>Produto em Oferta</label>
-          <input type="text" id="formProduct" placeholder="Ex: Contrafilé Bovino Resfriado" required />
+          <input type="text" id="offerProduct" placeholder="Ex: Contrafile Bovino" required />
         </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label>Preço Normal (opcional)</label>
-            <input type="number" step="0.01" id="formOldPrice" placeholder="39.90" />
+        <div class="two-col">
+          <div class="field">
+            <label>Preco Normal</label>
+            <input type="number" step="0.01" id="offerOldPrice" placeholder="39.90" />
           </div>
-          <div class="form-group">
-            <label>Preço Oferta (R$)</label>
-            <input type="number" step="0.01" id="formPrice" placeholder="28.90" required />
+          <div class="field">
+            <label>Preco Oferta (R$)</label>
+            <input type="number" step="0.01" id="offerPrice" placeholder="28.90" required />
           </div>
         </div>
-
-        <div class="form-group">
-          <label>Validade da Promoção</label>
-          <select id="formValidity">
-            <option value="today">Hoje até 20h</option>
-            <option value="48h">Por 48 horas</option>
-            <option value="weekend">Até Domingo</option>
-            <option value="7d" selected>Por 7 dias</option>
+        <div class="field">
+          <label>Validade</label>
+          <select id="offerValidity">
+            <option value="today">Hoje (10h)</option>
+            <option value="48h">48 horas</option>
+            <option value="weekend">72 horas</option>
+            <option value="7d" selected>7 dias</option>
           </select>
         </div>
-
-        <label class="checkbox-row">
-          <input type="checkbox" id="formFeatured" checked />
-          <span>⭐ Destacar pino no mapa (Plano Destaque)</span>
+        <label class="check-box">
+          <input type="checkbox" id="offerFeatured" checked />
+          <span>Destacar oferta no mapa</span>
         </label>
-
-        <button type="submit" class="btn-submit">Publicar Agora no Mapa</button>
+        <button type="submit" class="submit-btn">Publicar Oferta</button>
       </form>
 
-      <!-- FORMULÁRIO 2: CADASTRAR LOJA CLICANDO NO MAPA -->
-      <form id="storeForm" style="display: none;" onsubmit="submitNewStore(event)">
-        <div class="form-group">
-          <label>Cidade da Loja</label>
-          <select id="storeCity" required onchange="centerPickerOnCity()"></select>
+      <!-- FORM NOVA LOJA -->
+      <form id="storeForm" style="display: none;" onsubmit="saveStore(event)">
+        <div class="field">
+          <label>Cidade</label>
+          <select id="storeCity" required onchange="centerPicker()"></select>
         </div>
-
-        <div class="form-group">
-          <label>Nome do Estabelecimento</label>
-          <input type="text" id="storeName" placeholder="Ex: Supermercado Nova Era" required />
+        <div class="field">
+          <label>Nome da Loja</label>
+          <input type="text" id="storeName" placeholder="Ex: Mercado Central" required />
         </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label>Ramo / Tipo</label>
-            <select id="storeCategory">
+        <div class="two-col">
+          <div class="field">
+            <label>Ramo</label>
+            <select id="storeCat">
               <option value="Mercado">Mercado</option>
-              <option value="Açougue">Açougue</option>
-              <option value="Hortifrúti">Hortifrúti</option>
+              <option value="Acougue">Acougue</option>
+              <option value="Hortifruti">Hortifruti</option>
               <option value="Padaria">Padaria</option>
-              <option value="Farmácia">Farmácia</option>
+              <option value="Farmacia">Farmacia</option>
               <option value="Outro">Outro</option>
             </select>
           </div>
-          <div class="form-group">
+          <div class="field">
             <label>WhatsApp (com DDD)</label>
-            <input type="text" id="storeWhatsapp" placeholder="43999990000" />
+            <input type="text" id="storeWhats" placeholder="43999990000" />
           </div>
         </div>
-
-        <div class="form-group">
-          <label>Endereço</label>
-          <input type="text" id="storeAddress" placeholder="Ex: Av. Principal, 120 - Centro" required />
+        <div class="field">
+          <label>Endereco</label>
+          <input type="text" id="storeAddr" placeholder="Ex: Av. Principal, 120" required />
         </div>
-
-        <div class="form-group">
-          <label>Localização no Mapa (clique no ponto da loja)</label>
-          <div class="picker-toolbar">
-            <span class="picker-hint" id="pickerStatus">Toque no mapa para marcar o pino</span>
-            <button type="button" class="btn-mini-action" onclick="useGpsForStorePicker()">📍 Meu GPS</button>
+        <div class="field">
+          <label>Localizacao no Mapa</label>
+          <div class="picker-bar">
+            <span id="pickerLabel">Clique no mapa para marcar</span>
+            <button type="button" class="mini-btn" onclick="pickerFromGPS()">Usar GPS</button>
           </div>
-          <div id="storePickerMap"></div>
-          <div class="form-row">
-            <div>
-              <input type="text" id="storeLat" placeholder="Latitude" readonly required />
-            </div>
-            <div>
-              <input type="text" id="storeLng" placeholder="Longitude" readonly required />
-            </div>
+          <div id="pickerMap"></div>
+          <div class="two-col">
+            <input type="text" id="storeLat" placeholder="Latitude" readonly required />
+            <input type="text" id="storeLng" placeholder="Longitude" readonly required />
           </div>
         </div>
-
-        <div class="form-group">
+        <div class="field">
           <label>Plano da Loja</label>
           <select id="storePlan">
-            <option value="free">Básico (Grátis)</option>
-            <option value="featured" selected>Destaque (Pino em evidência)</option>
-            <option value="master">Master (Topo da cidade)</option>
+            <option value="free">Gratis (Vitrine)</option>
+            <option value="featured" selected>Destaque (Rota + WhatsApp)</option>
+            <option value="master">Master (Topo + Destaque)</option>
           </select>
         </div>
-
-        <button type="submit" class="btn-submit">Salvar Loja e Ir para Oferta</button>
+        <button type="submit" class="submit-btn">Salvar Loja e Ir para Oferta</button>
       </form>
 
-      <!-- PAINEL 3: ADMINISTRAÇÃO (CIDADES E PLANOS DE LOJAS) -->
-      <div id="adminPanel" style="display: none;">
-        <div id="adminUnlockBox" class="admin-box">
-          <div class="admin-box-title">🔐 Acesso do Administrador</div>
-          <div class="form-group" style="margin-bottom: 8px;">
-            <label>PIN de Acesso</label>
-            <input type="password" id="adminPinInput" placeholder="Digite o PIN (padrão: 2026)" />
+      <!-- PAINEL ADMIN -->
+      <div id="adminBox" style="display: none;">
+        <div class="card-box" id="adminLockCard">
+          <div class="card-box-title">Acesso Administrador</div>
+          <div class="field">
+            <label>PIN (padrao: 2026)</label>
+            <input type="password" id="adminPin" placeholder="2026" />
           </div>
-          <button type="button" class="btn-submit" onclick="unlockAdminPanel()">Desbloquear Painel</button>
+          <button type="button" class="submit-btn" onclick="unlockAdmin()">Desbloquear</button>
         </div>
 
-        <div id="adminContentBox" style="display: none;">
-          <form class="admin-box" onsubmit="submitNewCity(event)">
-            <div class="admin-box-title">🏙️ Adicionar Nova Cidade na Região</div>
-            <div class="form-group">
+        <div id="adminBody" style="display: none;">
+          <form class="card-box" onsubmit="saveCity(event)">
+            <div class="card-box-title">Adicionar Nova Cidade</div>
+            <div class="field">
               <label>Nome da Cidade</label>
-              <input type="text" id="newCityName" placeholder="Ex: Maringá" required />
+              <input type="text" id="cityName" placeholder="Ex: Maringa" required />
             </div>
-            <div class="form-row">
-              <div class="form-group">
+            <div class="two-col">
+              <div class="field">
                 <label>Latitude</label>
-                <input type="number" step="any" id="newCityLat" placeholder="-23.4273" required />
+                <input type="number" step="any" id="cityLat" placeholder="-23.4273" required />
               </div>
-              <div class="form-group">
+              <div class="field">
                 <label>Longitude</label>
-                <input type="number" step="any" id="newCityLng" placeholder="-51.9375" required />
+                <input type="number" step="any" id="cityLng" placeholder="-51.9375" required />
               </div>
             </div>
-            <div class="form-group">
-              <label>Zoom Inicial</label>
-              <select id="newCityZoom">
-                <option value="14">14 (Visão ampla da cidade)</option>
-                <option value="15" selected>15 (Centro e bairros próximos)</option>
-                <option value="16">16 (Detalhe de ruas)</option>
+            <div class="field">
+              <label>Zoom</label>
+              <select id="cityZoom">
+                <option value="14">14</option>
+                <option value="15" selected>15</option>
+                <option value="16">16</option>
               </select>
             </div>
-            <button type="submit" class="btn-submit">+ Adicionar Cidade</button>
+            <button type="submit" class="submit-btn">Adicionar Cidade</button>
           </form>
 
-          <div class="admin-box">
-            <div class="admin-box-title">🏪 Planos das Lojas Cadastradas</div>
-            <div id="adminStoresList"></div>
+          <div class="card-box">
+            <div class="card-box-title">Planos das Lojas</div>
+            <div id="adminStores"></div>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- NOTIFICAÇÃO TOAST -->
   <div class="toast" id="toast"></div>
 
-  <!-- Leaflet JS & Supabase JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
   <script>
-    // =========================================================================
-    // 1. CONFIGURAÇÃO DO SUPABASE E ADMIN
-    // =========================================================================
     const SUPABASE_URL = "https://lbmwslaxxlfwbfifnazj.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_aZDiAg1tWDfPPxOuK7m_Jw_uUHjbTOR";
     const ADMIN_PIN = "2026";
 
-    const supabaseClient = (SUPABASE_URL && SUPABASE_ANON_KEY)
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
+    let db = null;
+    try {
+      if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase && typeof window.supabase.createClient === "function") {
+        db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (err) {
+      console.warn("Supabase indisponivel:", err);
+    }
 
-    // =========================================================================
-    // 2. DADOS INICIAIS DE DEMONSTRAÇÃO (USADOS ENQUANTO SUPABASE NÃO ESTÁ ATIVO)
-    // =========================================================================
-    const DEMO_CITIES = [
-      { id: 'centenario', name: 'Centenário do Sul', lat: -22.8206, lng: -51.5928, zoom: 15 },
-      { id: 'cafeara', name: 'Cafeara', lat: -22.7903, lng: -51.7031, zoom: 15 },
-      { id: 'lupionopolis', name: 'Lupionópolis', lat: -22.7678, lng: -51.6533, zoom: 15 },
-      { id: 'jaguapita', name: 'Jaguapitã', lat: -23.1117, lng: -51.5294, zoom: 15 },
-      { id: 'porecatu', name: 'Porecatu', lat: -22.7564, lng: -51.3806, zoom: 15 }
+    const SEED_CITIES = [
+      { id: "centenario", name: "Centenario do Sul", lat: -22.8206, lng: -51.5928, zoom: 15, sort_order: 1 },
+      { id: "cafeara", name: "Cafeara", lat: -22.7903, lng: -51.7031, zoom: 15, sort_order: 2 },
+      { id: "lupionopolis", name: "Lupionopolis", lat: -22.7678, lng: -51.6533, zoom: 15, sort_order: 3 },
+      { id: "jaguapita", name: "Jaguapita", lat: -23.1117, lng: -51.5294, zoom: 15, sort_order: 4 },
+      { id: "porecatu", name: "Porecatu", lat: -22.7564, lng: -51.3806, zoom: 15, sort_order: 5 }
     ];
 
-    const DEMO_STORES = [
-      { id: 's1', city_id: 'centenario', name: 'Supermercado Central', address: 'Av. Wanderley Antunes de Moraes, Centro', whatsapp: '5543999990001', lat: -22.8202, lng: -51.5935, plan: 'master' },
-      { id: 's2', city_id: 'centenario', name: 'Casa de Carnes Boi Nobre', address: 'Rua Pref. José Maria, 410', whatsapp: '5543999990002', lat: -22.8221, lng: -51.5912, plan: 'featured' },
-      { id: 's3', city_id: 'centenario', name: 'Hortifrúti & Mercearia Terra', address: 'Av. dos Pioneiros, 220', whatsapp: '5543999990003', lat: -22.8189, lng: -51.5948, plan: 'free' },
-      { id: 's4', city_id: 'cafeara', name: 'Mercado São José', address: 'Av. Brasil, Centro - Cafeara', whatsapp: '5543999990004', lat: -22.7905, lng: -51.7025, plan: 'featured' },
-      { id: 's5', city_id: 'lupionopolis', name: 'Supermercado Avenida', address: 'Av. Principal, 150 - Lupionópolis', whatsapp: '5543999990005', lat: -22.7682, lng: -51.6528, plan: 'featured' },
-      { id: 's6', city_id: 'jaguapita', name: 'Atacadão da Economia', address: 'Av. Minas Gerais, 890 - Jaguapitã', whatsapp: '5543999990006', lat: -23.1120, lng: -51.5288, plan: 'master' },
-      { id: 's7', city_id: 'porecatu', name: 'Mercado Bom Preço', address: 'Rua Paraná, 512 - Porecatu', whatsapp: '5543999990007', lat: -22.7560, lng: -51.3812, plan: 'featured' }
+    const SEED_STORES = [
+      { id: "s1", city_id: "centenario", name: "Supermercado Central", address: "Av. Wanderley Antunes de Moraes, Centro", whatsapp: "5543999990001", lat: -22.8202, lng: -51.5935, plan: "master" },
+      { id: "s2", city_id: "centenario", name: "Casa de Carnes Boi Nobre", address: "Rua Pref. Jose Maria, 410", whatsapp: "5543999990002", lat: -22.8221, lng: -51.5912, plan: "featured" },
+      { id: "s3", city_id: "centenario", name: "Hortifruti Terra", address: "Av. dos Pioneiros, 220", whatsapp: "5543999990003", lat: -22.8189, lng: -51.5948, plan: "free" }
     ];
 
-    const nowPlusHours = (h) => new Date(Date.now() + h * 3600 * 1000).toISOString();
+    const plusHours = (h) => new Date(Date.now() + h * 3600000).toISOString();
 
-    let DEMO_OFFERS = [
-      { id: 'o1', store_id: 's1', city_id: 'centenario', category: 'Mercearia', product_name: 'Arroz Branco Tipo 1 (5kg)', old_price: 29.90, price: 22.80, unit: 'pct', is_featured: true, expires_at: nowPlusHours(48) },
-      { id: 'o2', store_id: 's1', city_id: 'centenario', category: 'Bebidas', product_name: 'Cerveja Pilsen Lata 350ml (12 un)', old_price: 42.00, price: 33.90, unit: 'cx', is_featured: false, expires_at: nowPlusHours(36) },
-      { id: 'o3', store_id: 's2', city_id: 'centenario', category: 'Carnes', product_name: 'Picanha Bovina Fatiada', old_price: 64.90, price: 49.90, unit: 'kg', is_featured: true, expires_at: nowPlusHours(24) },
-      { id: 'o4', store_id: 's3', city_id: 'centenario', category: 'Hortifrúti', product_name: 'Batata Lavada Especial', old_price: 6.50, price: 3.49, unit: 'kg', is_featured: false, expires_at: nowPlusHours(18) },
-      { id: 'o5', store_id: 's4', city_id: 'cafeara', category: 'Carnes', product_name: 'Costela Bovina Minga', old_price: 28.90, price: 21.90, unit: 'kg', is_featured: true, expires_at: nowPlusHours(48) },
-      { id: 'o6', store_id: 's5', city_id: 'lupionopolis', category: 'Mercearia', product_name: 'Café Torrado e Moído 500g', old_price: 19.50, price: 14.90, unit: 'pct', is_featured: true, expires_at: nowPlusHours(72) },
-      { id: 'o7', store_id: 's6', city_id: 'jaguapita', category: 'Bebidas', product_name: 'Refrigerante Cola 2L', old_price: 9.50, price: 6.99, unit: 'un', is_featured: true, expires_at: nowPlusHours(48) },
-      { id: 'o8', store_id: 's7', city_id: 'porecatu', category: 'Padaria', product_name: 'Pão Francês Quentinho', old_price: 14.90, price: 9.99, unit: 'kg', is_featured: true, expires_at: nowPlusHours(12) }
+    const SEED_OFFERS = [
+      { id: "o1", store_id: "s1", city_id: "centenario", category: "Mercearia", product_name: "Arroz Branco Tipo 1 (5kg)", old_price: 29.90, price: 22.80, unit: "pct", is_featured: true, expires_at: plusHours(48) },
+      { id: "o2", store_id: "s2", city_id: "centenario", category: "Carnes", product_name: "Picanha Bovina Fatiada", old_price: 64.90, price: 49.90, unit: "kg", is_featured: true, expires_at: plusHours(24) },
+      { id: "o3", store_id: "s3", city_id: "centenario", category: "Hortifruti", product_name: "Batata Lavada Especial", old_price: 6.50, price: 3.49, unit: "kg", is_featured: false, expires_at: plusHours(18) }
     ];
 
-    const CATEGORIES = ['Todas', 'Carnes', 'Hortifrúti', 'Bebidas', 'Mercearia', 'Padaria', 'Farmácia'];
-    const CAT_ICONS = {
-      'Carnes': '🥩',
-      'Hortifrúti': '🥬',
-      'Bebidas': '🍺',
-      'Mercearia': '🛒',
-      'Padaria': '🥖',
-      'Farmácia': '💊'
-    };
+    const CATEGORIES = ["Todas", "Carnes", "Hortifruti", "Bebidas", "Mercearia", "Padaria", "Farmacia"];
 
-    // =========================================================================
-    // 3. ESTADO GLOBAL DO APP
-    // =========================================================================
-    let cities = [];
-    let stores = [];
-    let offers = [];
-    let activeCityId = localStorage.getItem('radar_last_city') || 'centenario';
-    let activeCategory = 'Todas';
-    let searchQuery = '';
-    let isListView = false;
-    let userCoords = null;
-    let adminUnlocked = false;
+    let cities = [...SEED_CITIES];
+    let stores = [...SEED_STORES];
+    let offers = SEED_OFFERS.filter((o) => new Date(o.expires_at) > new Date());
+    let activeCity = "centenario";
+    let activeCat = "Todas";
+    let queryText = "";
+    let listMode = false;
+    let gpsPos = null;
+    let isAdminAuth = false;
 
-    let map;
-    let markersLayer;
+    let mainMap = null;
+    let pinGroup = null;
+    let pickMap = null;
+    let pickMarker = null;
 
-    // Mini mapa para selecionar coordenadas da loja
-    let pickerMap;
-    let pickerMarker;
-
-    // =========================================================================
-    // 4. INICIALIZAÇÃO DO MAPA (OPENSTREETMAP GRATUITO + CONTINGÊNCIA)
-    // =========================================================================
-    function attachTileLayerWithFallback(targetMap) {
-      const primaryTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    function mountTiles(target) {
+      if (!target || !window.L) return;
+      const base = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
-        attribution: '© OpenStreetMap'
+        attribution: "© OpenStreetMap"
       });
-
-      primaryTiles.on('tileerror', function () {
-        if (!targetMap._fallbackLoaded) {
-          targetMap._fallbackLoaded = true;
-          L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
-            maxZoom: 18,
-            attribution: '© OpenStreetMap DE'
-          }).addTo(targetMap);
+      base.on("tileerror", () => {
+        if (!target._altTiles) {
+          target._altTiles = true;
+          try {
+            L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", { maxZoom: 18 }).addTo(target);
+          } catch (_) {}
         }
       });
-
-      primaryTiles.addTo(targetMap);
+      base.addTo(target);
     }
 
-    function initMap() {
-      const initialCity = cities.find(c => c.id === activeCityId) || cities[0];
-
-      map = L.map('map', {
-        zoomControl: false
-      }).setView([initialCity.lat, initialCity.lng], initialCity.zoom || 15);
-
-      attachTileLayerWithFallback(map);
-      markersLayer = L.layerGroup().addTo(map);
-    }
-
-    // =========================================================================
-    // 5. CARREGAMENTO DE DADOS (SUPABASE OU DEMO) + REALTIME
-    // =========================================================================
-    async function loadAppData() {
-      cities = [...DEMO_CITIES];
-      stores = [];
-      offers = [];
-
-      if (supabaseClient) {
-        try {
-          const [citiesRes, storesRes, offersRes] = await Promise.all([
-            supabaseClient.from('cities').select('*').order('sort_order', { ascending: true }),
-            supabaseClient.from('stores').select('*'),
-            supabaseClient
-              .from('offers')
-              .select('*')
-              .gt('expires_at', new Date().toISOString())
-              .order('is_featured', { ascending: false })
-              .order('created_at', { ascending: false })
-          ]);
-
-          if (citiesRes.error || storesRes.error || offersRes.error) {
-            throw new Error(citiesRes.error?.message || storesRes.error?.message || offersRes.error?.message);
-          }
-
-          if (citiesRes.data?.length) cities = citiesRes.data;
-          if (storesRes.data) stores = storesRes.data;
-          if (offersRes.data) offers = offersRes.data;
-
-          subscribeRealtimeOffers();
-        } catch (err) {
-          console.error('Erro ao conectar Supabase, usando dados locais:', err);
-          showToast('⚠️ Aviso: usando modo local (' + err.message + ')');
-          useDemoFallback();
+    function initMainMap() {
+      if (!window.L) {
+        document.getElementById("mapStatus").style.display = "block";
+        return;
+      }
+      const city = cities.find((c) => c.id === activeCity) || cities[0];
+      try {
+        if (!mainMap) {
+          mainMap = L.map("map", { zoomControl: false }).setView([city.lat, city.lng], city.zoom || 15);
+          mountTiles(mainMap);
+          pinGroup = L.layerGroup().addTo(mainMap);
+        } else {
+          mainMap.setView([city.lat, city.lng], city.zoom || 15);
         }
-      } else {
-        useDemoFallback();
+      } catch (err) {
+        console.warn("Falha no mapa:", err);
+        document.getElementById("mapStatus").style.display = "block";
       }
+    }
 
-      if (!cities.some(c => c.id === activeCityId)) {
-        activeCityId = cities[0].id;
+    async function boot() {
+      if (!cities.some((c) => c.id === activeCity)) activeCity = cities[0].id;
+      initMainMap();
+      drawCities();
+      drawCats();
+      drawAll();
+
+      if (!db) return;
+      try {
+        const [cRes, sRes, oRes] = await Promise.all([
+          db.from("cities").select("*").order("sort_order", { ascending: true }),
+          db.from("stores").select("*"),
+          db.from("offers").select("*").gt("expires_at", new Date().toISOString())
+        ]);
+        if (cRes.data && cRes.data.length) cities = cRes.data;
+        if (sRes.data && sRes.data.length) stores = sRes.data;
+        if (oRes.data && oRes.data.length) offers = oRes.data;
+        if (!cities.some((c) => c.id === activeCity)) activeCity = cities[0].id;
+        initMainMap();
+        drawCities();
+        drawAll();
+        bindRealtime();
+      } catch (err) {
+        console.warn("Fallback local ativo:", err);
       }
-
-      initMap();
-      renderCityTabs();
-      renderCategoryBar();
-      refreshView();
     }
 
-    function useDemoFallback() {
-      cities = [...DEMO_CITIES];
-      stores = [...DEMO_STORES];
-      offers = DEMO_OFFERS.filter(o => new Date(o.expires_at) > new Date());
+    function bindRealtime() {
+      if (!db || (mainMap && mainMap._rtBound)) return;
+      if (mainMap) mainMap._rtBound = true;
+      try {
+        db.channel("radar-offers-rt")
+          .on("postgres_changes", { event: "*", schema: "public", table: "offers" }, async () => {
+            const { data } = await db.from("offers").select("*").gt("expires_at", new Date().toISOString());
+            if (data) {
+              offers = data;
+              drawCities();
+              drawAll();
+              showToast("Ofertas atualizadas.");
+            }
+          })
+          .subscribe();
+      } catch (_) {}
     }
 
-    function subscribeRealtimeOffers() {
-      if (!supabaseClient || map?._realtimeActive) return;
-      map._realtimeActive = true;
-
-      supabaseClient
-        .channel('public:offers')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'offers' }, async () => {
-          const { data } = await supabaseClient
-            .from('offers')
-            .select('*')
-            .gt('expires_at', new Date().toISOString())
-            .order('is_featured', { ascending: false })
-            .order('created_at', { ascending: false });
-
-          if (data) {
-            offers = data;
-            renderCityTabs();
-            refreshView();
-            showToast('🔄 Ofertas atualizadas em tempo real!');
-          }
-        })
-        .subscribe();
-    }
-
-    // =========================================================================
-    // 6. FILTROS E RENDERIZAÇÃO (ABAS, PINOS NO MAPA E MODO LISTA)
-    // =========================================================================
-    function getValidOffers(cityId = null) {
+    function filteredOffers(cityId) {
       const now = new Date();
-      return offers.filter(o => {
+      return offers.filter((o) => {
         if (new Date(o.expires_at) <= now) return false;
         if (cityId && o.city_id !== cityId) return false;
-        if (activeCategory !== 'Todas' && o.category !== activeCategory) return false;
-        if (searchQuery) {
-          const store = stores.find(s => s.id === o.store_id);
-          const text = `${o.product_name} ${o.category} ${store ? store.name : ''}`.toLowerCase();
-          if (!text.includes(searchQuery)) return false;
+        if (activeCat !== "Todas" && o.category !== activeCat) return false;
+        if (queryText) {
+          const st = stores.find((s) => s.id === o.store_id);
+          const blob = `${o.product_name} ${o.category} ${st ? st.name : ""}`.toLowerCase();
+          if (!blob.includes(queryText)) return false;
         }
         return true;
       });
     }
 
-    function renderCityTabs() {
-      const container = document.getElementById('cityTabs');
-      container.innerHTML = cities.map(city => {
-        const count = offers.filter(o => o.city_id === city.id && new Date(o.expires_at) > new Date()).length;
-        const isActive = city.id === activeCityId ? 'active' : '';
-        return `
-          <button class="city-tab ${isActive}" onclick="selectCity('${city.id}')">
-            <span>${escapeHtml(city.name)}</span>
-            <span class="city-count">${count}</span>
-          </button>
-        `;
-      }).join('');
+    function drawCities() {
+      const el = document.getElementById("cityTabs");
+      el.innerHTML = cities.map((c) => {
+        const total = offers.filter((o) => o.city_id === c.id && new Date(o.expires_at) > new Date()).length;
+        const cls = c.id === activeCity ? "city-tab active" : "city-tab";
+        return `<button type="button" class="${cls}" onclick="pickCity('${safeId(c.id)}')">${esc(c.name)} <span class="city-badge">${total}</span></button>`;
+      }).join("");
     }
 
-    function renderCategoryBar() {
-      const bar = document.getElementById('categoryBar');
-      bar.innerHTML = CATEGORIES.map(cat => {
-        const icon = CAT_ICONS[cat] ? `${CAT_ICONS[cat]} ` : '';
-        const active = cat === activeCategory ? 'active' : '';
-        return `<button class="cat-chip ${active}" onclick="selectCategory('${cat}')">${icon}${cat}</button>`;
-      }).join('');
+    function drawCats() {
+      const el = document.getElementById("catBar");
+      el.innerHTML = CATEGORIES.map((cat) => {
+        const cls = cat === activeCat ? "cat-btn active" : "cat-btn";
+        return `<button type="button" class="${cls}" onclick="pickCat('${safeId(cat)}')">${esc(cat)}</button>`;
+      }).join("");
     }
 
-    function selectCity(cityId) {
-      activeCityId = cityId;
-      localStorage.setItem('radar_last_city', cityId);
-      closeStoreSheet();
-      renderCityTabs();
-
-      const city = cities.find(c => c.id === cityId);
-      if (city && map) {
-        map.flyTo([city.lat, city.lng], city.zoom || 15, { duration: 0.7 });
-      }
-      refreshView();
+    function pickCity(id) {
+      activeCity = id;
+      closeSheet();
+      drawCities();
+      const c = cities.find((item) => item.id === id);
+      if (c && mainMap) mainMap.flyTo([c.lat, c.lng], c.zoom || 15, { duration: 0.6 });
+      drawAll();
     }
 
-    function selectCategory(cat) {
-      activeCategory = cat;
-      renderCategoryBar();
-      refreshView();
+    function pickCat(cat) {
+      activeCat = cat;
+      drawCats();
+      drawAll();
     }
 
-    function handleSearch() {
-      const input = document.getElementById('searchInput');
-      searchQuery = input.value.trim().toLowerCase();
-      document.getElementById('searchClear').style.display = searchQuery ? 'block' : 'none';
-      refreshView();
+    function onSearch() {
+      queryText = document.getElementById("searchInput").value.trim().toLowerCase();
+      document.getElementById("searchClearBtn").style.display = queryText ? "block" : "none";
+      drawAll();
     }
 
     function clearSearch() {
-      document.getElementById('searchInput').value = '';
-      searchQuery = '';
-      document.getElementById('searchClear').style.display = 'none';
-      refreshView();
+      document.getElementById("searchInput").value = "";
+      queryText = "";
+      document.getElementById("searchClearBtn").style.display = "none";
+      drawAll();
     }
 
-    function refreshView() {
-      renderMapPins();
-      if (isListView) renderListView();
+    function drawAll() {
+      drawPins();
+      if (listMode) drawList();
     }
 
-    function renderMapPins() {
-      if (!markersLayer) return;
-      markersLayer.clearLayers();
+    function drawPins() {
+      if (!pinGroup || !window.L) return;
+      pinGroup.clearLayers();
+      const list = filteredOffers(activeCity);
+      const cityStores = stores.filter((s) => s.city_id === activeCity);
 
-      const cityOffers = getValidOffers(activeCityId);
-      const cityStores = stores.filter(s => s.city_id === activeCityId);
-
-      cityStores.forEach(store => {
-        const storeOffers = cityOffers
-          .filter(o => o.store_id === store.id)
-          .sort((a, b) => Number(b.is_featured) - Number(a.is_featured));
-
-        if (!storeOffers.length) return;
-
-        const mainOffer = storeOffers[0];
-        const extraCount = storeOffers.length - 1;
-        const isPaidStore = store.plan === 'featured' || store.plan === 'master';
-        const isFeatured = Boolean(mainOffer.is_featured && isPaidStore) || store.plan === 'master';
-        const iconEmoji = CAT_ICONS[mainOffer.category] || '🏷️';
+      cityStores.forEach((st) => {
+        const stOffers = list.filter((o) => o.store_id === st.id);
+        if (!stOffers.length) return;
+        const first = stOffers[0];
+        const extra = stOffers.length - 1;
+        const paid = st.plan === "featured" || st.plan === "master";
+        const star = Boolean(first.is_featured && paid) || st.plan === "master";
 
         const html = `
-          <div class="offer-pin ${isFeatured ? 'featured' : ''}">
-            ${isFeatured ? `<span class="pin-badge-star">⭐ DESTAQUE</span>` : ''}
-            ${extraCount > 0 ? `<span class="pin-badge-extra">+${extraCount}</span>` : ''}
-            <div class="pin-thumb">${iconEmoji}</div>
-            <div class="pin-info">
-              <span class="pin-price">R$ ${formatBRL(mainOffer.price)}</span>
-              <span class="pin-title">${escapeHtml(mainOffer.product_name)}</span>
-            </div>
+          <div class="pin-box ${star ? "featured" : ""}">
+            ${extra > 0 ? `<span class="pin-count">+${extra}</span>` : ""}
+            <span class="pin-price">R$ ${money(first.price)}</span>
+            <span class="pin-name">${esc(first.product_name)}</span>
           </div>
         `;
-
-        const customIcon = L.divIcon({
-          className: 'offer-pin-wrapper',
-          html,
-          iconSize: [0, 0],
-          iconAnchor: [0, 0]
-        });
-
-        const marker = L.marker([store.lat, store.lng], { icon: customIcon });
-        marker.on('click', () => openStoreSheet(store.id));
-        markersLayer.addLayer(marker);
+        const icon = L.divIcon({ className: "pin-wrap", html, iconSize: [0, 0], iconAnchor: [0, 0] });
+        const marker = L.marker([st.lat, st.lng], { icon });
+        marker.on("click", () => openSheet(st.id));
+        pinGroup.addLayer(marker);
       });
     }
 
-    // =========================================================================
-    // 7. CARTÃO INFERIOR DA LOJA + ROTA + WHATSAPP + COMPARTILHAMENTO
-    // =========================================================================
-    function openStoreSheet(storeId) {
-      const store = stores.find(s => s.id === storeId);
-      if (!store) return;
+    function openSheet(storeId) {
+      const st = stores.find((s) => s.id === storeId);
+      if (!st) return;
+      const paid = st.plan === "featured" || st.plan === "master";
+      const stOffers = filteredOffers(st.city_id).filter((o) => o.store_id === storeId);
 
-      const isPaidStore = store.plan === 'featured' || store.plan === 'master';
-      const storeOffers = getValidOffers(store.city_id)
-        .filter(o => o.store_id === storeId)
-        .sort((a, b) => Number(b.is_featured) - Number(a.is_featured));
+      document.getElementById("sheetName").textContent = st.name;
+      const dist = gpsPos ? ` - ${km(gpsPos.lat, gpsPos.lng, st.lat, st.lng)} km` : "";
+      document.getElementById("sheetAddress").textContent = `${st.address}${dist}`;
 
-      document.getElementById('sheetStoreName').textContent = `${isPaidStore ? '⭐ ' : ''}${store.name}`;
-      const distText = userCoords ? ` • a ${calcDistanceKm(userCoords.lat, userCoords.lng, store.lat, store.lng)} km` : '';
-      document.getElementById('sheetStoreMeta').textContent = `${store.address}${distText}`;
-
-      const paidActionsEl = document.getElementById('sheetPaidActions');
-      const freeNoticeEl = document.getElementById('sheetFreeNotice');
-
-      if (isPaidStore) {
-        paidActionsEl.style.display = 'grid';
-        freeNoticeEl.style.display = 'none';
-        document.getElementById('sheetRouteBtn').href = `https://www.google.com/maps/dir/?api=1&destination=${store.lat},${store.lng}`;
-
-        const cleanPhone = (store.whatsapp || '').replace(/\D/g, '');
-        const topProduct = storeOffers[0] ? storeOffers[0].product_name : 'suas ofertas';
-        const msg = encodeURIComponent(`Olá! Vi a oferta de *${topProduct}* no Radar de Ofertas e gostaria de mais informações.`);
-        document.getElementById('sheetWhatsBtn').href = cleanPhone
-          ? `https://wa.me/${cleanPhone}?text=${msg}`
-          : `https://wa.me/?text=${msg}`;
+      if (paid) {
+        document.getElementById("paidCta").style.display = "grid";
+        document.getElementById("freeBox").style.display = "none";
+        document.getElementById("routeLink").href = `https://www.google.com/maps/dir/?api=1&destination=${st.lat},${st.lng}`;
+        const phone = String(st.whatsapp || "").replace(/\D/g, "");
+        const prod = stOffers[0] ? stOffers[0].product_name : "ofertas";
+        const msg = encodeURIComponent(`Ola! Vi ${prod} no Radar de Ofertas.`);
+        document.getElementById("whatsLink").href = phone ? `https://wa.me/${phone}?text=${msg}` : `https://wa.me/?text=${msg}`;
       } else {
-        paidActionsEl.style.display = 'none';
-        freeNoticeEl.style.display = 'block';
+        document.getElementById("paidCta").style.display = "none";
+        document.getElementById("freeBox").style.display = "block";
       }
 
-      const listEl = document.getElementById('sheetOffersList');
-      listEl.innerHTML = storeOffers.map(offer => {
-        const icon = CAT_ICONS[offer.category] || '🏷️';
-        const showStar = Boolean(offer.is_featured && isPaidStore);
-        const oldHtml = offer.old_price ? `<span class="price-old">R$ ${formatBRL(offer.old_price)}</span>` : '';
+      document.getElementById("sheetOffers").innerHTML = stOffers.map((o) => {
+        const oldHtml = o.old_price ? `<span class="old-price">R$ ${money(o.old_price)}</span>` : "";
         return `
-          <div class="offer-row-card ${showStar ? 'featured' : ''}">
-            <div class="offer-row-img">${icon}</div>
-            <div class="offer-row-body">
-              <div class="offer-row-title">${showStar ? '⭐ ' : ''}${escapeHtml(offer.product_name)}</div>
-              <div class="offer-row-valid">Válido ${formatExpiry(offer.expires_at)}</div>
-              <div class="offer-row-prices">
-                ${oldHtml}
-                <span class="price-new">R$ ${formatBRL(offer.price)} <small style="font-size:11px;font-weight:600">/${offer.unit}</small></span>
-              </div>
-            </div>
-            <button class="btn-share-mini" onclick="shareOffer('${escapeJs(offer.product_name)}', '${formatBRL(offer.price)}', '${escapeJs(store.name)}')">📤</button>
-          </div>
-        `;
-      }).join('');
-
-      document.getElementById('storeSheet').classList.add('open');
-    }
-
-    function closeStoreSheet() {
-      document.getElementById('storeSheet').classList.remove('open');
-    }
-
-    function shareOffer(product, price, storeName) {
-      const city = cities.find(c => c.id === activeCityId)?.name || 'nossa região';
-      const text = `🔥 *Oferta em ${city}!*\n*${product}* por apenas *R$ ${price}*\n📍 Local: ${storeName}\nVeja no Radar de Ofertas: ${window.location.href}`;
-
-      if (navigator.share) {
-        navigator.share({ title: 'Radar de Ofertas', text }).catch(() => {});
-      } else {
-        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
-      }
-    }
-
-    // =========================================================================
-    // 8. MODO LISTA PARA COMPARAÇÃO DE PREÇOS
-    // =========================================================================
-    function toggleViewMode() {
-      isListView = !isListView;
-      const listEl = document.getElementById('listView');
-      const btn = document.getElementById('toggleViewBtn');
-
-      if (isListView) {
-        closeStoreSheet();
-        listEl.classList.add('active');
-        btn.textContent = '🗺️ Mapa';
-        renderListView();
-      } else {
-        listEl.classList.remove('active');
-        btn.textContent = '📋 Lista';
-      }
-    }
-
-    function renderListView() {
-      const listEl = document.getElementById('listView');
-      const city = cities.find(c => c.id === activeCityId);
-      const cityOffers = getValidOffers(activeCityId).sort((a, b) => Number(b.is_featured) - Number(a.is_featured) || a.price - b.price);
-
-      if (!cityOffers.length) {
-        listEl.innerHTML = `<p style="text-align:center;color:var(--muted);margin-top:40px;">Nenhuma oferta encontrada com esses filtros em ${escapeHtml(city?.name || '')}.</p>`;
-        return;
-      }
-
-      listEl.innerHTML = `
-        <div class="section-label">
-          <span>Ofertas em ${escapeHtml(city?.name || '')} (${cityOffers.length})</span>
-          <span style="font-size:11px;color:var(--muted)">Destaques no topo</span>
-        </div>
-        <div class="sheet-offers">
-          ${cityOffers.map(offer => {
-            const store = stores.find(s => s.id === offer.store_id);
-            const isPaidStore = store && (store.plan === 'featured' || store.plan === 'master');
-            const showStar = Boolean(offer.is_featured && isPaidStore);
-            const icon = CAT_ICONS[offer.category] || '🏷️';
-            const oldHtml = offer.old_price ? `<span class="price-old">R$ ${formatBRL(offer.old_price)}</span>` : '';
-            return `
-              <div class="offer-row-card ${showStar ? 'featured' : ''}" onclick="focusStoreOnMap('${store?.id}')">
-                <div class="offer-row-img">${icon}</div>
-                <div class="offer-row-body">
-                  <div class="offer-row-title">${showStar ? '⭐ ' : ''}${escapeHtml(offer.product_name)}</div>
-                  <div class="offer-row-valid">🏪 ${escapeHtml(store?.name || '')} • ${formatExpiry(offer.expires_at)}</div>
-                  <div class="offer-row-prices">
-                    ${oldHtml}
-                    <span class="price-new">R$ ${formatBRL(offer.price)} <small style="font-size:11px;font-weight:600">/${offer.unit}</small></span>
-                  </div>
-                </div>
-                <button class="btn-share-mini" onclick="event.stopPropagation(); shareOffer('${escapeJs(offer.product_name)}', '${formatBRL(offer.price)}', '${escapeJs(store?.name || '')}')">📤</button>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-    }
-
-    function focusStoreOnMap(storeId) {
-      if (!storeId) return;
-      if (isListView) toggleViewMode();
-      const store = stores.find(s => s.id === storeId);
-      if (store && map) {
-        map.flyTo([store.lat, store.lng], 16, { duration: 0.6 });
-        setTimeout(() => openStoreSheet(storeId), 350);
-      }
-    }
-
-    // =========================================================================
-    // 9. MODAL DO LOJISTA & ADMIN
-    // =========================================================================
-    function openMerchantModal(initialTab = 'offer') {
-      syncCitySelects();
-      populateStoresSelect();
-      document.getElementById('merchantModal').classList.add('open');
-      switchMerchantTab(initialTab);
-    }
-
-    function closeMerchantModal() {
-      document.getElementById('merchantModal').classList.remove('open');
-    }
-
-    function syncCitySelects(selectedId = null) {
-      const targetId = selectedId || activeCityId;
-      const cityOptions = cities.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === targetId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
-      document.getElementById('formCity').innerHTML = cityOptions;
-      document.getElementById('storeCity').innerHTML = cityOptions;
-    }
-
-    function switchMerchantTab(tab) {
-      document.getElementById('tabOfferBtn').classList.toggle('active', tab === 'offer');
-      document.getElementById('tabStoreBtn').classList.toggle('active', tab === 'store');
-      document.getElementById('tabAdminBtn').classList.toggle('active', tab === 'admin');
-
-      document.getElementById('offerForm').style.display = tab === 'offer' ? 'block' : 'none';
-      document.getElementById('storeForm').style.display = tab === 'store' ? 'block' : 'none';
-      document.getElementById('adminPanel').style.display = tab === 'admin' ? 'block' : 'none';
-
-      if (tab === 'offer') {
-        document.getElementById('merchantModalTitle').textContent = '📢 Publicar Oferta no Mapa';
-      } else if (tab === 'store') {
-        document.getElementById('merchantModalTitle').textContent = '🏪 Cadastrar Loja no Mapa';
-        initOrRefreshStorePickerMap();
-      } else {
-        document.getElementById('merchantModalTitle').textContent = '⚙️ Painel do Administrador';
-        refreshAdminVisibility();
-      }
-    }
-
-    function refreshAdminVisibility() {
-      document.getElementById('adminUnlockBox').style.display = adminUnlocked ? 'none' : 'block';
-      document.getElementById('adminContentBox').style.display = adminUnlocked ? 'block' : 'none';
-      if (adminUnlocked) {
-        renderAdminStoresList();
-      }
-    }
-
-    function unlockAdminPanel() {
-      const typedPin = document.getElementById('adminPinInput').value.trim();
-      if (typedPin !== ADMIN_PIN) {
-        showToast('❌ PIN incorreto.');
-        return;
-      }
-      adminUnlocked = true;
-      document.getElementById('adminPinInput').value = '';
-      refreshAdminVisibility();
-      showToast('🔓 Painel Admin desbloqueado!');
-    }
-
-    function slugifyCityId(name) {
-      const base = name
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '_')
-        .replace(/^_+|_+$/g, '');
-      return `${base || 'cidade'}_${Date.now().toString().slice(-4)}`;
-    }
-
-    async function submitNewCity(e) {
-      e.preventDefault();
-      if (!adminUnlocked) return;
-
-      const name = document.getElementById('newCityName').value.trim();
-      const lat = parseFloat(document.getElementById('newCityLat').value);
-      const lng = parseFloat(document.getElementById('newCityLng').value);
-      const zoom = parseInt(document.getElementById('newCityZoom').value, 10) || 15;
-
-      if (!name || isNaN(lat) || isNaN(lng)) {
-        showToast('⚠️ Preencha nome, latitude e longitude válidos.');
-        return;
-      }
-
-      const newCity = {
-        id: slugifyCityId(name),
-        name,
-        lat,
-        lng,
-        zoom,
-        sort_order: cities.length + 1
-      };
-
-      if (supabaseClient) {
-        const { data, error } = await supabaseClient.from('cities').insert([newCity]).select();
-        if (error) {
-          showToast('❌ Erro ao salvar cidade: ' + error.message);
-          return;
-        }
-        if (data?.length) cities.push(data[0]);
-        else cities.push(newCity);
-      } else {
-        cities.push(newCity);
-      }
-
-      document.getElementById('newCityName').value = '';
-      document.getElementById('newCityLat').value = '';
-      document.getElementById('newCityLng').value = '';
-
-      syncCitySelects(newCity.id);
-      selectCity(newCity.id);
-      closeMerchantModal();
-      showToast(`🏙️ Cidade "${name}" adicionada ao app!`);
-    }
-
-    function renderAdminStoresList() {
-      const container = document.getElementById('adminStoresList');
-      if (!stores.length) {
-        container.innerHTML = `<p style="color:var(--muted);font-size:12px;">Nenhuma loja cadastrada ainda.</p>`;
-        return;
-      }
-
-      container.innerHTML = stores.map(store => {
-        const cityName = cities.find(c => c.id === store.city_id)?.name || store.city_id;
-        return `
-          <div class="admin-store-item">
+          <div class="offer-item ${o.is_featured && paid ? "featured" : ""}">
             <div>
-              <strong>${escapeHtml(store.name)}</strong><br/>
-              <span style="color:var(--muted)">${escapeHtml(cityName)}</span>
+              <div class="offer-prod">${esc(o.product_name)}</div>
+              <div class="offer-meta">Valido ${expiry(o.expires_at)}</div>
+              <div class="offer-price-row">${oldHtml}<span class="new-price">R$ ${money(o.price)} / ${esc(o.unit)}</span></div>
             </div>
-            <select onchange="updateStorePlan('${store.id}', this.value)">
-              <option value="free" ${store.plan === 'free' ? 'selected' : ''}>Grátis</option>
-              <option value="featured" ${store.plan === 'featured' ? 'selected' : ''}>Destaque</option>
-              <option value="master" ${store.plan === 'master' ? 'selected' : ''}>Master</option>
-            </select>
+            <button type="button" class="share-btn" onclick="shareItem('${safeId(o.product_name)}','${money(o.price)}','${safeId(st.name)}')">Enviar</button>
           </div>
         `;
-      }).join('');
+      }).join("");
+
+      document.getElementById("storeSheet").classList.add("open");
     }
 
-    async function updateStorePlan(storeId, newPlan) {
-      if (!adminUnlocked) return;
-      const store = stores.find(s => s.id === storeId);
-      if (!store) return;
-
-      if (supabaseClient) {
-        const { error } = await supabaseClient.from('stores').update({ plan: newPlan }).eq('id', storeId);
-        if (error) {
-          showToast('❌ Erro ao atualizar plano: ' + error.message);
-          return;
-        }
-      }
-
-      store.plan = newPlan;
-      refreshView();
-      showToast(`✅ Plano de "${store.name}" alterado para ${newPlan}.`);
+    function closeSheet() {
+      document.getElementById("storeSheet").classList.remove("open");
     }
 
-    function initOrRefreshStorePickerMap() {
-      const cityId = document.getElementById('storeCity').value || activeCityId;
-      const city = cities.find(c => c.id === cityId) || cities[0];
-
-      if (!pickerMap) {
-        pickerMap = L.map('storePickerMap', { zoomControl: true }).setView([city.lat, city.lng], city.zoom || 15);
-        attachTileLayerWithFallback(pickerMap);
-
-        pickerMap.on('click', function (e) {
-          setPickerCoordinates(e.latlng.lat, e.latlng.lng, true);
-        });
-      }
-
-      setTimeout(() => {
-        pickerMap.invalidateSize();
-        const currentLat = parseFloat(document.getElementById('storeLat').value);
-        const currentLng = parseFloat(document.getElementById('storeLng').value);
-        if (!isNaN(currentLat) && !isNaN(currentLng)) {
-          pickerMap.setView([currentLat, currentLng], 16);
-        } else {
-          pickerMap.setView([city.lat, city.lng], city.zoom || 15);
-        }
-      }, 120);
-    }
-
-    function centerPickerOnCity() {
-      const cityId = document.getElementById('storeCity').value;
-      const city = cities.find(c => c.id === cityId);
-      if (city && pickerMap) {
-        pickerMap.setView([city.lat, city.lng], city.zoom || 15);
-      }
-    }
-
-    function setPickerCoordinates(lat, lng, moveMap = false) {
-      const fixedLat = Number(lat).toFixed(6);
-      const fixedLng = Number(lng).toFixed(6);
-
-      document.getElementById('storeLat').value = fixedLat;
-      document.getElementById('storeLng').value = fixedLng;
-      document.getElementById('pickerStatus').textContent = `📌 Ponto marcado: ${fixedLat}, ${fixedLng}`;
-
-      if (!pickerMap) return;
-      if (!pickerMarker) {
-        pickerMarker = L.marker([lat, lng], { draggable: true }).addTo(pickerMap);
-        pickerMarker.on('dragend', function (ev) {
-          const pos = ev.target.getLatLng();
-          setPickerCoordinates(pos.lat, pos.lng, false);
-        });
+    function shareItem(prod, val, storeName) {
+      const txt = `${prod} por R$ ${val} - ${storeName} (${window.location.href})`;
+      if (navigator.share) {
+        navigator.share({ title: "Radar de Ofertas", text: txt }).catch(() => {});
       } else {
-        pickerMarker.setLatLng([lat, lng]);
-      }
-
-      if (moveMap) {
-        pickerMap.panTo([lat, lng]);
+        window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank");
       }
     }
 
-    function useGpsForStorePicker() {
-      if (!navigator.geolocation) {
-        showToast('GPS não suportado neste navegador.');
+    function toggleView() {
+      listMode = !listMode;
+      document.getElementById("listPanel").classList.toggle("active", listMode);
+      document.getElementById("viewToggleBtn").textContent = listMode ? "Mapa" : "Lista";
+      if (listMode) {
+        closeSheet();
+        drawList();
+      }
+    }
+
+    function drawList() {
+      const el = document.getElementById("listPanel");
+      const items = filteredOffers(activeCity).sort((a, b) => a.price - b.price);
+      if (!items.length) {
+        el.innerHTML = `<p style="text-align:center;color:var(--muted);margin-top:32px;">Nenhuma oferta encontrada.</p>`;
         return;
       }
-      showToast('📍 Capturando localização atual...');
-      navigator.geolocation.getCurrentPosition(
-        pos => {
-          const { latitude, longitude } = pos.coords;
-          if (pickerMap) pickerMap.setView([latitude, longitude], 17);
-          setPickerCoordinates(latitude, longitude, false);
-          showToast('✅ Coordenadas capturadas pelo GPS!');
-        },
-        () => showToast('Não foi possível acessar o GPS.')
-      );
+      el.innerHTML = `<div class="offers-stack">` + items.map((o) => {
+        const st = stores.find((s) => s.id === o.store_id);
+        return `
+          <div class="offer-item" onclick="focusStore('${safeId(o.store_id)}')">
+            <div>
+              <div class="offer-prod">${esc(o.product_name)}</div>
+              <div class="offer-meta">${esc(st ? st.name : "")} - ${expiry(o.expires_at)}</div>
+              <div class="offer-price-row"><span class="new-price">R$ ${money(o.price)} / ${esc(o.unit)}</span></div>
+            </div>
+            <button type="button" class="share-btn" onclick="event.stopPropagation();shareItem('${safeId(o.product_name)}','${money(o.price)}','${safeId(st ? st.name : "")}')">Enviar</button>
+          </div>
+        `;
+      }).join("") + `</div>`;
     }
 
-    async function submitNewStore(e) {
-      e.preventDefault();
+    function focusStore(storeId) {
+      if (listMode) toggleView();
+      const st = stores.find((s) => s.id === storeId);
+      if (st && mainMap) mainMap.flyTo([st.lat, st.lng], 16, { duration: 0.5 });
+      setTimeout(() => openSheet(storeId), 250);
+    }
 
-      const city_id = document.getElementById('storeCity').value;
-      const name = document.getElementById('storeName').value.trim();
-      const category = document.getElementById('storeCategory').value;
-      const rawPhone = document.getElementById('storeWhatsapp').value.replace(/\D/g, '');
-      const whatsapp = rawPhone ? (rawPhone.startsWith('55') ? rawPhone : `55${rawPhone}`) : null;
-      const address = document.getElementById('storeAddress').value.trim();
-      const lat = parseFloat(document.getElementById('storeLat').value);
-      const lng = parseFloat(document.getElementById('storeLng').value);
-      const plan = document.getElementById('storePlan').value;
+    function openModal(tab) {
+      syncCityDropdowns();
+      fillStoreSelect();
+      document.getElementById("appModal").classList.add("open");
+      setModalTab(tab || "offer");
+    }
+
+    function closeModal() {
+      document.getElementById("appModal").classList.remove("open");
+    }
+
+    function syncCityDropdowns(selected) {
+      const target = selected || activeCity;
+      const html = cities.map((c) => `<option value="${esc(c.id)}" ${c.id === target ? "selected" : ""}>${esc(c.name)}</option>`).join("");
+      document.getElementById("offerCity").innerHTML = html;
+      document.getElementById("storeCity").innerHTML = html;
+    }
+
+    function setModalTab(tab) {
+      document.getElementById("tabOffer").classList.toggle("active", tab === "offer");
+      document.getElementById("tabStore").classList.toggle("active", tab === "store");
+      document.getElementById("tabAdmin").classList.toggle("active", tab === "admin");
+
+      document.getElementById("offerForm").style.display = tab === "offer" ? "block" : "none";
+      document.getElementById("storeForm").style.display = tab === "store" ? "block" : "none";
+      document.getElementById("adminBox").style.display = tab === "admin" ? "block" : "none";
+
+      if (tab === "offer") document.getElementById("modalTitle").textContent = "Publicar Oferta";
+      if (tab === "store") {
+        document.getElementById("modalTitle").textContent = "Cadastrar Loja";
+        initPicker();
+      }
+      if (tab === "admin") {
+        document.getElementById("modalTitle").textContent = "Admin";
+        syncAdminView();
+      }
+    }
+
+    function syncAdminView() {
+      document.getElementById("adminLockCard").style.display = isAdminAuth ? "none" : "block";
+      document.getElementById("adminBody").style.display = isAdminAuth ? "block" : "none";
+      if (isAdminAuth) drawAdminStores();
+    }
+
+    function unlockAdmin() {
+      const typed = document.getElementById("adminPin").value.trim();
+      if (typed !== ADMIN_PIN) {
+        showToast("PIN incorreto.");
+        return;
+      }
+      isAdminAuth = true;
+      document.getElementById("adminPin").value = "";
+      syncAdminView();
+      showToast("Admin liberado.");
+    }
+
+    function drawAdminStores() {
+      document.getElementById("adminStores").innerHTML = stores.map((st) => `
+        <div class="admin-row">
+          <span><strong>${esc(st.name)}</strong></span>
+          <select onchange="setPlan('${safeId(st.id)}', this.value)">
+            <option value="free" ${st.plan === "free" ? "selected" : ""}>Gratis</option>
+            <option value="featured" ${st.plan === "featured" ? "selected" : ""}>Destaque</option>
+            <option value="master" ${st.plan === "master" ? "selected" : ""}>Master</option>
+          </select>
+        </div>
+      `).join("");
+    }
+
+    async function setPlan(storeId, plan) {
+      const st = stores.find((s) => s.id === storeId);
+      if (!st) return;
+      st.plan = plan;
+      if (db) {
+        try {
+          await db.from("stores").update({ plan }).eq("id", storeId);
+        } catch (_) {}
+      }
+      drawAll();
+      showToast("Plano salvo.");
+    }
+
+    async function saveCity(e) {
+      e.preventDefault();
+      if (!isAdminAuth) return;
+      const name = document.getElementById("cityName").value.trim();
+      const lat = parseFloat(document.getElementById("cityLat").value);
+      const lng = parseFloat(document.getElementById("cityLng").value);
+      const zoom = parseInt(document.getElementById("cityZoom").value, 10) || 15;
+      if (!name || isNaN(lat) || isNaN(lng)) return;
+
+      const slug = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_") + "_" + Date.now().toString().slice(-3);
+      const city = { id: slug, name, lat, lng, zoom, sort_order: cities.length + 1 };
+      cities.push(city);
+
+      if (db) {
+        try {
+          await db.from("cities").insert([city]);
+        } catch (_) {}
+      }
+
+      document.getElementById("cityName").value = "";
+      document.getElementById("cityLat").value = "";
+      document.getElementById("cityLng").value = "";
+      syncCityDropdowns(city.id);
+      pickCity(city.id);
+      closeModal();
+      showToast("Cidade adicionada.");
+    }
+
+    function initPicker() {
+      if (!window.L) return;
+      const city = cities.find((c) => c.id === document.getElementById("storeCity").value) || cities[0];
+      try {
+        if (!pickMap) {
+          pickMap = L.map("pickerMap", { zoomControl: true }).setView([city.lat, city.lng], city.zoom || 15);
+          mountTiles(pickMap);
+          pickMap.on("click", (ev) => markPick(ev.latlng.lat, ev.latlng.lng));
+        }
+        setTimeout(() => {
+          if (pickMap) {
+            pickMap.invalidateSize();
+            pickMap.setView([city.lat, city.lng], city.zoom || 15);
+          }
+        }, 120);
+      } catch (_) {}
+    }
+
+    function centerPicker() {
+      const city = cities.find((c) => c.id === document.getElementById("storeCity").value);
+      if (city && pickMap) pickMap.setView([city.lat, city.lng], city.zoom || 15);
+    }
+
+    function markPick(lat, lng) {
+      const fLat = Number(lat).toFixed(6);
+      const fLng = Number(lng).toFixed(6);
+      document.getElementById("storeLat").value = fLat;
+      document.getElementById("storeLng").value = fLng;
+      document.getElementById("pickerLabel").textContent = `${fLat}, ${fLng}`;
+      if (!pickMap || !window.L) return;
+      if (!pickMarker) {
+        pickMarker = L.marker([lat, lng]).addTo(pickMap);
+      } else {
+        pickMarker.setLatLng([lat, lng]);
+      }
+    }
+
+    function pickerFromGPS() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition((pos) => {
+        const { latitude, longitude } = pos.coords;
+        if (pickMap) pickMap.setView([latitude, longitude], 17);
+        markPick(latitude, longitude);
+      }, () => showToast("GPS indisponivel."));
+    }
+
+    async function saveStore(e) {
+      e.preventDefault();
+      const city_id = document.getElementById("storeCity").value;
+      const name = document.getElementById("storeName").value.trim();
+      const category = document.getElementById("storeCat").value;
+      const digits = document.getElementById("storeWhats").value.replace(/\D/g, "");
+      const whatsapp = digits ? (digits.startsWith("55") ? digits : "55" + digits) : null;
+      const address = document.getElementById("storeAddr").value.trim();
+      const lat = parseFloat(document.getElementById("storeLat").value);
+      const lng = parseFloat(document.getElementById("storeLng").value);
+      const plan = document.getElementById("storePlan").value;
 
       if (isNaN(lat) || isNaN(lng)) {
-        showToast('⚠️ Clique no mapa para marcar a localização da loja.');
+        showToast("Marque o ponto no mapa.");
         return;
       }
 
-      const newStore = { city_id, name, category, address, whatsapp, lat, lng, plan };
+      const st = { id: "st_" + Date.now(), city_id, name, category, address, whatsapp, lat, lng, plan };
+      stores.push(st);
 
-      let savedStore = newStore;
-      if (supabaseClient) {
-        const { data, error } = await supabaseClient.from('stores').insert([newStore]).select();
-        if (error) {
-          showToast('❌ Erro ao salvar loja: ' + error.message);
-          return;
-        }
-        if (data?.length) savedStore = data[0];
-      } else {
-        savedStore.id = 'store_' + Date.now();
+      if (db) {
+        try {
+          const { data } = await db.from("stores").insert([{ city_id, name, category, address, whatsapp, lat, lng, plan }]).select();
+          if (data && data[0]) st.id = data[0].id;
+        } catch (_) {}
       }
 
-      stores.push(savedStore);
-      document.getElementById('storeForm').reset();
-      if (pickerMarker && pickerMap) {
-        pickerMap.removeLayer(pickerMarker);
-        pickerMarker = null;
+      document.getElementById("storeForm").reset();
+      document.getElementById("pickerLabel").textContent = "Clique no mapa para marcar";
+      if (pickMarker && pickMap) {
+        pickMap.removeLayer(pickMarker);
+        pickMarker = null;
       }
-      document.getElementById('pickerStatus').textContent = 'Toque no mapa para marcar o pino';
-
-      document.getElementById('formCity').value = city_id;
-      populateStoresSelect();
-      document.getElementById('formStore').value = savedStore.id;
-      switchMerchantTab('offer');
-
-      showToast('🏪 Loja cadastrada! Agora publique a primeira oferta dela.');
+      document.getElementById("offerCity").value = city_id;
+      fillStoreSelect();
+      document.getElementById("offerStore").value = st.id;
+      setModalTab("offer");
+      showToast("Loja salva.");
     }
 
-    function populateStoresSelect() {
-      const selectedCity = document.getElementById('formCity').value;
-      const storeSelect = document.getElementById('formStore');
-      const cityStores = stores.filter(s => s.city_id === selectedCity);
-
-      if (!cityStores.length) {
-        storeSelect.innerHTML = `<option value="">Nenhuma loja nesta cidade — cadastre na aba ao lado</option>`;
+    function fillStoreSelect() {
+      const cityId = document.getElementById("offerCity").value;
+      const list = stores.filter((s) => s.city_id === cityId);
+      const sel = document.getElementById("offerStore");
+      if (!list.length) {
+        sel.innerHTML = `<option value="">Cadastre uma loja na aba Nova Loja</option>`;
         return;
       }
-      storeSelect.innerHTML = cityStores.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+      sel.innerHTML = list.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
     }
 
-    async function submitNewOffer(e) {
+    async function saveOffer(e) {
       e.preventDefault();
-
-      const city_id = document.getElementById('formCity').value;
-      const store_id = document.getElementById('formStore').value;
+      const city_id = document.getElementById("offerCity").value;
+      const store_id = document.getElementById("offerStore").value;
       if (!store_id) {
-        showToast('⚠️ Selecione ou cadastre uma loja primeiro.');
+        showToast("Selecione uma loja.");
         return;
       }
+      const category = document.getElementById("offerCat").value;
+      const unit = document.getElementById("offerUnit").value;
+      const product_name = document.getElementById("offerProduct").value.trim();
+      const oldRaw = document.getElementById("offerOldPrice").value;
+      const price = parseFloat(document.getElementById("offerPrice").value);
+      const val = document.getElementById("offerValidity").value;
+      const is_featured = document.getElementById("offerFeatured").checked;
+      const hrs = { today: 10, "48h": 48, weekend: 72, "7d": 168 }[val] || 168;
+      const expires_at = new Date(Date.now() + hrs * 3600000).toISOString();
 
-      const category = document.getElementById('formCategory').value;
-      const unit = document.getElementById('formUnit').value;
-      const product_name = document.getElementById('formProduct').value.trim();
-      const oldPriceRaw = document.getElementById('formOldPrice').value;
-      const price = parseFloat(document.getElementById('formPrice').value);
-      const validity = document.getElementById('formValidity').value;
-      const is_featured = document.getElementById('formFeatured').checked;
-
-      const hoursMap = { today: 10, '48h': 48, weekend: 72, '7d': 168 };
-      const expires_at = new Date(Date.now() + (hoursMap[validity] || 168) * 3600 * 1000).toISOString();
-
-      const newOffer = {
+      const item = {
+        id: "of_" + Date.now(),
         store_id,
         city_id,
         category,
         product_name,
-        old_price: oldPriceRaw ? parseFloat(oldPriceRaw) : null,
+        old_price: oldRaw ? parseFloat(oldRaw) : null,
         price,
         unit,
         is_featured,
         expires_at
       };
+      offers.unshift(item);
 
-      if (supabaseClient) {
-        const { data, error } = await supabaseClient.from('offers').insert([newOffer]).select();
-        if (error) {
-          showToast('❌ Erro ao salvar no Supabase: ' + error.message);
-          return;
-        }
-        if (data?.length) offers.unshift(data[0]);
-      } else {
-        newOffer.id = 'local_' + Date.now();
-        offers.unshift(newOffer);
+      if (db) {
+        try {
+          const { data } = await db.from("offers").insert([{ store_id, city_id, category, product_name, old_price: item.old_price, price, unit, is_featured, expires_at }]).select();
+          if (data && data[0]) item.id = data[0].id;
+        } catch (_) {}
       }
 
-      document.getElementById('offerForm').reset();
-      closeMerchantModal();
-      selectCity(city_id);
-      showToast('✅ Oferta publicada e ativa no mapa!');
+      document.getElementById("offerForm").reset();
+      closeModal();
+      pickCity(city_id);
+      showToast("Oferta publicada.");
     }
 
-    // =========================================================================
-    // 10. GPS E UTILITÁRIOS
-    // =========================================================================
-    function centerOnUserGPS() {
-      if (!navigator.geolocation) {
-        showToast('GPS não suportado neste navegador.');
-        return;
-      }
-      showToast('📍 Buscando sua localização...');
-      navigator.geolocation.getCurrentPosition(
-        pos => {
-          userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          map.flyTo([userCoords.lat, userCoords.lng], 15, { duration: 0.8 });
-          L.circleMarker([userCoords.lat, userCoords.lng], {
-            radius: 8,
-            fillColor: '#2563eb',
-            color: '#fff',
-            weight: 2,
-            fillOpacity: 0.9
-          }).addTo(map).bindPopup('Você está aqui').openPopup();
-        },
-        () => showToast('Não foi possível obter o GPS agora.')
-      );
+    function goToGPS() {
+      if (!navigator.geolocation || !mainMap) return;
+      navigator.geolocation.getCurrentPosition((pos) => {
+        gpsPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        mainMap.flyTo([gpsPos.lat, gpsPos.lng], 15, { duration: 0.6 });
+      }, () => showToast("GPS indisponivel."));
     }
 
-    function formatBRL(val) {
-      return Number(val).toFixed(2).replace('.', ',');
+    function money(n) {
+      return Number(n || 0).toFixed(2).replace(".", ",");
     }
 
-    function formatExpiry(iso) {
-      const diffHours = Math.round((new Date(iso) - new Date()) / 3600000);
-      if (diffHours <= 1) return 'na próxima hora';
-      if (diffHours < 24) return `por mais ${diffHours}h`;
-      const days = Math.ceil(diffHours / 24);
-      return `por ${days} dia${days > 1 ? 's' : ''}`;
+    function expiry(iso) {
+      const h = Math.round((new Date(iso) - new Date()) / 3600000);
+      return h <= 24 ? `em ${Math.max(1, h)}h` : `em ${Math.ceil(h / 24)} dias`;
     }
 
-    function calcDistanceKm(lat1, lon1, lat2, lon2) {
+    function km(lat1, lon1, lat2, lon2) {
       const R = 6371;
-      const dLat = (lat2 - lat1) * Math.PI / 180;
-      const dLon = (lon2 - lon1) * Math.PI / 180;
-      const a = Math.sin(dLat / 2) ** 2 +
-        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
-      return (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1).replace('.', ',');
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLon = ((lon2 - lon1) * Math.PI) / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+      return (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1).replace(".", ",");
     }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[m]));
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&", "<": "<", ">": ">", "\"": """, "'": "'" }[m]));
     }
 
-    function escapeJs(str) {
-      return String(str).replace(/['"\\]/g, '\\$&');
+    function safeId(s) {
+      return String(s || "").replace(/[^a-zA-Z0-9 _.-]/g, "");
     }
 
     function showToast(msg) {
-      const el = document.getElementById('toast');
+      const el = document.getElementById("toast");
       el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(el._timer);
-      el._timer = setTimeout(() => el.classList.remove('show'), 3000);
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2500);
     }
 
-    window.addEventListener('DOMContentLoaded', loadAppData);
+    window.addEventListener("DOMContentLoaded", boot);
   </script>
 </body>
 </html>
