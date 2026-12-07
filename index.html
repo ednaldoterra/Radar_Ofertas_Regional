@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Radar de Ofertas — Regional</title>
+  <title>Radar de Ofertas - Regional</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <style>
     :root {
       --navy: #0f2942;
-      --navy-2: #183b5d;
+      --navy-2: #1a3f63;
       --gold: #eab308;
       --gold-dark: #ca8a04;
       --green: #16a34a;
@@ -18,14 +18,14 @@
       --ink: #0f172a;
       --muted: #64748b;
       --line: #e2e8f0;
-      --shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+      --shadow: 0 10px 25px rgba(15, 23, 42, 0.16);
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
     }
 
     html, body {
@@ -36,7 +36,6 @@
       color: var(--ink);
     }
 
-    /* CABEÇALHO FIXO */
     .topbar {
       position: fixed;
       top: 0;
@@ -46,10 +45,10 @@
       background: linear-gradient(135deg, var(--navy), var(--navy-2));
       color: #fff;
       padding: 10px 12px 8px;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.2);
     }
 
-    .topbar-head {
+    .topbar-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -72,7 +71,6 @@
       font-weight: 900;
       padding: 3px 7px;
       border-radius: 6px;
-      letter-spacing: 0.4px;
     }
 
     .topbar-actions {
@@ -83,7 +81,7 @@
     .btn {
       border: none;
       border-radius: 8px;
-      padding: 7px 11px;
+      padding: 7px 10px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
@@ -92,7 +90,7 @@
     .btn-ghost {
       background: rgba(255, 255, 255, 0.15);
       color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.25);
     }
 
     .btn-gold {
@@ -100,14 +98,14 @@
       color: var(--navy);
     }
 
-    .search-wrap {
+    .search-box {
       position: relative;
       margin-bottom: 8px;
     }
 
-    .search-wrap input {
+    .search-box input {
       width: 100%;
-      padding: 8px 34px 8px 12px;
+      padding: 8px 32px 8px 12px;
       border: none;
       border-radius: 10px;
       font-size: 13px;
@@ -124,8 +122,8 @@
       border: none;
       background: none;
       color: var(--muted);
-      font-size: 14px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 800;
       cursor: pointer;
       display: none;
     }
@@ -144,9 +142,9 @@
 
     .city-tab {
       flex: 0 0 auto;
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.14);
       color: #e2e8f0;
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 999px;
       padding: 5px 11px;
       font-size: 12px;
@@ -154,7 +152,7 @@
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .city-tab.active {
@@ -164,14 +162,13 @@
       font-weight: 800;
     }
 
-    .city-badge {
+    .city-count {
       background: rgba(15, 23, 42, 0.2);
       padding: 1px 6px;
       border-radius: 999px;
       font-size: 11px;
     }
 
-    /* CATEGORIAS */
     .cat-bar {
       position: fixed;
       top: 132px;
@@ -190,7 +187,7 @@
       display: none;
     }
 
-    .cat-btn {
+    .cat-chip {
       pointer-events: auto;
       flex: 0 0 auto;
       background: #fff;
@@ -204,13 +201,12 @@
       cursor: pointer;
     }
 
-    .cat-btn.active {
+    .cat-chip.active {
       background: var(--navy);
       color: #fff;
       border-color: var(--navy);
     }
 
-    /* ÁREA DO MAPA E LISTA */
     #map {
       position: fixed;
       top: 126px;
@@ -221,7 +217,7 @@
       background: #cbd5e1;
     }
 
-    .map-status {
+    .map-note {
       position: fixed;
       top: 174px;
       left: 50%;
@@ -236,7 +232,7 @@
       display: none;
     }
 
-    .list-panel {
+    .list-view {
       position: fixed;
       top: 168px;
       left: 0;
@@ -249,11 +245,11 @@
       display: none;
     }
 
-    .list-panel.active {
+    .list-view.active {
       display: block;
     }
 
-    .gps-fab {
+    .gps-btn {
       position: fixed;
       right: 14px;
       bottom: 22px;
@@ -270,13 +266,12 @@
       cursor: pointer;
     }
 
-    /* PINOS DO MAPA */
     .pin-wrap {
       background: transparent;
       border: none;
     }
 
-    .pin-box {
+    .pin-card {
       position: relative;
       display: inline-flex;
       flex-direction: column;
@@ -291,10 +286,9 @@
       cursor: pointer;
     }
 
-    .pin-box.featured {
+    .pin-card.featured {
       background: #fffbeb;
       border: 2.5px solid var(--gold-dark);
-      box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.3), 0 8px 18px rgba(15, 23, 42, 0.28);
     }
 
     .pin-price {
@@ -304,7 +298,7 @@
       line-height: 1.15;
     }
 
-    .pin-name {
+    .pin-title {
       font-size: 10px;
       font-weight: 600;
       color: var(--ink);
@@ -313,7 +307,7 @@
       text-overflow: ellipsis;
     }
 
-    .pin-count {
+    .pin-extra {
       position: absolute;
       top: -7px;
       right: -7px;
@@ -325,7 +319,6 @@
       border-radius: 999px;
     }
 
-    /* CARTÃO INFERIOR DA LOJA */
     .sheet {
       position: fixed;
       left: 0;
@@ -347,7 +340,7 @@
       transform: translateY(0);
     }
 
-    .sheet-top {
+    .sheet-head {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
@@ -380,14 +373,14 @@
       flex-shrink: 0;
     }
 
-    .sheet-cta {
+    .sheet-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
       margin-bottom: 12px;
     }
 
-    .cta-link {
+    .cta-btn {
       text-decoration: none;
       text-align: center;
       padding: 10px;
@@ -405,7 +398,7 @@
       background: var(--green);
     }
 
-    .free-box {
+    .free-notice {
       background: #f8fafc;
       border: 1px dashed #cbd5e1;
       color: var(--muted);
@@ -415,13 +408,13 @@
       margin-bottom: 12px;
     }
 
-    .offers-stack {
+    .offer-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
 
-    .offer-item {
+    .offer-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -432,12 +425,12 @@
       padding: 10px;
     }
 
-    .offer-item.featured {
+    .offer-row.featured {
       background: #fffbeb;
       border-color: var(--gold-dark);
     }
 
-    .offer-prod {
+    .offer-name {
       font-size: 14px;
       font-weight: 700;
     }
@@ -448,7 +441,7 @@
       margin-top: 2px;
     }
 
-    .offer-price-row {
+    .offer-prices {
       display: flex;
       align-items: baseline;
       gap: 6px;
@@ -478,7 +471,6 @@
       cursor: pointer;
     }
 
-    /* MODAL LOJISTA & ADMIN */
     .modal-bg {
       position: fixed;
       inset: 0;
@@ -494,7 +486,7 @@
       display: flex;
     }
 
-    .modal-box {
+    .modal-card {
       width: 100%;
       max-width: 460px;
       max-height: 92vh;
@@ -542,7 +534,6 @@
     .subtab.active {
       background: #fff;
       color: var(--navy);
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
 
     .field {
@@ -635,7 +626,7 @@
       cursor: pointer;
     }
 
-    .card-box {
+    .box-card {
       border: 1px solid var(--line);
       background: #f8fafc;
       border-radius: 12px;
@@ -643,7 +634,7 @@
       margin-bottom: 12px;
     }
 
-    .card-box-title {
+    .box-title {
       font-size: 13px;
       font-weight: 800;
       color: var(--navy);
@@ -683,7 +674,6 @@
       border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
-      box-shadow: var(--shadow);
       transition: transform 0.22s ease;
     }
 
@@ -694,20 +684,20 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="topbar-head">
+    <div class="topbar-row">
       <div class="brand">
         <span class="brand-tag">RADAR</span>
         <span>Radar de Ofertas</span>
       </div>
       <div class="topbar-actions">
-        <button type="button" class="btn btn-ghost" id="viewToggleBtn" onclick="toggleView()">Lista</button>
+        <button type="button" class="btn btn-ghost" id="viewBtn" onclick="toggleView()">Lista</button>
         <button type="button" class="btn btn-gold" onclick="openModal('offer')">+ Lojista</button>
       </div>
     </div>
 
-    <div class="search-wrap">
+    <div class="search-box">
       <input type="text" id="searchInput" placeholder="Buscar produto ou loja..." oninput="onSearch()" />
-      <button type="button" class="search-clear" id="searchClearBtn" onclick="clearSearch()">X</button>
+      <button type="button" class="search-clear" id="clearSearchBtn" onclick="clearSearch()">X</button>
     </div>
 
     <nav class="city-tabs" id="cityTabs"></nav>
@@ -715,51 +705,48 @@
 
   <div class="cat-bar" id="catBar"></div>
   <main id="map"></main>
-  <div class="map-status" id="mapStatus">Modo offline/simplificado — use "Lista" para ver as ofertas</div>
-  <button type="button" class="gps-fab" onclick="goToGPS()">GPS</button>
-  <section class="list-panel" id="listPanel"></section>
+  <div class="map-note" id="mapNote">Mapa indisponivel no momento — use Lista para ver ofertas</div>
+  <button type="button" class="gps-btn" onclick="goToGPS()">GPS</button>
+  <section class="list-view" id="listView"></section>
 
-  <!-- CARTÃO INFERIOR DA LOJA -->
   <aside class="sheet" id="storeSheet">
-    <div class="sheet-top">
+    <div class="sheet-head">
       <div>
-        <div class="sheet-title" id="sheetName">Loja</div>
-        <div class="sheet-sub" id="sheetAddress">Endereco</div>
+        <div class="sheet-title" id="sheetStoreName">Loja</div>
+        <div class="sheet-sub" id="sheetStoreAddr">Endereco</div>
       </div>
       <button type="button" class="close-btn" onclick="closeSheet()">X</button>
     </div>
 
-    <div class="sheet-cta" id="paidCta">
-      <a class="cta-link cta-route" id="routeLink" href="#" target="_blank" rel="noopener">Tracar Rota</a>
-      <a class="cta-link cta-whats" id="whatsLink" href="#" target="_blank" rel="noopener">WhatsApp</a>
+    <div class="sheet-actions" id="paidActions">
+      <a class="cta-btn cta-route" id="routeBtn" href="#" target="_blank" rel="noopener">Tracar Rota</a>
+      <a class="cta-btn cta-whats" id="whatsBtn" href="#" target="_blank" rel="noopener">WhatsApp</a>
     </div>
 
-    <div class="free-box" id="freeBox" style="display: none;">
-      Vitrine basica: rota GPS e WhatsApp direto sao liberados para lojas nos planos Destaque ou Master.
+    <div class="free-notice" id="freeNotice" style="display: none;">
+      Vitrine basica: rota GPS e WhatsApp direto sao liberados para planos Destaque e Master.
     </div>
 
-    <div class="offers-stack" id="sheetOffers"></div>
+    <div class="offer-list" id="sheetOffers"></div>
   </aside>
 
-  <!-- MODAL LOJISTA & ADMIN -->
   <div class="modal-bg" id="appModal">
-    <div class="modal-box">
+    <div class="modal-card">
       <div class="modal-head">
         <h2 id="modalTitle">Area do Lojista</h2>
         <button type="button" class="close-btn" onclick="closeModal()">X</button>
       </div>
 
       <div class="subtabs">
-        <button type="button" class="subtab active" id="tabOffer" onclick="setModalTab('offer')">Oferta</button>
-        <button type="button" class="subtab" id="tabStore" onclick="setModalTab('store')">Nova Loja</button>
-        <button type="button" class="subtab" id="tabAdmin" onclick="setModalTab('admin')">Admin</button>
+        <button type="button" class="subtab active" id="tabOffer" onclick="switchTab('offer')">Oferta</button>
+        <button type="button" class="subtab" id="tabStore" onclick="switchTab('store')">Nova Loja</button>
+        <button type="button" class="subtab" id="tabAdmin" onclick="switchTab('admin')">Admin</button>
       </div>
 
-      <!-- FORM OFERTA -->
       <form id="offerForm" onsubmit="saveOffer(event)">
         <div class="field">
           <label>Cidade</label>
-          <select id="offerCity" required onchange="fillStoreSelect()"></select>
+          <select id="offerCity" required onchange="fillStores()"></select>
         </div>
         <div class="field">
           <label>Loja</label>
@@ -795,7 +782,7 @@
         <div class="two-col">
           <div class="field">
             <label>Preco Normal</label>
-            <input type="number" step="0.01" id="offerOldPrice" placeholder="39.90" />
+            <input type="number" step="0.01" id="offerOld" placeholder="39.90" />
           </div>
           <div class="field">
             <label>Preco Oferta (R$)</label>
@@ -818,7 +805,6 @@
         <button type="submit" class="submit-btn">Publicar Oferta</button>
       </form>
 
-      <!-- FORM NOVA LOJA -->
       <form id="storeForm" style="display: none;" onsubmit="saveStore(event)">
         <div class="field">
           <label>Cidade</label>
@@ -852,8 +838,8 @@
         <div class="field">
           <label>Localizacao no Mapa</label>
           <div class="picker-bar">
-            <span id="pickerLabel">Clique no mapa para marcar</span>
-            <button type="button" class="mini-btn" onclick="pickerFromGPS()">Usar GPS</button>
+            <span id="pickerInfo">Clique no mapa para marcar</span>
+            <button type="button" class="mini-btn" onclick="pickerGPS()">Usar GPS</button>
           </div>
           <div id="pickerMap"></div>
           <div class="two-col">
@@ -864,30 +850,29 @@
         <div class="field">
           <label>Plano da Loja</label>
           <select id="storePlan">
-            <option value="free">Gratis (Vitrine)</option>
-            <option value="featured" selected>Destaque (Rota + WhatsApp)</option>
-            <option value="master">Master (Topo + Destaque)</option>
+            <option value="free">Gratis</option>
+            <option value="featured" selected>Destaque</option>
+            <option value="master">Master</option>
           </select>
         </div>
         <button type="submit" class="submit-btn">Salvar Loja e Ir para Oferta</button>
       </form>
 
-      <!-- PAINEL ADMIN -->
-      <div id="adminBox" style="display: none;">
-        <div class="card-box" id="adminLockCard">
-          <div class="card-box-title">Acesso Administrador</div>
+      <div id="adminPanel" style="display: none;">
+        <div class="box-card" id="adminLock">
+          <div class="box-title">Acesso Administrador</div>
           <div class="field">
             <label>PIN (padrao: 2026)</label>
-            <input type="password" id="adminPin" placeholder="2026" />
+            <input type="password" id="adminPinInput" placeholder="2026" />
           </div>
           <button type="button" class="submit-btn" onclick="unlockAdmin()">Desbloquear</button>
         </div>
 
-        <div id="adminBody" style="display: none;">
-          <form class="card-box" onsubmit="saveCity(event)">
-            <div class="card-box-title">Adicionar Nova Cidade</div>
+        <div id="adminContent" style="display: none;">
+          <form class="box-card" onsubmit="saveCity(event)">
+            <div class="box-title">Nova Cidade</div>
             <div class="field">
-              <label>Nome da Cidade</label>
+              <label>Nome</label>
               <input type="text" id="cityName" placeholder="Ex: Maringa" required />
             </div>
             <div class="two-col">
@@ -911,8 +896,8 @@
             <button type="submit" class="submit-btn">Adicionar Cidade</button>
           </form>
 
-          <div class="card-box">
-            <div class="card-box-title">Planos das Lojas</div>
+          <div class="box-card">
+            <div class="box-title">Planos das Lojas</div>
             <div id="adminStores"></div>
           </div>
         </div>
@@ -929,16 +914,16 @@
     const SUPABASE_ANON_KEY = "sb_publishable_aZDiAg1tWDfPPxOuK7m_Jw_uUHjbTOR";
     const ADMIN_PIN = "2026";
 
-    let db = null;
+    let sb = null;
     try {
       if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase && typeof window.supabase.createClient === "function") {
-        db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       }
-    } catch (err) {
-      console.warn("Supabase indisponivel:", err);
+    } catch (e) {
+      console.warn("Supabase sem conexao:", e);
     }
 
-    const SEED_CITIES = [
+    const INITIAL_CITIES = [
       { id: "centenario", name: "Centenario do Sul", lat: -22.8206, lng: -51.5928, zoom: 15, sort_order: 1 },
       { id: "cafeara", name: "Cafeara", lat: -22.7903, lng: -51.7031, zoom: 15, sort_order: 2 },
       { id: "lupionopolis", name: "Lupionopolis", lat: -22.7678, lng: -51.6533, zoom: 15, sort_order: 3 },
@@ -946,209 +931,209 @@
       { id: "porecatu", name: "Porecatu", lat: -22.7564, lng: -51.3806, zoom: 15, sort_order: 5 }
     ];
 
-    const SEED_STORES = [
+    const INITIAL_STORES = [
       { id: "s1", city_id: "centenario", name: "Supermercado Central", address: "Av. Wanderley Antunes de Moraes, Centro", whatsapp: "5543999990001", lat: -22.8202, lng: -51.5935, plan: "master" },
       { id: "s2", city_id: "centenario", name: "Casa de Carnes Boi Nobre", address: "Rua Pref. Jose Maria, 410", whatsapp: "5543999990002", lat: -22.8221, lng: -51.5912, plan: "featured" },
       { id: "s3", city_id: "centenario", name: "Hortifruti Terra", address: "Av. dos Pioneiros, 220", whatsapp: "5543999990003", lat: -22.8189, lng: -51.5948, plan: "free" }
     ];
 
-    const plusHours = (h) => new Date(Date.now() + h * 3600000).toISOString();
+    const addHours = (h) => new Date(Date.now() + h * 3600000).toISOString();
 
-    const SEED_OFFERS = [
-      { id: "o1", store_id: "s1", city_id: "centenario", category: "Mercearia", product_name: "Arroz Branco Tipo 1 (5kg)", old_price: 29.90, price: 22.80, unit: "pct", is_featured: true, expires_at: plusHours(48) },
-      { id: "o2", store_id: "s2", city_id: "centenario", category: "Carnes", product_name: "Picanha Bovina Fatiada", old_price: 64.90, price: 49.90, unit: "kg", is_featured: true, expires_at: plusHours(24) },
-      { id: "o3", store_id: "s3", city_id: "centenario", category: "Hortifruti", product_name: "Batata Lavada Especial", old_price: 6.50, price: 3.49, unit: "kg", is_featured: false, expires_at: plusHours(18) }
+    const INITIAL_OFFERS = [
+      { id: "o1", store_id: "s1", city_id: "centenario", category: "Mercearia", product_name: "Arroz Branco Tipo 1 (5kg)", old_price: 29.90, price: 22.80, unit: "pct", is_featured: true, expires_at: addHours(48) },
+      { id: "o2", store_id: "s2", city_id: "centenario", category: "Carnes", product_name: "Picanha Bovina Fatiada", old_price: 64.90, price: 49.90, unit: "kg", is_featured: true, expires_at: addHours(24) },
+      { id: "o3", store_id: "s3", city_id: "centenario", category: "Hortifruti", product_name: "Batata Lavada Especial", old_price: 6.50, price: 3.49, unit: "kg", is_featured: false, expires_at: addHours(18) }
     ];
 
     const CATEGORIES = ["Todas", "Carnes", "Hortifruti", "Bebidas", "Mercearia", "Padaria", "Farmacia"];
 
-    let cities = [...SEED_CITIES];
-    let stores = [...SEED_STORES];
-    let offers = SEED_OFFERS.filter((o) => new Date(o.expires_at) > new Date());
-    let activeCity = "centenario";
-    let activeCat = "Todas";
-    let queryText = "";
-    let listMode = false;
-    let gpsPos = null;
-    let isAdminAuth = false;
+    let cities = [...INITIAL_CITIES];
+    let stores = [...INITIAL_STORES];
+    let offers = INITIAL_OFFERS.filter((o) => new Date(o.expires_at) > new Date());
+    let currentCity = "centenario";
+    let currentCat = "Todas";
+    let searchTerm = "";
+    let showList = false;
+    let userPos = null;
+    let adminAuth = false;
 
-    let mainMap = null;
-    let pinGroup = null;
-    let pickMap = null;
-    let pickMarker = null;
+    let mapObj = null;
+    let pinLayer = null;
+    let pickerObj = null;
+    let pickerPin = null;
 
-    function mountTiles(target) {
-      if (!target || !window.L) return;
-      const base = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    function addTileLayer(m) {
+      if (!m || !window.L) return;
+      const tiles = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: "© OpenStreetMap"
       });
-      base.on("tileerror", () => {
-        if (!target._altTiles) {
-          target._altTiles = true;
+      tiles.on("tileerror", () => {
+        if (!m._alt) {
+          m._alt = true;
           try {
-            L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", { maxZoom: 18 }).addTo(target);
+            L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", { maxZoom: 18 }).addTo(m);
           } catch (_) {}
         }
       });
-      base.addTo(target);
+      tiles.addTo(m);
     }
 
-    function initMainMap() {
+    function initMap() {
       if (!window.L) {
-        document.getElementById("mapStatus").style.display = "block";
+        document.getElementById("mapNote").style.display = "block";
         return;
       }
-      const city = cities.find((c) => c.id === activeCity) || cities[0];
+      const c = cities.find((item) => item.id === currentCity) || cities[0];
       try {
-        if (!mainMap) {
-          mainMap = L.map("map", { zoomControl: false }).setView([city.lat, city.lng], city.zoom || 15);
-          mountTiles(mainMap);
-          pinGroup = L.layerGroup().addTo(mainMap);
+        if (!mapObj) {
+          mapObj = L.map("map", { zoomControl: false }).setView([c.lat, c.lng], c.zoom || 15);
+          addTileLayer(mapObj);
+          pinLayer = L.layerGroup().addTo(mapObj);
         } else {
-          mainMap.setView([city.lat, city.lng], city.zoom || 15);
+          mapObj.setView([c.lat, c.lng], c.zoom || 15);
         }
-      } catch (err) {
-        console.warn("Falha no mapa:", err);
-        document.getElementById("mapStatus").style.display = "block";
+      } catch (e) {
+        console.warn("Erro no mapa:", e);
+        document.getElementById("mapNote").style.display = "block";
       }
     }
 
-    async function boot() {
-      if (!cities.some((c) => c.id === activeCity)) activeCity = cities[0].id;
-      initMainMap();
-      drawCities();
-      drawCats();
-      drawAll();
+    async function startApp() {
+      if (!cities.some((c) => c.id === currentCity)) currentCity = cities[0].id;
+      initMap();
+      renderCities();
+      renderCategories();
+      renderView();
 
-      if (!db) return;
+      if (!sb) return;
       try {
         const [cRes, sRes, oRes] = await Promise.all([
-          db.from("cities").select("*").order("sort_order", { ascending: true }),
-          db.from("stores").select("*"),
-          db.from("offers").select("*").gt("expires_at", new Date().toISOString())
+          sb.from("cities").select("*").order("sort_order", { ascending: true }),
+          sb.from("stores").select("*"),
+          sb.from("offers").select("*").gt("expires_at", new Date().toISOString())
         ]);
         if (cRes.data && cRes.data.length) cities = cRes.data;
         if (sRes.data && sRes.data.length) stores = sRes.data;
         if (oRes.data && oRes.data.length) offers = oRes.data;
-        if (!cities.some((c) => c.id === activeCity)) activeCity = cities[0].id;
-        initMainMap();
-        drawCities();
-        drawAll();
-        bindRealtime();
-      } catch (err) {
-        console.warn("Fallback local ativo:", err);
+        if (!cities.some((c) => c.id === currentCity)) currentCity = cities[0].id;
+        initMap();
+        renderCities();
+        renderView();
+        listenRealtime();
+      } catch (e) {
+        console.warn("Dados locais mantidos:", e);
       }
     }
 
-    function bindRealtime() {
-      if (!db || (mainMap && mainMap._rtBound)) return;
-      if (mainMap) mainMap._rtBound = true;
+    function listenRealtime() {
+      if (!sb || (mapObj && mapObj._rt)) return;
+      if (mapObj) mapObj._rt = true;
       try {
-        db.channel("radar-offers-rt")
+        sb.channel("radar-offers-live")
           .on("postgres_changes", { event: "*", schema: "public", table: "offers" }, async () => {
-            const { data } = await db.from("offers").select("*").gt("expires_at", new Date().toISOString());
+            const { data } = await sb.from("offers").select("*").gt("expires_at", new Date().toISOString());
             if (data) {
               offers = data;
-              drawCities();
-              drawAll();
-              showToast("Ofertas atualizadas.");
+              renderCities();
+              renderView();
+              notify("Ofertas atualizadas.");
             }
           })
           .subscribe();
       } catch (_) {}
     }
 
-    function filteredOffers(cityId) {
+    function getOffers(cityId) {
       const now = new Date();
       return offers.filter((o) => {
         if (new Date(o.expires_at) <= now) return false;
         if (cityId && o.city_id !== cityId) return false;
-        if (activeCat !== "Todas" && o.category !== activeCat) return false;
-        if (queryText) {
+        if (currentCat !== "Todas" && o.category !== currentCat) return false;
+        if (searchTerm) {
           const st = stores.find((s) => s.id === o.store_id);
-          const blob = `${o.product_name} ${o.category} ${st ? st.name : ""}`.toLowerCase();
-          if (!blob.includes(queryText)) return false;
+          const hay = `${o.product_name} ${o.category} ${st ? st.name : ""}`.toLowerCase();
+          if (!hay.includes(searchTerm)) return false;
         }
         return true;
       });
     }
 
-    function drawCities() {
+    function renderCities() {
       const el = document.getElementById("cityTabs");
       el.innerHTML = cities.map((c) => {
-        const total = offers.filter((o) => o.city_id === c.id && new Date(o.expires_at) > new Date()).length;
-        const cls = c.id === activeCity ? "city-tab active" : "city-tab";
-        return `<button type="button" class="${cls}" onclick="pickCity('${safeId(c.id)}')">${esc(c.name)} <span class="city-badge">${total}</span></button>`;
+        const qtd = offers.filter((o) => o.city_id === c.id && new Date(o.expires_at) > new Date()).length;
+        const cls = c.id === currentCity ? "city-tab active" : "city-tab";
+        return `<button type="button" class="${cls}" onclick="selectCity('${safeStr(c.id)}')">${esc(c.name)} <span class="city-count">${qtd}</span></button>`;
       }).join("");
     }
 
-    function drawCats() {
+    function renderCategories() {
       const el = document.getElementById("catBar");
       el.innerHTML = CATEGORIES.map((cat) => {
-        const cls = cat === activeCat ? "cat-btn active" : "cat-btn";
-        return `<button type="button" class="${cls}" onclick="pickCat('${safeId(cat)}')">${esc(cat)}</button>`;
+        const cls = cat === currentCat ? "cat-chip active" : "cat-chip";
+        return `<button type="button" class="${cls}" onclick="selectCategory('${safeStr(cat)}')">${esc(cat)}</button>`;
       }).join("");
     }
 
-    function pickCity(id) {
-      activeCity = id;
+    function selectCity(id) {
+      currentCity = id;
       closeSheet();
-      drawCities();
+      renderCities();
       const c = cities.find((item) => item.id === id);
-      if (c && mainMap) mainMap.flyTo([c.lat, c.lng], c.zoom || 15, { duration: 0.6 });
-      drawAll();
+      if (c && mapObj) mapObj.flyTo([c.lat, c.lng], c.zoom || 15, { duration: 0.6 });
+      renderView();
     }
 
-    function pickCat(cat) {
-      activeCat = cat;
-      drawCats();
-      drawAll();
+    function selectCategory(cat) {
+      currentCat = cat;
+      renderCategories();
+      renderView();
     }
 
     function onSearch() {
-      queryText = document.getElementById("searchInput").value.trim().toLowerCase();
-      document.getElementById("searchClearBtn").style.display = queryText ? "block" : "none";
-      drawAll();
+      searchTerm = document.getElementById("searchInput").value.trim().toLowerCase();
+      document.getElementById("clearSearchBtn").style.display = searchTerm ? "block" : "none";
+      renderView();
     }
 
     function clearSearch() {
       document.getElementById("searchInput").value = "";
-      queryText = "";
-      document.getElementById("searchClearBtn").style.display = "none";
-      drawAll();
+      searchTerm = "";
+      document.getElementById("clearSearchBtn").style.display = "none";
+      renderView();
     }
 
-    function drawAll() {
-      drawPins();
-      if (listMode) drawList();
+    function renderView() {
+      renderPins();
+      if (showList) renderList();
     }
 
-    function drawPins() {
-      if (!pinGroup || !window.L) return;
-      pinGroup.clearLayers();
-      const list = filteredOffers(activeCity);
-      const cityStores = stores.filter((s) => s.city_id === activeCity);
+    function renderPins() {
+      if (!pinLayer || !window.L) return;
+      pinLayer.clearLayers();
+      const list = getOffers(currentCity);
+      const cityStores = stores.filter((s) => s.city_id === currentCity);
 
       cityStores.forEach((st) => {
         const stOffers = list.filter((o) => o.store_id === st.id);
         if (!stOffers.length) return;
-        const first = stOffers[0];
+        const top = stOffers[0];
         const extra = stOffers.length - 1;
         const paid = st.plan === "featured" || st.plan === "master";
-        const star = Boolean(first.is_featured && paid) || st.plan === "master";
+        const star = Boolean(top.is_featured && paid) || st.plan === "master";
 
         const html = `
-          <div class="pin-box ${star ? "featured" : ""}">
-            ${extra > 0 ? `<span class="pin-count">+${extra}</span>` : ""}
-            <span class="pin-price">R$ ${money(first.price)}</span>
-            <span class="pin-name">${esc(first.product_name)}</span>
+          <div class="pin-card ${star ? "featured" : ""}">
+            ${extra > 0 ? `<span class="pin-extra">+${extra}</span>` : ""}
+            <span class="pin-price">R$ ${fmtMoney(top.price)}</span>
+            <span class="pin-title">${esc(top.product_name)}</span>
           </div>
         `;
         const icon = L.divIcon({ className: "pin-wrap", html, iconSize: [0, 0], iconAnchor: [0, 0] });
         const marker = L.marker([st.lat, st.lng], { icon });
         marker.on("click", () => openSheet(st.id));
-        pinGroup.addLayer(marker);
+        pinLayer.addLayer(marker);
       });
     }
 
@@ -1156,35 +1141,35 @@
       const st = stores.find((s) => s.id === storeId);
       if (!st) return;
       const paid = st.plan === "featured" || st.plan === "master";
-      const stOffers = filteredOffers(st.city_id).filter((o) => o.store_id === storeId);
+      const stOffers = getOffers(st.city_id).filter((o) => o.store_id === storeId);
 
-      document.getElementById("sheetName").textContent = st.name;
-      const dist = gpsPos ? ` - ${km(gpsPos.lat, gpsPos.lng, st.lat, st.lng)} km` : "";
-      document.getElementById("sheetAddress").textContent = `${st.address}${dist}`;
+      document.getElementById("sheetStoreName").textContent = st.name;
+      const dist = userPos ? ` - ${calcKm(userPos.lat, userPos.lng, st.lat, st.lng)} km` : "";
+      document.getElementById("sheetStoreAddr").textContent = `${st.address}${dist}`;
 
       if (paid) {
-        document.getElementById("paidCta").style.display = "grid";
-        document.getElementById("freeBox").style.display = "none";
-        document.getElementById("routeLink").href = `https://www.google.com/maps/dir/?api=1&destination=${st.lat},${st.lng}`;
+        document.getElementById("paidActions").style.display = "grid";
+        document.getElementById("freeNotice").style.display = "none";
+        document.getElementById("routeBtn").href = `https://www.google.com/maps/dir/?api=1&destination=${st.lat},${st.lng}`;
         const phone = String(st.whatsapp || "").replace(/\D/g, "");
         const prod = stOffers[0] ? stOffers[0].product_name : "ofertas";
         const msg = encodeURIComponent(`Ola! Vi ${prod} no Radar de Ofertas.`);
-        document.getElementById("whatsLink").href = phone ? `https://wa.me/${phone}?text=${msg}` : `https://wa.me/?text=${msg}`;
+        document.getElementById("whatsBtn").href = phone ? `https://wa.me/${phone}?text=${msg}` : `https://wa.me/?text=${msg}`;
       } else {
-        document.getElementById("paidCta").style.display = "none";
-        document.getElementById("freeBox").style.display = "block";
+        document.getElementById("paidActions").style.display = "none";
+        document.getElementById("freeNotice").style.display = "block";
       }
 
       document.getElementById("sheetOffers").innerHTML = stOffers.map((o) => {
-        const oldHtml = o.old_price ? `<span class="old-price">R$ ${money(o.old_price)}</span>` : "";
+        const oldPart = o.old_price ? `<span class="old-price">R$ ${fmtMoney(o.old_price)}</span>` : "";
         return `
-          <div class="offer-item ${o.is_featured && paid ? "featured" : ""}">
+          <div class="offer-row ${o.is_featured && paid ? "featured" : ""}">
             <div>
-              <div class="offer-prod">${esc(o.product_name)}</div>
-              <div class="offer-meta">Valido ${expiry(o.expires_at)}</div>
-              <div class="offer-price-row">${oldHtml}<span class="new-price">R$ ${money(o.price)} / ${esc(o.unit)}</span></div>
+              <div class="offer-name">${esc(o.product_name)}</div>
+              <div class="offer-meta">Valido ${fmtExpiry(o.expires_at)}</div>
+              <div class="offer-prices">${oldPart}<span class="new-price">R$ ${fmtMoney(o.price)} / ${esc(o.unit)}</span></div>
             </div>
-            <button type="button" class="share-btn" onclick="shareItem('${safeId(o.product_name)}','${money(o.price)}','${safeId(st.name)}')">Enviar</button>
+            <button type="button" class="share-btn" onclick="shareOffer('${safeStr(o.product_name)}','${fmtMoney(o.price)}','${safeStr(st.name)}')">Enviar</button>
           </div>
         `;
       }).join("");
@@ -1196,80 +1181,80 @@
       document.getElementById("storeSheet").classList.remove("open");
     }
 
-    function shareItem(prod, val, storeName) {
-      const txt = `${prod} por R$ ${val} - ${storeName} (${window.location.href})`;
+    function shareOffer(prod, price, storeName) {
+      const text = `${prod} por R$ ${price} - ${storeName} (${window.location.href})`;
       if (navigator.share) {
-        navigator.share({ title: "Radar de Ofertas", text: txt }).catch(() => {});
+        navigator.share({ title: "Radar de Ofertas", text }).catch(() => {});
       } else {
-        window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank");
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
       }
     }
 
     function toggleView() {
-      listMode = !listMode;
-      document.getElementById("listPanel").classList.toggle("active", listMode);
-      document.getElementById("viewToggleBtn").textContent = listMode ? "Mapa" : "Lista";
-      if (listMode) {
+      showList = !showList;
+      document.getElementById("listView").classList.toggle("active", showList);
+      document.getElementById("viewBtn").textContent = showList ? "Mapa" : "Lista";
+      if (showList) {
         closeSheet();
-        drawList();
+        renderList();
       }
     }
 
-    function drawList() {
-      const el = document.getElementById("listPanel");
-      const items = filteredOffers(activeCity).sort((a, b) => a.price - b.price);
+    function renderList() {
+      const el = document.getElementById("listView");
+      const items = getOffers(currentCity).sort((a, b) => a.price - b.price);
       if (!items.length) {
         el.innerHTML = `<p style="text-align:center;color:var(--muted);margin-top:32px;">Nenhuma oferta encontrada.</p>`;
         return;
       }
-      el.innerHTML = `<div class="offers-stack">` + items.map((o) => {
+      el.innerHTML = `<div class="offer-list">` + items.map((o) => {
         const st = stores.find((s) => s.id === o.store_id);
         return `
-          <div class="offer-item" onclick="focusStore('${safeId(o.store_id)}')">
+          <div class="offer-row" onclick="focusStore('${safeStr(o.store_id)}')">
             <div>
-              <div class="offer-prod">${esc(o.product_name)}</div>
-              <div class="offer-meta">${esc(st ? st.name : "")} - ${expiry(o.expires_at)}</div>
-              <div class="offer-price-row"><span class="new-price">R$ ${money(o.price)} / ${esc(o.unit)}</span></div>
+              <div class="offer-name">${esc(o.product_name)}</div>
+              <div class="offer-meta">${esc(st ? st.name : "")} - ${fmtExpiry(o.expires_at)}</div>
+              <div class="offer-prices"><span class="new-price">R$ ${fmtMoney(o.price)} / ${esc(o.unit)}</span></div>
             </div>
-            <button type="button" class="share-btn" onclick="event.stopPropagation();shareItem('${safeId(o.product_name)}','${money(o.price)}','${safeId(st ? st.name : "")}')">Enviar</button>
+            <button type="button" class="share-btn" onclick="event.stopPropagation();shareOffer('${safeStr(o.product_name)}','${fmtMoney(o.price)}','${safeStr(st ? st.name : "")}')">Enviar</button>
           </div>
         `;
       }).join("") + `</div>`;
     }
 
     function focusStore(storeId) {
-      if (listMode) toggleView();
+      if (showList) toggleView();
       const st = stores.find((s) => s.id === storeId);
-      if (st && mainMap) mainMap.flyTo([st.lat, st.lng], 16, { duration: 0.5 });
+      if (st && mapObj) mapObj.flyTo([st.lat, st.lng], 16, { duration: 0.5 });
       setTimeout(() => openSheet(storeId), 250);
     }
 
     function openModal(tab) {
-      syncCityDropdowns();
-      fillStoreSelect();
+      syncCitySelects();
+      fillStores();
       document.getElementById("appModal").classList.add("open");
-      setModalTab(tab || "offer");
+      switchTab(tab || "offer");
     }
 
     function closeModal() {
       document.getElementById("appModal").classList.remove("open");
     }
 
-    function syncCityDropdowns(selected) {
-      const target = selected || activeCity;
+    function syncCitySelects(selectedId) {
+      const target = selectedId || currentCity;
       const html = cities.map((c) => `<option value="${esc(c.id)}" ${c.id === target ? "selected" : ""}>${esc(c.name)}</option>`).join("");
       document.getElementById("offerCity").innerHTML = html;
       document.getElementById("storeCity").innerHTML = html;
     }
 
-    function setModalTab(tab) {
+    function switchTab(tab) {
       document.getElementById("tabOffer").classList.toggle("active", tab === "offer");
       document.getElementById("tabStore").classList.toggle("active", tab === "store");
       document.getElementById("tabAdmin").classList.toggle("active", tab === "admin");
 
       document.getElementById("offerForm").style.display = tab === "offer" ? "block" : "none";
       document.getElementById("storeForm").style.display = tab === "store" ? "block" : "none";
-      document.getElementById("adminBox").style.display = tab === "admin" ? "block" : "none";
+      document.getElementById("adminPanel").style.display = tab === "admin" ? "block" : "none";
 
       if (tab === "offer") document.getElementById("modalTitle").textContent = "Publicar Oferta";
       if (tab === "store") {
@@ -1278,33 +1263,33 @@
       }
       if (tab === "admin") {
         document.getElementById("modalTitle").textContent = "Admin";
-        syncAdminView();
+        syncAdmin();
       }
     }
 
-    function syncAdminView() {
-      document.getElementById("adminLockCard").style.display = isAdminAuth ? "none" : "block";
-      document.getElementById("adminBody").style.display = isAdminAuth ? "block" : "none";
-      if (isAdminAuth) drawAdminStores();
+    function syncAdmin() {
+      document.getElementById("adminLock").style.display = adminAuth ? "none" : "block";
+      document.getElementById("adminContent").style.display = adminAuth ? "block" : "none";
+      if (adminAuth) renderAdminStores();
     }
 
     function unlockAdmin() {
-      const typed = document.getElementById("adminPin").value.trim();
-      if (typed !== ADMIN_PIN) {
-        showToast("PIN incorreto.");
+      const pin = document.getElementById("adminPinInput").value.trim();
+      if (pin !== ADMIN_PIN) {
+        notify("PIN incorreto.");
         return;
       }
-      isAdminAuth = true;
-      document.getElementById("adminPin").value = "";
-      syncAdminView();
-      showToast("Admin liberado.");
+      adminAuth = true;
+      document.getElementById("adminPinInput").value = "";
+      syncAdmin();
+      notify("Admin desbloqueado.");
     }
 
-    function drawAdminStores() {
+    function renderAdminStores() {
       document.getElementById("adminStores").innerHTML = stores.map((st) => `
         <div class="admin-row">
           <span><strong>${esc(st.name)}</strong></span>
-          <select onchange="setPlan('${safeId(st.id)}', this.value)">
+          <select onchange="updatePlan('${safeStr(st.id)}', this.value)">
             <option value="free" ${st.plan === "free" ? "selected" : ""}>Gratis</option>
             <option value="featured" ${st.plan === "featured" ? "selected" : ""}>Destaque</option>
             <option value="master" ${st.plan === "master" ? "selected" : ""}>Master</option>
@@ -1313,91 +1298,91 @@
       `).join("");
     }
 
-    async function setPlan(storeId, plan) {
+    async function updatePlan(storeId, plan) {
       const st = stores.find((s) => s.id === storeId);
       if (!st) return;
       st.plan = plan;
-      if (db) {
+      if (sb) {
         try {
-          await db.from("stores").update({ plan }).eq("id", storeId);
+          await sb.from("stores").update({ plan }).eq("id", storeId);
         } catch (_) {}
       }
-      drawAll();
-      showToast("Plano salvo.");
+      renderView();
+      notify("Plano atualizado.");
     }
 
     async function saveCity(e) {
       e.preventDefault();
-      if (!isAdminAuth) return;
+      if (!adminAuth) return;
       const name = document.getElementById("cityName").value.trim();
       const lat = parseFloat(document.getElementById("cityLat").value);
       const lng = parseFloat(document.getElementById("cityLng").value);
       const zoom = parseInt(document.getElementById("cityZoom").value, 10) || 15;
       if (!name || isNaN(lat) || isNaN(lng)) return;
 
-      const slug = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_") + "_" + Date.now().toString().slice(-3);
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "_") + "_" + Date.now().toString().slice(-3);
       const city = { id: slug, name, lat, lng, zoom, sort_order: cities.length + 1 };
       cities.push(city);
 
-      if (db) {
+      if (sb) {
         try {
-          await db.from("cities").insert([city]);
+          await sb.from("cities").insert([city]);
         } catch (_) {}
       }
 
       document.getElementById("cityName").value = "";
       document.getElementById("cityLat").value = "";
       document.getElementById("cityLng").value = "";
-      syncCityDropdowns(city.id);
-      pickCity(city.id);
+      syncCitySelects(city.id);
+      selectCity(city.id);
       closeModal();
-      showToast("Cidade adicionada.");
+      notify("Cidade adicionada.");
     }
 
     function initPicker() {
       if (!window.L) return;
-      const city = cities.find((c) => c.id === document.getElementById("storeCity").value) || cities[0];
+      const c = cities.find((item) => item.id === document.getElementById("storeCity").value) || cities[0];
       try {
-        if (!pickMap) {
-          pickMap = L.map("pickerMap", { zoomControl: true }).setView([city.lat, city.lng], city.zoom || 15);
-          mountTiles(pickMap);
-          pickMap.on("click", (ev) => markPick(ev.latlng.lat, ev.latlng.lng));
+        if (!pickerObj) {
+          pickerObj = L.map("pickerMap", { zoomControl: true }).setView([c.lat, c.lng], c.zoom || 15);
+          addTileLayer(pickerObj);
+          pickerObj.on("click", (ev) => markPicker(ev.latlng.lat, ev.latlng.lng));
         }
         setTimeout(() => {
-          if (pickMap) {
-            pickMap.invalidateSize();
-            pickMap.setView([city.lat, city.lng], city.zoom || 15);
+          if (pickerObj) {
+            pickerObj.invalidateSize();
+            pickerObj.setView([c.lat, c.lng], c.zoom || 15);
           }
         }, 120);
       } catch (_) {}
     }
 
     function centerPicker() {
-      const city = cities.find((c) => c.id === document.getElementById("storeCity").value);
-      if (city && pickMap) pickMap.setView([city.lat, city.lng], city.zoom || 15);
+      const c = cities.find((item) => item.id === document.getElementById("storeCity").value);
+      if (c && pickerObj) pickerObj.setView([c.lat, c.lng], c.zoom || 15);
     }
 
-    function markPick(lat, lng) {
+    function markPicker(lat, lng) {
       const fLat = Number(lat).toFixed(6);
       const fLng = Number(lng).toFixed(6);
       document.getElementById("storeLat").value = fLat;
       document.getElementById("storeLng").value = fLng;
-      document.getElementById("pickerLabel").textContent = `${fLat}, ${fLng}`;
-      if (!pickMap || !window.L) return;
-      if (!pickMarker) {
-        pickMarker = L.marker([lat, lng]).addTo(pickMap);
+      document.getElementById("pickerInfo").textContent = `${fLat}, ${fLng}`;
+      if (!pickerObj || !window.L) return;
+      if (!pickerPin) {
+        pickerPin = L.marker([lat, lng]).addTo(pickerObj);
       } else {
-        pickMarker.setLatLng([lat, lng]);
+        pickerPin.setLatLng([lat, lng]);
       }
     }
 
-    function pickerFromGPS() {
+    function pickerGPS() {
       if (!navigator.geolocation) return;
       navigator.geolocation.getCurrentPosition((pos) => {
         const { latitude, longitude } = pos.coords;
-        if (pickMap) pickMap.setView([latitude, longitude], 17);
-        markPick(latitude, longitude);
-      }, () => showToast("GPS indisponivel."));
+        if (pickerObj) pickerObj.setView([latitude, longitude], 17);
+        markPicker(latitude, longitude);
+      }, () => notify("GPS indisponivel."));
     }
 
     async function saveStore(e) {
@@ -1413,34 +1398,34 @@
       const plan = document.getElementById("storePlan").value;
 
       if (isNaN(lat) || isNaN(lng)) {
-        showToast("Marque o ponto no mapa.");
+        notify("Marque o ponto no mapa.");
         return;
       }
 
       const st = { id: "st_" + Date.now(), city_id, name, category, address, whatsapp, lat, lng, plan };
       stores.push(st);
 
-      if (db) {
+      if (sb) {
         try {
-          const { data } = await db.from("stores").insert([{ city_id, name, category, address, whatsapp, lat, lng, plan }]).select();
+          const { data } = await sb.from("stores").insert([{ city_id, name, category, address, whatsapp, lat, lng, plan }]).select();
           if (data && data[0]) st.id = data[0].id;
         } catch (_) {}
       }
 
       document.getElementById("storeForm").reset();
-      document.getElementById("pickerLabel").textContent = "Clique no mapa para marcar";
-      if (pickMarker && pickMap) {
-        pickMap.removeLayer(pickMarker);
-        pickMarker = null;
+      document.getElementById("pickerInfo").textContent = "Clique no mapa para marcar";
+      if (pickerPin && pickerObj) {
+        pickerObj.removeLayer(pickerPin);
+        pickerPin = null;
       }
       document.getElementById("offerCity").value = city_id;
-      fillStoreSelect();
+      fillStores();
       document.getElementById("offerStore").value = st.id;
-      setModalTab("offer");
-      showToast("Loja salva.");
+      switchTab("offer");
+      notify("Loja salva.");
     }
 
-    function fillStoreSelect() {
+    function fillStores() {
       const cityId = document.getElementById("offerCity").value;
       const list = stores.filter((s) => s.city_id === cityId);
       const sel = document.getElementById("offerStore");
@@ -1456,13 +1441,13 @@
       const city_id = document.getElementById("offerCity").value;
       const store_id = document.getElementById("offerStore").value;
       if (!store_id) {
-        showToast("Selecione uma loja.");
+        notify("Selecione uma loja.");
         return;
       }
       const category = document.getElementById("offerCat").value;
       const unit = document.getElementById("offerUnit").value;
       const product_name = document.getElementById("offerProduct").value.trim();
-      const oldRaw = document.getElementById("offerOldPrice").value;
+      const oldRaw = document.getElementById("offerOld").value;
       const price = parseFloat(document.getElementById("offerPrice").value);
       const val = document.getElementById("offerValidity").value;
       const is_featured = document.getElementById("offerFeatured").checked;
@@ -1483,37 +1468,37 @@
       };
       offers.unshift(item);
 
-      if (db) {
+      if (sb) {
         try {
-          const { data } = await db.from("offers").insert([{ store_id, city_id, category, product_name, old_price: item.old_price, price, unit, is_featured, expires_at }]).select();
+          const { data } = await sb.from("offers").insert([{ store_id, city_id, category, product_name, old_price: item.old_price, price, unit, is_featured, expires_at }]).select();
           if (data && data[0]) item.id = data[0].id;
         } catch (_) {}
       }
 
       document.getElementById("offerForm").reset();
       closeModal();
-      pickCity(city_id);
-      showToast("Oferta publicada.");
+      selectCity(city_id);
+      notify("Oferta publicada.");
     }
 
     function goToGPS() {
-      if (!navigator.geolocation || !mainMap) return;
+      if (!navigator.geolocation || !mapObj) return;
       navigator.geolocation.getCurrentPosition((pos) => {
-        gpsPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        mainMap.flyTo([gpsPos.lat, gpsPos.lng], 15, { duration: 0.6 });
-      }, () => showToast("GPS indisponivel."));
+        userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        mapObj.flyTo([userPos.lat, userPos.lng], 15, { duration: 0.6 });
+      }, () => notify("GPS indisponivel."));
     }
 
-    function money(n) {
+    function fmtMoney(n) {
       return Number(n || 0).toFixed(2).replace(".", ",");
     }
 
-    function expiry(iso) {
+    function fmtExpiry(iso) {
       const h = Math.round((new Date(iso) - new Date()) / 3600000);
       return h <= 24 ? `em ${Math.max(1, h)}h` : `em ${Math.ceil(h / 24)} dias`;
     }
 
-    function km(lat1, lon1, lat2, lon2) {
+    function calcKm(lat1, lon1, lat2, lon2) {
       const R = 6371;
       const dLat = ((lat2 - lat1) * Math.PI) / 180;
       const dLon = ((lon2 - lon1) * Math.PI) / 180;
@@ -1525,11 +1510,11 @@
       return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&", "<": "<", ">": ">", "\"": """, "'": "'" }[m]));
     }
 
-    function safeId(s) {
+    function safeStr(s) {
       return String(s || "").replace(/[^a-zA-Z0-9 _.-]/g, "");
     }
 
-    function showToast(msg) {
+    function notify(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.add("show");
@@ -1537,7 +1522,7 @@
       el._t = setTimeout(() => el.classList.remove("show"), 2500);
     }
 
-    window.addEventListener("DOMContentLoaded", boot);
+    window.addEventListener("DOMContentLoaded", startApp);
   </script>
 </body>
 </html>
