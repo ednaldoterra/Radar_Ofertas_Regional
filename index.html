@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Radar de Ofertas — Região</title>
 
-  <!-- Leaflet CSS (Mapa gratuito sem API Key) -->
+  <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -193,7 +193,7 @@
     /* FILTRO DE CATEGORIAS FLUTUANTE */
     .category-bar {
       position: fixed;
-      top: 124px;
+      top: 134px;
       left: 0;
       right: 0;
       z-index: 900;
@@ -232,12 +232,28 @@
     /* MAPA EM TELA CHEIA */
     #map {
       position: fixed;
-      top: 118px;
+      top: 128px;
       bottom: 0;
       left: 0;
       right: 0;
       z-index: 1;
       background: #e2e8f0;
+    }
+
+    .map-fallback-notice {
+      position: fixed;
+      top: 176px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 820;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      display: none;
+      pointer-events: none;
     }
 
     /* PINOS INTELIGENTES NO MAPA */
@@ -557,7 +573,7 @@
     /* MODO LISTA (ALTERNATIVA AO MAPA) */
     .list-view {
       position: fixed;
-      top: 158px;
+      top: 170px;
       bottom: 0;
       left: 0;
       right: 0;
@@ -837,6 +853,7 @@
 
   <!-- MAPA INTERATIVO -->
   <main id="map"></main>
+  <div class="map-fallback-notice" id="mapFallbackNotice">🗺️ Mapa em modo offline/simplificado — use "📋 Lista" para ver todas as ofertas</div>
 
   <!-- BOTÃO CENTRALIZAR GPS -->
   <button class="btn-gps" title="Minha localização" onclick="centerOnUserGPS()">🎯</button>
@@ -1084,9 +1101,15 @@
     const SUPABASE_ANON_KEY = "sb_publishable_aZDiAg1tWDfPPxOuK7m_Jw_uUHjbTOR";
     const ADMIN_PIN = "2026";
 
-    const supabaseClient = (SUPABASE_URL && SUPABASE_ANON_KEY)
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
+    let supabaseClient = null;
+    try {
+      if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase?.createClient) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (err) {
+      console.warn('Supabase client não inicializado:', err);
+      supabaseClient = null;
+    }
 
     // =========================================================================
     // 2. DADOS INICIAIS DE DEMONSTRAÇÃO (FALLBACK SE TABELAS ESTIVEREM VAZIAS/OFF)
@@ -1126,9 +1149,9 @@
     // =========================================================================
     // 3. ESTADO GLOBAL DO APP
     // =========================================================================
-    let cities = [];
-    let stores = [];
-    let offers = [];
+    let cities = [...DEMO_CITIES];
+    let stores = [...DEMO_STORES];
+    let offers = DEMO_OFFERS.filter(o => new Date(o.expires_at) > new Date());
     let activeCityId = localStorage.getItem('radar_last_city') || 'centenario';
     let activeCategory = 'Todas';
     let searchQuery = '';
@@ -1136,51 +1159,74 @@
     let userCoords = null;
     let adminUnlocked = false;
 
-    let map;
-    let markersLayer;
-    let pickerMap;
-    let pickerMarker;
+    let map = null;
+    let markersLayer = null;
+    let pickerMap = null;
+    let pickerMarker = null;
 
     // =========================================================================
-    // 4. INICIALIZAÇÃO DO MAPA (OPENSTREETMAP GRATUITO + CONTINGÊNCIA)
+    // 4. INICIALIZAÇÃO DO MAPA (BLINDADA CONTRA FALHA DO LEAFLET OU TILES)
     // =========================================================================
     function attachTileLayerWithFallback(targetMap) {
-      const primaryTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '© OpenStreetMap'
-      });
+      if (!targetMap || !window.L) return;
+      try {
+        const primaryTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '© OpenStreetMap'
+        });
 
-      primaryTiles.on('tileerror', function () {
-        if (!targetMap._fallbackLoaded) {
-          targetMap._fallbackLoaded = true;
-          L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
-            maxZoom: 18,
-            attribution: '© OpenStreetMap DE'
-          }).addTo(targetMap);
-        }
-      });
+        primaryTiles.on('tileerror', function () {
+          if (!targetMap._fallbackLoaded) {
+            targetMap._fallbackLoaded = true;
+            try {
+              L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
+                maxZoom: 18,
+                attribution: '© OpenStreetMap DE'
+              }).addTo(targetMap);
+            } catch (_) {}
+          }
+        });
 
-      primaryTiles.addTo(targetMap);
+        primaryTiles.addTo(targetMap);
+      } catch (err) {
+        console.warn('Falha ao carregar tiles do mapa:', err);
+      }
     }
 
     function initMap() {
       const initialCity = cities.find(c => c.id === activeCityId) || cities[0];
+      if (!window.L) {
+        document.getElementById('mapFallbackNotice').style.display = 'block';
+        return;
+      }
 
-      map = L.map('map', {
-        zoomControl: false
-      }).setView([initialCity.lat, initialCity.lng], initialCity.zoom || 15);
-
-      attachTileLayerWithFallback(map);
-      markersLayer = L.layerGroup().addTo(map);
+      try {
+        if (!map) {
+          map = L.map('map', { zoomControl: false }).setView([initialCity.lat, initialCity.lng], initialCity.zoom || 15);
+          attachTileLayerWithFallback(map);
+          markersLayer = L.layerGroup().addTo(map);
+        } else {
+          map.setView([initialCity.lat, initialCity.lng], initialCity.zoom || 15);
+        }
+      } catch (err) {
+        console.warn('Mapa não pôde ser inicializado:', err);
+        document.getElementById('mapFallbackNotice').style.display = 'block';
+      }
     }
 
     // =========================================================================
-    // 5. CARREGAMENTO DE DADOS (SUPABASE OU DEMO) + REALTIME
+    // 5. CARREGAMENTO DE DADOS (SUPABASE COM FALLBACK SEGURO)
     // =========================================================================
     async function loadAppData() {
-      cities = [...DEMO_CITIES];
-      stores = [];
-      offers = [];
+      useDemoFallback();
+      if (!cities.some(c => c.id === activeCityId)) {
+        activeCityId = cities[0].id;
+      }
+
+      initMap();
+      renderCityTabs();
+      renderCategoryBar();
+      refreshView();
 
       if (supabaseClient) {
         try {
@@ -1200,27 +1246,21 @@
           }
 
           if (citiesRes.data?.length) cities = citiesRes.data;
-          if (storesRes.data) stores = storesRes.data;
-          if (offersRes.data) offers = offersRes.data;
+          if (storesRes.data?.length) stores = storesRes.data;
+          if (offersRes.data?.length) offers = offersRes.data;
 
+          if (!cities.some(c => c.id === activeCityId)) {
+            activeCityId = cities[0].id;
+          }
+
+          initMap();
+          renderCityTabs();
+          refreshView();
           subscribeRealtimeOffers();
         } catch (err) {
-          console.error('Erro ao conectar Supabase, usando dados locais:', err);
-          showToast('⚠️ Modo local ativo: ' + err.message);
-          useDemoFallback();
+          console.warn('Supabase em modo de contingência (dados locais ativos):', err.message || err);
         }
-      } else {
-        useDemoFallback();
       }
-
-      if (!cities.some(c => c.id === activeCityId)) {
-        activeCityId = cities[0].id;
-      }
-
-      initMap();
-      renderCityTabs();
-      renderCategoryBar();
-      refreshView();
     }
 
     function useDemoFallback() {
@@ -1231,26 +1271,27 @@
 
     function subscribeRealtimeOffers() {
       if (!supabaseClient || map?._realtimeActive) return;
-      map._realtimeActive = true;
+      try {
+        if (map) map._realtimeActive = true;
+        supabaseClient
+          .channel('public:offers')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'offers' }, async () => {
+            const { data } = await supabaseClient
+              .from('offers')
+              .select('*')
+              .gt('expires_at', new Date().toISOString())
+              .order('is_featured', { ascending: false })
+              .order('created_at', { ascending: false });
 
-      supabaseClient
-        .channel('public:offers')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'offers' }, async () => {
-          const { data } = await supabaseClient
-            .from('offers')
-            .select('*')
-            .gt('expires_at', new Date().toISOString())
-            .order('is_featured', { ascending: false })
-            .order('created_at', { ascending: false });
-
-          if (data) {
-            offers = data;
-            renderCityTabs();
-            refreshView();
-            showToast('🔄 Ofertas atualizadas em tempo real!');
-          }
-        })
-        .subscribe();
+            if (data) {
+              offers = data;
+              renderCityTabs();
+              refreshView();
+              showToast('🔄 Ofertas atualizadas em tempo real!');
+            }
+          })
+          .subscribe();
+      } catch (_) {}
     }
 
     // =========================================================================
@@ -1302,7 +1343,9 @@
 
       const city = cities.find(c => c.id === cityId);
       if (city && map) {
-        map.flyTo([city.lat, city.lng], city.zoom || 15, { duration: 0.7 });
+        try {
+          map.flyTo([city.lat, city.lng], city.zoom || 15, { duration: 0.7 });
+        } catch (_) {}
       }
       refreshView();
     }
@@ -1333,7 +1376,7 @@
     }
 
     function renderMapPins() {
-      if (!markersLayer) return;
+      if (!markersLayer || !window.L) return;
       markersLayer.clearLayers();
 
       const cityOffers = getValidOffers(activeCityId);
@@ -1516,8 +1559,12 @@
       if (isListView) toggleViewMode();
       const store = stores.find(s => s.id === storeId);
       if (store && map) {
-        map.flyTo([store.lat, store.lng], 16, { duration: 0.6 });
+        try {
+          map.flyTo([store.lat, store.lng], 16, { duration: 0.6 });
+        } catch (_) {}
         setTimeout(() => openStoreSheet(storeId), 350);
+      } else {
+        openStoreSheet(storeId);
       }
     }
 
@@ -1562,7 +1609,6 @@
       }
     }
 
-    // --- ADMIN: CIDADES E PLANOS ---
     function refreshAdminVisibility() {
       document.getElementById('adminUnlockBox').style.display = adminUnlocked ? 'none' : 'block';
       document.getElementById('adminContentBox').style.display = adminUnlocked ? 'block' : 'none';
@@ -1617,13 +1663,15 @@
       };
 
       if (supabaseClient) {
-        const { data, error } = await supabaseClient.from('cities').insert([newCity]).select();
-        if (error) {
-          showToast('❌ Erro ao salvar cidade: ' + error.message);
-          return;
+        try {
+          const { data, error } = await supabaseClient.from('cities').insert([newCity]).select();
+          if (error) throw error;
+          if (data?.length) cities.push(data[0]);
+          else cities.push(newCity);
+        } catch (err) {
+          cities.push(newCity);
+          showToast('⚠️ Salvo localmente (' + err.message + ')');
         }
-        if (data?.length) cities.push(data[0]);
-        else cities.push(newCity);
       } else {
         cities.push(newCity);
       }
@@ -1669,10 +1717,11 @@
       if (!store) return;
 
       if (supabaseClient) {
-        const { error } = await supabaseClient.from('stores').update({ plan: newPlan }).eq('id', storeId);
-        if (error) {
-          showToast('❌ Erro ao atualizar plano: ' + error.message);
-          return;
+        try {
+          const { error } = await supabaseClient.from('stores').update({ plan: newPlan }).eq('id', storeId);
+          if (error) throw error;
+        } catch (err) {
+          showToast('⚠️ Atualizado localmente (' + err.message + ')');
         }
       }
 
@@ -1681,37 +1730,42 @@
       showToast(`✅ Plano de "${store.name}" alterado para ${newPlan}.`);
     }
 
-    // --- SELETOR DE LOJA NO MAPA ---
     function initOrRefreshStorePickerMap() {
       const cityId = document.getElementById('storeCity').value || activeCityId;
       const city = cities.find(c => c.id === cityId) || cities[0];
+      if (!window.L) return;
 
-      if (!pickerMap) {
-        pickerMap = L.map('storePickerMap', { zoomControl: true }).setView([city.lat, city.lng], city.zoom || 15);
-        attachTileLayerWithFallback(pickerMap);
+      try {
+        if (!pickerMap) {
+          pickerMap = L.map('storePickerMap', { zoomControl: true }).setView([city.lat, city.lng], city.zoom || 15);
+          attachTileLayerWithFallback(pickerMap);
 
-        pickerMap.on('click', function (e) {
-          setPickerCoordinates(e.latlng.lat, e.latlng.lng, true);
-        });
-      }
-
-      setTimeout(() => {
-        pickerMap.invalidateSize();
-        const currentLat = parseFloat(document.getElementById('storeLat').value);
-        const currentLng = parseFloat(document.getElementById('storeLng').value);
-        if (!isNaN(currentLat) && !isNaN(currentLng)) {
-          pickerMap.setView([currentLat, currentLng], 16);
-        } else {
-          pickerMap.setView([city.lat, city.lng], city.zoom || 15);
+          pickerMap.on('click', function (e) {
+            setPickerCoordinates(e.latlng.lat, e.latlng.lng, true);
+          });
         }
-      }, 120);
+
+        setTimeout(() => {
+          if (!pickerMap) return;
+          pickerMap.invalidateSize();
+          const currentLat = parseFloat(document.getElementById('storeLat').value);
+          const currentLng = parseFloat(document.getElementById('storeLng').value);
+          if (!isNaN(currentLat) && !isNaN(currentLng)) {
+            pickerMap.setView([currentLat, currentLng], 16);
+          } else {
+            pickerMap.setView([city.lat, city.lng], city.zoom || 15);
+          }
+        }, 140);
+      } catch (_) {}
     }
 
     function centerPickerOnCity() {
       const cityId = document.getElementById('storeCity').value;
       const city = cities.find(c => c.id === cityId);
       if (city && pickerMap) {
-        pickerMap.setView([city.lat, city.lng], city.zoom || 15);
+        try {
+          pickerMap.setView([city.lat, city.lng], city.zoom || 15);
+        } catch (_) {}
       }
     }
 
@@ -1723,20 +1777,22 @@
       document.getElementById('storeLng').value = fixedLng;
       document.getElementById('pickerStatus').textContent = `📌 Ponto marcado: ${fixedLat}, ${fixedLng}`;
 
-      if (!pickerMap) return;
-      if (!pickerMarker) {
-        pickerMarker = L.marker([lat, lng], { draggable: true }).addTo(pickerMap);
-        pickerMarker.on('dragend', function (ev) {
-          const pos = ev.target.getLatLng();
-          setPickerCoordinates(pos.lat, pos.lng, false);
-        });
-      } else {
-        pickerMarker.setLatLng([lat, lng]);
-      }
+      if (!pickerMap || !window.L) return;
+      try {
+        if (!pickerMarker) {
+          pickerMarker = L.marker([lat, lng], { draggable: true }).addTo(pickerMap);
+          pickerMarker.on('dragend', function (ev) {
+            const pos = ev.target.getLatLng();
+            setPickerCoordinates(pos.lat, pos.lng, false);
+          });
+        } else {
+          pickerMarker.setLatLng([lat, lng]);
+        }
 
-      if (moveMap) {
-        pickerMap.panTo([lat, lng]);
-      }
+        if (moveMap) {
+          pickerMap.panTo([lat, lng]);
+        }
+      } catch (_) {}
     }
 
     function useGpsForStorePicker() {
@@ -1748,7 +1804,9 @@
       navigator.geolocation.getCurrentPosition(
         pos => {
           const { latitude, longitude } = pos.coords;
-          if (pickerMap) pickerMap.setView([latitude, longitude], 17);
+          if (pickerMap) {
+            try { pickerMap.setView([latitude, longitude], 17); } catch (_) {}
+          }
           setPickerCoordinates(latitude, longitude, false);
           showToast('✅ Coordenadas capturadas pelo GPS!');
         },
@@ -1776,22 +1834,21 @@
 
       const newStore = { city_id, name, category, address, whatsapp, lat, lng, plan };
 
-      let savedStore = newStore;
+      let savedStore = { ...newStore, id: 'store_' + Date.now() };
       if (supabaseClient) {
-        const { data, error } = await supabaseClient.from('stores').insert([newStore]).select();
-        if (error) {
-          showToast('❌ Erro ao salvar loja: ' + error.message);
-          return;
+        try {
+          const { data, error } = await supabaseClient.from('stores').insert([newStore]).select();
+          if (error) throw error;
+          if (data?.length) savedStore = data[0];
+        } catch (err) {
+          showToast('⚠️ Loja salva localmente (' + err.message + ')');
         }
-        if (data?.length) savedStore = data[0];
-      } else {
-        savedStore.id = 'store_' + Date.now();
       }
 
       stores.push(savedStore);
       document.getElementById('storeForm').reset();
       if (pickerMarker && pickerMap) {
-        pickerMap.removeLayer(pickerMarker);
+        try { pickerMap.removeLayer(pickerMarker); } catch (_) {}
         pickerMarker = null;
       }
       document.getElementById('pickerStatus').textContent = 'Toque no mapa para marcar o pino';
@@ -1849,18 +1906,18 @@
         expires_at
       };
 
+      let savedOffer = { ...newOffer, id: 'local_' + Date.now() };
       if (supabaseClient) {
-        const { data, error } = await supabaseClient.from('offers').insert([newOffer]).select();
-        if (error) {
-          showToast('❌ Erro ao salvar no Supabase: ' + error.message);
-          return;
+        try {
+          const { data, error } = await supabaseClient.from('offers').insert([newOffer]).select();
+          if (error) throw error;
+          if (data?.length) savedOffer = data[0];
+        } catch (err) {
+          showToast('⚠️ Oferta salva localmente (' + err.message + ')');
         }
-        if (data?.length) offers.unshift(data[0]);
-      } else {
-        newOffer.id = 'local_' + Date.now();
-        offers.unshift(newOffer);
       }
 
+      offers.unshift(savedOffer);
       document.getElementById('offerForm').reset();
       closeMerchantModal();
       selectCity(city_id);
@@ -1879,14 +1936,18 @@
       navigator.geolocation.getCurrentPosition(
         pos => {
           userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          map.flyTo([userCoords.lat, userCoords.lng], 15, { duration: 0.8 });
-          L.circleMarker([userCoords.lat, userCoords.lng], {
-            radius: 8,
-            fillColor: '#2563eb',
-            color: '#fff',
-            weight: 2,
-            fillOpacity: 0.9
-          }).addTo(map).bindPopup('Você está aqui').openPopup();
+          if (map && window.L) {
+            try {
+              map.flyTo([userCoords.lat, userCoords.lng], 15, { duration: 0.8 });
+              L.circleMarker([userCoords.lat, userCoords.lng], {
+                radius: 8,
+                fillColor: '#2563eb',
+                color: '#fff',
+                weight: 2,
+                fillOpacity: 0.9
+              }).addTo(map).bindPopup('Você está aqui').openPopup();
+            } catch (_) {}
+          }
         },
         () => showToast('Não foi possível obter o GPS agora.')
       );
