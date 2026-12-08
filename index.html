@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Radar de Ofertas - Promoções Regionais no Mapa</title>
+    <title>Radar de Ofertas - Centenário do Sul</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
@@ -127,6 +127,7 @@
 </head>
 <body class="bg-gray-100 text-gray-900 h-screen w-screen relative flex flex-col">
 
+    <!-- ================= TOPO FLUTUANTE ================= -->
     <header class="fixed top-0 left-0 right-0 z-30 pointer-events-none px-3 pt-3 sm:px-5 sm:pt-4 max-w-4xl mx-auto w-full">
         <div class="pointer-events-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-gray-200/80 p-2 flex items-center gap-2">
             <div class="flex items-center gap-2 pl-2 pr-1 shrink-0">
@@ -135,7 +136,7 @@
                 </div>
                 <div class="hidden sm:block leading-tight">
                     <span class="font-extrabold text-gray-900 text-sm block tracking-tight">RadarOfertas</span>
-                    <span class="text-[10px] text-emerald-600 font-semibold uppercase tracking-wider">Regional</span>
+                    <span id="headerSubtitle" class="text-[10px] text-emerald-600 font-semibold uppercase tracking-wider">Centenário do Sul</span>
                 </div>
             </div>
 
@@ -144,7 +145,7 @@
                 <input
                     type="text"
                     id="searchInput"
-                    placeholder="Buscar produto ou mercado (ex: carne, arroz)..."
+                    placeholder="Buscar produto ou loja (ex: carne, pizza, gás)..."
                     class="w-full bg-gray-100/90 hover:bg-gray-100 focus:bg-white text-sm rounded-xl pl-8 pr-8 py-2 outline-none border border-transparent focus:border-emerald-500 transition"
                 >
                 <button type="button" id="clearSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
@@ -164,10 +165,14 @@
             </button>
         </div>
 
-        <div id="cityTabsContainer" class="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2 mt-1"></div>
-        <div id="categoryFiltersContainer" class="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+        <!-- Barra de Cidades (fica oculta enquanto houver só 1 cidade; aparece automaticamente ao expandir no Admin) -->
+        <div id="cityTabsContainer" class="pointer-events-auto hidden items-center gap-1.5 overflow-x-auto no-scrollbar py-2 mt-1 pr-6"></div>
+
+        <!-- Filtros Rápidos de Categoria (14 categorias) -->
+        <div id="categoryFiltersContainer" class="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2 mt-0.5 pr-6"></div>
     </header>
 
+    <!-- ================= MAPA ================= -->
     <main class="flex-1 relative w-full h-full">
         <div id="map"></div>
 
@@ -194,7 +199,8 @@
         </div>
     </main>
 
-    <section id="listViewSection" class="hidden fixed inset-0 z-20 bg-gray-50 pt-44 pb-24 px-3 sm:px-6 overflow-y-auto">
+    <!-- ================= VISÃO EM LISTA ================= -->
+    <section id="listViewSection" class="hidden fixed inset-0 z-20 bg-gray-50 pt-36 pb-24 px-3 sm:px-6 overflow-y-auto">
         <div class="max-w-3xl mx-auto">
             <div class="flex items-center justify-between mb-3">
                 <div>
@@ -210,6 +216,7 @@
         </div>
     </section>
 
+    <!-- ================= CARTÃO INFERIOR DA LOJA ================= -->
     <div id="storeBottomSheet" class="bottom-sheet closed fixed bottom-0 left-0 right-0 z-40 max-w-2xl mx-auto">
         <div class="bg-white rounded-t-3xl shadow-[0_-10px_40px_rgba(0,0,0,0.2)] border-t border-gray-200 p-4 sm:p-5">
             <div class="flex items-center justify-between mb-2">
@@ -225,6 +232,7 @@
         </div>
     </div>
 
+    <!-- ================= MODAL DO LOJISTA E ADMIN ================= -->
     <div id="merchantModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
             <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-5 py-4 flex items-center justify-between">
@@ -251,14 +259,14 @@
                 </div>
             </div>
 
-            <!-- ABA 1: PUBLICAR OFERTA -->
+            <!-- ABA 1: PUBLICAR OFERTA COM AUTOCOMPLETE INTELIGENTE -->
             <form id="offerForm" onsubmit="handlePublishOffer(event)" class="p-5 space-y-3.5 overflow-y-auto">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Cidade da Loja *</label>
+                    <div id="formCityWrapper">
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Cidade *</label>
                         <select id="formCity" required onchange="populateFormStores()" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm font-medium focus:border-emerald-500 focus:bg-white outline-none"></select>
                     </div>
-                    <div>
+                    <div id="formStoreWrapper">
                         <label class="block text-xs font-bold text-gray-700 mb-1">Estabelecimento *</label>
                         <select id="formStoreSelect" required class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm font-medium focus:border-emerald-500 focus:bg-white outline-none"></select>
                     </div>
@@ -267,38 +275,61 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-gray-700 mb-1">Categoria *</label>
-                        <select id="formCategory" required class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm font-medium focus:border-emerald-500 focus:bg-white outline-none">
-                            <option value="carnes">🥩 Carnes & Açougue</option>
-                            <option value="hortifruti">🥬 Hortifrúti</option>
-                            <option value="bebidas">🍺 Bebidas</option>
-                            <option value="mercearia">🛒 Mercearia & Padaria</option>
-                            <option value="farmacia">💊 Farmácia & Outros</option>
-                        </select>
+                        <select id="formCategory" required onchange="refreshProductSuggestions()" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm font-medium focus:border-emerald-500 focus:bg-white outline-none"></select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Validade da Promoção *</label>
-                        <select id="formValidity" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm font-medium focus:border-emerald-500 focus:bg-white outline-none">
-                            <option value="Hoje até 20h">Hoje até 20h</option>
-                            <option value="Válido por 24h">Válido por 24h</option>
-                            <option value="Oferta Fim de Semana">Oferta Fim de Semana</option>
-                            <option value="Enquanto durar o estoque">Enquanto durar o estoque</option>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Unidade *</label>
+                        <select id="formUnit" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm font-medium focus:border-emerald-500 focus:bg-white outline-none">
+                            <option value="un">un (unidade)</option>
+                            <option value="kg">kg (quilo)</option>
+                            <option value="pct">pct (pacote)</option>
+                            <option value="cx">cx / fardo</option>
+                            <option value="L">L (litro)</option>
+                            <option value="dz">dz (dúzia)</option>
+                            <option value="serv">serviço</option>
                         </select>
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">Produto em Oferta *</label>
-                    <input type="text" id="formProduct" required placeholder="Ex: Contrafilé Bovino Resfriado (Kg)" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm focus:border-emerald-500 focus:bg-white outline-none">
+                <!-- CAMPO DE PRODUTO COM LISTA SUSPENSA EM CASCATA -->
+                <div class="relative" id="productAutocompleteBox">
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-xs font-bold text-gray-700">Produto ou Serviço em Oferta *</label>
+                        <span class="text-[10px] font-semibold text-emerald-700 flex items-center gap-1">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Sugestão automática
+                        </span>
+                    </div>
+                    <input
+                        type="text"
+                        id="formProduct"
+                        required
+                        autocomplete="off"
+                        placeholder="Comece a digitar (ex: picanha, arroz, pizza, gás)..."
+                        oninput="handleProductInput(this.value)"
+                        onfocus="handleProductInput(this.value)"
+                        class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm focus:border-emerald-500 focus:bg-white outline-none"
+                    >
+                    <!-- Cascata de sugestões -->
+                    <div id="productSuggestionsDropdown" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-2xl shadow-xl z-50 max-h-52 overflow-y-auto divide-y divide-gray-100"></div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-3 gap-2.5">
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Preço Normal (De R$)</label>
-                        <input type="number" step="0.01" id="formOldPrice" placeholder="39.90" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm focus:border-emerald-500 focus:bg-white outline-none">
+                        <label class="block text-xs font-bold text-gray-700 mb-1">De (R$)</label>
+                        <input type="number" step="0.01" id="formOldPrice" placeholder="39.90" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-2.5 py-2.5 text-sm focus:border-emerald-500 focus:bg-white outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Preço Oferta (Por R$) *</label>
-                        <input type="number" step="0.01" id="formPrice" required placeholder="27.90" class="w-full rounded-xl border border-emerald-500 bg-emerald-50/40 px-3 py-2.5 text-sm font-bold text-emerald-900 focus:bg-white outline-none">
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Oferta (R$) *</label>
+                        <input type="number" step="0.01" id="formPrice" required placeholder="27.90" class="w-full rounded-xl border border-emerald-500 bg-emerald-50/40 px-2.5 py-2.5 text-sm font-bold text-emerald-900 focus:bg-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Validade *</label>
+                        <select id="formValidity" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-2 py-2.5 text-xs font-medium focus:border-emerald-500 focus:bg-white outline-none">
+                            <option value="Hoje até 20h">Hoje 20h</option>
+                            <option value="Válido por 24h">24 horas</option>
+                            <option value="Oferta Fim de Semana">Fim de sem.</option>
+                            <option value="Enquanto durar o estoque">Estoque</option>
+                        </select>
                     </div>
                 </div>
 
@@ -308,7 +339,7 @@
                         <span class="font-extrabold text-amber-900 flex items-center gap-1">
                             <i class="fa-solid fa-star text-amber-500"></i> Destacar Pino no Mapa
                         </span>
-                        <span class="text-amber-800/80 block mt-0.5">Aplica destaque visual quando o plano da loja permite (Destaque / Master).</span>
+                        <span class="text-amber-800/80 block mt-0.5">Destaque dourado no mapa e topo da lista nos planos Destaque e Master.</span>
                     </div>
                 </label>
 
@@ -337,13 +368,13 @@
 
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">Nome do Estabelecimento *</label>
-                    <input type="text" id="newStoreName" required placeholder="Ex: Mercado Central" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white outline-none">
+                    <input type="text" id="newStoreName" required placeholder="Ex: Supermercado Central" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white outline-none">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-gray-700 mb-1">Endereço *</label>
-                        <input type="text" id="newStoreAddress" required placeholder="Ex: Av. Brasil, 250 - Centro" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white outline-none">
+                        <input type="text" id="newStoreAddress" required placeholder="Ex: Av. Wanderley A. Moraes, 250" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white outline-none">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-gray-700 mb-1">WhatsApp (com DDD)</label>
@@ -382,14 +413,14 @@
 
                 <div id="adminUnlockedBox" class="hidden space-y-4">
                     <form onsubmit="handleAddCity(event)" class="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 space-y-2.5">
-                        <div class="text-xs font-extrabold text-gray-800">Adicionar Nova Cidade</div>
-                        <input type="text" id="newCityName" required placeholder="Nome da cidade (ex: Rolândia)" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none">
+                        <div class="text-xs font-extrabold text-gray-800">Expandir para Nova Cidade</div>
+                        <input type="text" id="newCityName" required placeholder="Nome da cidade (ex: Cafeara)" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none">
                         <div class="grid grid-cols-2 gap-2">
-                            <input type="number" step="any" id="newCityLat" required placeholder="Latitude (-23.31)" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs outline-none">
-                            <input type="number" step="any" id="newCityLng" required placeholder="Longitude (-51.36)" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs outline-none">
+                            <input type="number" step="any" id="newCityLat" required placeholder="Latitude (-22.7928)" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs outline-none">
+                            <input type="number" step="any" id="newCityLng" required placeholder="Longitude (-51.7147)" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs outline-none">
                         </div>
                         <button type="submit" class="w-full bg-gray-900 hover:bg-gray-800 text-white font-bold py-2.5 rounded-xl text-xs transition">
-                            Salvar Cidade
+                            Adicionar Cidade
                         </button>
                     </form>
 
@@ -422,31 +453,144 @@
             console.warn("Supabase sem conexão:", e);
         }
 
+        // =========================================================================
+        // 1. CIDADE INICIAL: CENTENÁRIO DO SUL (EXPANSÍVEL PELO ADMIN)
+        // =========================================================================
         const INITIAL_CITIES = [
-            { id: 'centenario', name: 'Centenário do Sul', lat: -22.8206, lng: -51.5944, zoom: 15 },
-            { id: 'cafeara', name: 'Cafeara', lat: -22.7928, lng: -51.7147, zoom: 15 },
-            { id: 'lupionopolis', name: 'Lupionópolis', lat: -22.7556, lng: -51.6569, zoom: 15 },
-            { id: 'jaguapita', name: 'Jaguapitã', lat: -23.1128, lng: -51.5322, zoom: 15 },
-            { id: 'porecatu', name: 'Porecatu', lat: -22.7564, lng: -51.3792, zoom: 15 }
+            { id: 'centenario', name: 'Centenário do Sul', lat: -22.8206, lng: -51.5944, zoom: 15 }
         ];
 
+        // =========================================================================
+        // 2. 14 CATEGORIAS DO COMÉRCIO LOCAL
+        // =========================================================================
         const CATEGORIES = [
             { id: 'todas', label: 'Todas', icon: '🔥' },
-            { id: 'carnes', label: 'Carnes', icon: '🥩' },
+            { id: 'carnes', label: 'Carnes & Açougue', icon: '🥩' },
             { id: 'hortifruti', label: 'Hortifrúti', icon: '🥬' },
-            { id: 'bebidas', label: 'Bebidas', icon: '🍺' },
             { id: 'mercearia', label: 'Mercearia', icon: '🛒' },
-            { id: 'farmacia', label: 'Farmácia', icon: '💊' }
+            { id: 'padaria', label: 'Padaria & Confeitaria', icon: '🥖' },
+            { id: 'bebidas', label: 'Bebidas & Conveniência', icon: '🍺' },
+            { id: 'lanches', label: 'Lanches & Pizzarias', icon: '🍔' },
+            { id: 'agropet', label: 'Agro & Pet Shop', icon: '🌾' },
+            { id: 'construcao', label: 'Construção & Ferragens', icon: '🧱' },
+            { id: 'automotivo', label: 'Auto & Moto', icon: '🚗' },
+            { id: 'gas_agua', label: 'Gás & Água', icon: '🔥' },
+            { id: 'farmacia', label: 'Farmácia & Perfumaria', icon: '💊' },
+            { id: 'moda', label: 'Moda & Calçados', icon: '👕' },
+            { id: 'eletronicos', label: 'Celulares & Eletrônicos', icon: '📱' },
+            { id: 'servicos', label: 'Serviços & Outros', icon: '🛠️' }
         ];
 
-        const CATEGORY_EMOJI = {
-            carnes: '🥩',
-            hortifruti: '🥬',
-            bebidas: '🍺',
-            mercearia: '🛒',
-            farmacia: '💊'
-        };
+        const CATEGORY_EMOJI = Object.fromEntries(
+            CATEGORIES.filter(c => c.id !== 'todas').map(c => [c.id, c.icon])
+        );
 
+        // =========================================================================
+        // 3. BASE INTELIGENTE DE SUGESTÕES DE PRODUTOS (AUTOCOMPLETE EM CASCATA)
+        // =========================================================================
+        const SMART_PRODUCT_CATALOG = [
+            // Carnes & Açougue
+            { name: 'Picanha Bovina Fatiada', category: 'carnes', unit: 'kg', tags: 'carne churrasco boi' },
+            { name: 'Contrafilé Bovino Resfriado', category: 'carnes', unit: 'kg', tags: 'carne bife churrasco' },
+            { name: 'Costela Minga Bovina', category: 'carnes', unit: 'kg', tags: 'carne churrasco' },
+            { name: 'Alcatra Bovina Sem Osso', category: 'carnes', unit: 'kg', tags: 'carne bife' },
+            { name: 'Acém Bovino Moído ou em Pedaço', category: 'carnes', unit: 'kg', tags: 'carne moida panela' },
+            { name: 'Coxa e Sobrecoxa de Frango', category: 'carnes', unit: 'kg', tags: 'frango ave' },
+            { name: 'Peito de Frango Sem Osso', category: 'carnes', unit: 'kg', tags: 'frango file' },
+            { name: 'Linguiça Toscana Artesanal', category: 'carnes', unit: 'kg', tags: 'churrasco porco suina' },
+            { name: 'Bisteca Suína Fresca', category: 'carnes', unit: 'kg', tags: 'porco suina' },
+
+            // Hortifrúti
+            { name: 'Tomate Italiano Extra', category: 'hortifruti', unit: 'kg', tags: 'salada verdura' },
+            { name: 'Batata Lavada Especial', category: 'hortifruti', unit: 'kg', tags: 'legume' },
+            { name: 'Cebola Nacional', category: 'hortifruti', unit: 'kg', tags: 'tempero legume' },
+            { name: 'Banana Nanica Climatizada', category: 'hortifruti', unit: 'dz', tags: 'fruta' },
+            { name: 'Maçã Gala Nacional', category: 'hortifruti', unit: 'kg', tags: 'fruta' },
+            { name: 'Laranja Pera Rio', category: 'hortifruti', unit: 'kg', tags: 'fruta suco' },
+            { name: 'Alface Crespa / Americana', category: 'hortifruti', unit: 'un', tags: 'salada folha' },
+
+            // Mercearia
+            { name: 'Arroz Branco Tipo 1 (5kg)', category: 'mercearia', unit: 'pct', tags: 'cesta basica' },
+            { name: 'Feijão Carioca Tipo 1 (1kg)', category: 'mercearia', unit: 'pct', tags: 'cesta basica' },
+            { name: 'Óleo de Soja 900ml', category: 'mercearia', unit: 'un', tags: 'cozinha' },
+            { name: 'Café Torrado e Moído 500g', category: 'mercearia', unit: 'pct', tags: 'manha' },
+            { name: 'Açúcar Cristal 5kg', category: 'mercearia', unit: 'pct', tags: 'doce' },
+            { name: 'Leite Integral UHT 1L', category: 'mercearia', unit: 'L', tags: 'caixinha' },
+            { name: 'Sabão em Pó 1,6kg', category: 'mercearia', unit: 'un', tags: 'limpeza roupa' },
+            { name: 'Papel Higiênico Folha Dupla (12 un)', category: 'mercearia', unit: 'pct', tags: 'higiene' },
+
+            // Padaria & Confeitaria
+            { name: 'Pão Francês Quentinho', category: 'padaria', unit: 'kg', tags: 'pao cafe manha' },
+            { name: 'Bolo Caseiro (Fubá / Chocolate / Cenoura)', category: 'padaria', unit: 'un', tags: 'confeitaria cafe' },
+            { name: 'Salgado Assado / Coxinha Grande', category: 'padaria', unit: 'un', tags: 'lanche' },
+            { name: 'Presunto Cozido Fatiado (100g)', category: 'padaria', unit: 'un', tags: 'frios' },
+            { name: 'Queijo Mussarela Fatiado (100g)', category: 'padaria', unit: 'un', tags: 'frios' },
+
+            // Bebidas & Conveniência
+            { name: 'Cerveja Pilsen Lata 350ml (Fardo 12 un)', category: 'bebidas', unit: 'cx', tags: 'cerveja gelada' },
+            { name: 'Cerveja Puro Malte Lata 350ml (Fardo 12 un)', category: 'bebidas', unit: 'cx', tags: 'cerveja gelada' },
+            { name: 'Refrigerante Cola 2L', category: 'bebidas', unit: 'un', tags: 'refri' },
+            { name: 'Carvão Vegetal 4kg', category: 'bebidas', unit: 'pct', tags: 'churrasco' },
+            { name: 'Saco de Gelo Cubo 5kg', category: 'bebidas', unit: 'pct', tags: 'churrasco festa' },
+
+            // Lanches & Pizzarias
+            { name: 'Pizza Grande (8 Fatias) + Refrigerante 2L', category: 'lanches', unit: 'un', tags: 'pizzaria jantar' },
+            { name: 'X-Salada / X-Bacon Artesanal', category: 'lanches', unit: 'un', tags: 'hamburguer lanche' },
+            { name: 'Combo 2 X-Burguer + Batata Frita', category: 'lanches', unit: 'un', tags: 'hamburguer lanche' },
+            { name: 'Porção de Tilápia Frita com Fritas', category: 'lanches', unit: 'un', tags: 'petisco' },
+            { name: 'Marmitex Executiva Completa', category: 'lanches', unit: 'un', tags: 'almoco comida' },
+            { name: 'Copo de Açaí 500ml com Acompanhamentos', category: 'lanches', unit: 'un', tags: 'sorvete' },
+
+            // Agro & Pet Shop
+            { name: 'Ração Cães Adultos 15kg', category: 'agropet', unit: 'pct', tags: 'cachorro pet' },
+            { name: 'Ração Gatos Castrados 10kg', category: 'agropet', unit: 'pct', tags: 'gato pet' },
+            { name: 'Banho e Tosa Higiênica (Porte Pequeno)', category: 'agropet', unit: 'serv', tags: 'pet cachorro' },
+            { name: 'Milho em Grão Saco 40kg', category: 'agropet', unit: 'pct', tags: 'sitio racao' },
+            { name: 'Antipulgas e Carrapatos', category: 'agropet', unit: 'un', tags: 'veterinaria pet' },
+
+            // Construção & Ferragens
+            { name: 'Cimento CP-II 50kg', category: 'construcao', unit: 'un', tags: 'obra pedreiro' },
+            { name: 'Tinta Acrílica Fosca Lata 18L', category: 'construcao', unit: 'un', tags: 'pintura casa' },
+            { name: 'Argamassa AC-I 20kg', category: 'construcao', unit: 'pct', tags: 'piso obra' },
+            { name: 'Lâmpada LED Bulbo 9W', category: 'construcao', unit: 'un', tags: 'eletrica luz' },
+            { name: 'Mangueira de Jardim Trançada 20m', category: 'construcao', unit: 'un', tags: 'quintal' },
+
+            // Auto & Moto
+            { name: 'Troca de Óleo + Filtro (Motor 1.0 / 1.4 / 1.6)', category: 'automotivo', unit: 'serv', tags: 'carro mecanica' },
+            { name: 'Bateria Automotiva 60Ah (À Base de Troca)', category: 'automotivo', unit: 'un', tags: 'carro auto eletrica' },
+            { name: 'Alinhamento e Balanceamento Completo', category: 'automotivo', unit: 'serv', tags: 'pneu carro' },
+            { name: 'Lavagem Completa (Carro Passeio)', category: 'automotivo', unit: 'serv', tags: 'lava jato' },
+            { name: 'Pneu Aro 14 / Aro 15', category: 'automotivo', unit: 'un', tags: 'carro borracheiro' },
+
+            // Gás & Água
+            { name: 'Botijão de Gás de Cozinha P13 (Entrega Rápida)', category: 'gas_agua', unit: 'un', tags: 'gas cozinha' },
+            { name: 'Galão de Água Mineral 20L (Recarga)', category: 'gas_agua', unit: 'un', tags: 'agua' },
+            { name: 'Fardo Água Mineral Sem Gás 500ml (12 un)', category: 'gas_agua', unit: 'cx', tags: 'agua' },
+
+            // Farmácia & Perfumaria
+            { name: 'Fralda Descartável Pacote Mega', category: 'farmacia', unit: 'pct', tags: 'bebe' },
+            { name: 'Protetor Solar FPS 50 200ml', category: 'farmacia', unit: 'un', tags: 'pele sol' },
+            { name: 'Kit Shampoo + Condicionador', category: 'farmacia', unit: 'un', tags: 'cabelo higiene' },
+
+            // Moda & Calçados
+            { name: 'Camiseta Masculina Algodão', category: 'moda', unit: 'un', tags: 'roupa' },
+            { name: 'Calça Jeans Feminina / Masculina', category: 'moda', unit: 'un', tags: 'roupa' },
+            { name: 'Tênis Casual / Esportivo', category: 'moda', unit: 'un', tags: 'calcado sapato' },
+
+            // Celulares & Eletrônicos
+            { name: 'Película 3D + Capa Protetora', category: 'eletronicos', unit: 'un', tags: 'celular smartphone' },
+            { name: 'Carregador Turbo Completo (Cabo + Fonte)', category: 'eletronicos', unit: 'un', tags: 'celular' },
+            { name: 'Fone de Ouvido Bluetooth', category: 'eletronicos', unit: 'un', tags: 'som celular' },
+
+            // Serviços & Outros
+            { name: 'Corte de Cabelo Masculino + Barba', category: 'servicos', unit: 'serv', tags: 'barbearia salao' },
+            { name: 'Manicure e Pedicure Completo', category: 'servicos', unit: 'serv', tags: 'salao beleza' },
+            { name: 'Limpeza de Ar-Condicionado Split', category: 'servicos', unit: 'serv', tags: 'manutencao' }
+        ];
+
+        // =========================================================================
+        // 4. DADOS INICIAIS DE CENTENÁRIO DO SUL
+        // =========================================================================
         const INITIAL_STORES = [
             {
                 id: 'store-1',
@@ -460,9 +604,9 @@
                 whatsapp: '5543999112233',
                 distance: '350m',
                 offers: [
-                    { id: 'of-101', category: 'carnes', product: 'Picanha Bovina Fatia (Kg)', shortName: 'Picanha Kg', oldPrice: 64.90, price: 48.90, validity: 'Hoje até 20h' },
-                    { id: 'of-102', category: 'mercearia', product: 'Arroz Tipo 1 Cristal 5kg', shortName: 'Arroz 5kg', oldPrice: 28.50, price: 21.90, validity: 'Hoje até 20h' },
-                    { id: 'of-103', category: 'bebidas', product: 'Cerveja Pilsen Lata 350ml (Cx 12)', shortName: 'Cx Cerveja', oldPrice: 44.00, price: 33.90, validity: 'Fim de semana' }
+                    { id: 'of-101', category: 'carnes', product: 'Picanha Bovina Fatiada', shortName: 'Picanha Kg', oldPrice: 64.90, price: 48.90, unit: 'kg', validity: 'Hoje até 20h' },
+                    { id: 'of-102', category: 'mercearia', product: 'Arroz Branco Tipo 1 (5kg)', shortName: 'Arroz 5kg', oldPrice: 28.50, price: 21.90, unit: 'pct', validity: 'Hoje até 20h' },
+                    { id: 'of-103', category: 'bebidas', product: 'Cerveja Pilsen Lata 350ml (Fardo 12 un)', shortName: 'Cx Cerveja', oldPrice: 44.00, price: 33.90, unit: 'cx', validity: 'Fim de semana' }
                 ]
             },
             {
@@ -477,8 +621,8 @@
                 whatsapp: '5543999445566',
                 distance: '600m',
                 offers: [
-                    { id: 'of-104', category: 'carnes', product: 'Costela Minga Bovina (Kg)', shortName: 'Costela Kg', oldPrice: 29.90, price: 19.99, validity: 'Hoje até 19h' },
-                    { id: 'of-105', category: 'carnes', product: 'Linguiça Toscana Artesanal (Kg)', shortName: 'Linguiça Kg', oldPrice: 22.00, price: 16.50, validity: 'Hoje até 19h' }
+                    { id: 'of-104', category: 'carnes', product: 'Costela Minga Bovina', shortName: 'Costela Kg', oldPrice: 29.90, price: 19.99, unit: 'kg', validity: 'Hoje até 19h' },
+                    { id: 'of-105', category: 'carnes', product: 'Linguiça Toscana Artesanal', shortName: 'Linguiça Kg', oldPrice: 22.00, price: 16.50, unit: 'kg', validity: 'Hoje até 19h' }
                 ]
             },
             {
@@ -493,85 +637,23 @@
                 whatsapp: '5543999778899',
                 distance: '850m',
                 offers: [
-                    { id: 'of-106', category: 'hortifruti', product: 'Tomate Italiano Extra (Kg)', shortName: 'Tomate Kg', oldPrice: 8.90, price: 4.49, validity: 'Quarta Verde' },
-                    { id: 'of-107', category: 'hortifruti', product: 'Banana Nanica Dúzia', shortName: 'Banana Dz', oldPrice: 6.50, price: 3.99, validity: 'Quarta Verde' }
+                    { id: 'of-106', category: 'hortifruti', product: 'Tomate Italiano Extra', shortName: 'Tomate Kg', oldPrice: 8.90, price: 4.49, unit: 'kg', validity: 'Quarta Verde' },
+                    { id: 'of-107', category: 'hortifruti', product: 'Banana Nanica Climatizada', shortName: 'Banana Dz', oldPrice: 6.50, price: 3.99, unit: 'dz', validity: 'Quarta Verde' }
                 ]
             },
             {
                 id: 'store-4',
                 cityId: 'centenario',
-                name: 'Farmácia Saúde Popular',
-                address: 'Praça Matriz, 90',
-                lat: -22.8212,
-                lng: -51.5960,
-                plan: 'free',
-                featured: false,
+                name: 'Disk Gás & Água Centenário',
+                address: 'Av. Wanderley Antunes de Moraes, 890',
+                lat: -22.8215,
+                lng: -51.5962,
+                plan: 'featured',
+                featured: true,
                 whatsapp: '5543999001122',
                 distance: '420m',
                 offers: [
-                    { id: 'of-108', category: 'farmacia', product: 'Fralda Descartável Mega Pacote', shortName: 'Fralda Mega', oldPrice: 54.90, price: 39.90, validity: 'Enquanto durar' }
-                ]
-            },
-            {
-                id: 'store-5',
-                cityId: 'cafeara',
-                name: 'Mercado Bom Preço Cafeara',
-                address: 'Av. Brasil, 310 - Centro',
-                lat: -22.7925,
-                lng: -51.7142,
-                plan: 'featured',
-                featured: true,
-                whatsapp: '5543998112233',
-                distance: '200m',
-                offers: [
-                    { id: 'of-201', category: 'carnes', product: 'Contrafilé Bovino Peça (Kg)', shortName: 'Contrafilé', oldPrice: 45.90, price: 34.90, validity: 'Hoje até 20h' },
-                    { id: 'of-202', category: 'mercearia', product: 'Café Torrado e Moído 500g', shortName: 'Café 500g', oldPrice: 18.90, price: 13.90, validity: 'Hoje até 20h' }
-                ]
-            },
-            {
-                id: 'store-6',
-                cityId: 'lupionopolis',
-                name: 'Supermercado Aliança',
-                address: 'Av. Paraná, 512 - Centro',
-                lat: -22.7552,
-                lng: -51.6565,
-                plan: 'featured',
-                featured: true,
-                whatsapp: '5543998223344',
-                distance: '300m',
-                offers: [
-                    { id: 'of-301', category: 'bebidas', product: 'Refrigerante Cola 2L (Pack 2 un)', shortName: 'Refri 2L', oldPrice: 17.00, price: 12.90, validity: 'Fim de semana' }
-                ]
-            },
-            {
-                id: 'store-7',
-                cityId: 'jaguapita',
-                name: 'Atacadão Regional Jaguapitã',
-                address: 'Av. Minas Gerais, 880',
-                lat: -23.1125,
-                lng: -51.5318,
-                plan: 'master',
-                featured: true,
-                whatsapp: '5543998334455',
-                distance: '500m',
-                offers: [
-                    { id: 'of-401', category: 'mercearia', product: 'Óleo de Soja 900ml', shortName: 'Óleo 900ml', oldPrice: 7.49, price: 5.29, validity: 'Hoje até 21h' },
-                    { id: 'of-402', category: 'carnes', product: 'Coxa e Sobrecoxa Frango (Kg)', shortName: 'Frango Kg', oldPrice: 12.90, price: 8.99, validity: 'Hoje até 21h' }
-                ]
-            },
-            {
-                id: 'store-8',
-                cityId: 'porecatu',
-                name: 'Supermercado Estrela do Norte',
-                address: 'Rua Barão do Rio Branco, 400',
-                lat: -22.7560,
-                lng: -51.3790,
-                plan: 'featured',
-                featured: true,
-                whatsapp: '5543998445566',
-                distance: '450m',
-                offers: [
-                    { id: 'of-501', category: 'carnes', product: 'Alcatra Bovina Sem Osso (Kg)', shortName: 'Alcatra Kg', oldPrice: 42.90, price: 32.90, validity: 'Hoje até 20h' }
+                    { id: 'of-108', category: 'gas_agua', product: 'Botijão de Gás de Cozinha P13 (Entrega Rápida)', shortName: 'Gás P13', oldPrice: 120.00, price: 105.00, unit: 'un', validity: 'Hoje até 20h' }
                 ]
             }
         ];
@@ -594,17 +676,19 @@
             loadCitiesFromStorage();
             loadStoresFromStorage();
             initMap();
+            populateCategorySelectModal();
             renderCityTabs();
             renderCategoryFilters();
             populateCitySelects();
             populateFormStores();
             setupSearchListener();
+            setupAutocompleteOutsideClick();
             updateAppUI();
             syncWithSupabase();
         };
 
         function loadCitiesFromStorage() {
-            const saved = localStorage.getItem('radar_ofertas_cities_v1');
+            const saved = localStorage.getItem('radar_ofertas_cities_v2');
             if (saved) {
                 try {
                     const parsed = JSON.parse(saved);
@@ -617,11 +701,11 @@
         }
 
         function saveCitiesToStorage() {
-            localStorage.setItem('radar_ofertas_cities_v1', JSON.stringify(citiesData));
+            localStorage.setItem('radar_ofertas_cities_v2', JSON.stringify(citiesData));
         }
 
         function loadStoresFromStorage() {
-            const saved = localStorage.getItem('radar_ofertas_stores_v1');
+            const saved = localStorage.getItem('radar_ofertas_stores_v2');
             if (saved) {
                 try {
                     storesData = JSON.parse(saved);
@@ -634,19 +718,19 @@
         }
 
         function saveStoresToStorage() {
-            localStorage.setItem('radar_ofertas_stores_v1', JSON.stringify(storesData));
+            localStorage.setItem('radar_ofertas_stores_v2', JSON.stringify(storesData));
         }
 
         function resetDemoData() {
-            localStorage.removeItem('radar_ofertas_stores_v1');
-            localStorage.removeItem('radar_ofertas_cities_v1');
+            localStorage.removeItem('radar_ofertas_stores_v2');
+            localStorage.removeItem('radar_ofertas_cities_v2');
             citiesData = [...INITIAL_CITIES];
             storesData = JSON.parse(JSON.stringify(INITIAL_STORES));
             activeCityId = citiesData[0].id;
             populateCitySelects();
             populateFormStores();
             updateAppUI();
-            showToast('Dados de exemplo restaurados!');
+            showToast('Dados de Centenário do Sul restaurados!');
         }
 
         function attachOsmTiles(targetMap) {
@@ -683,86 +767,57 @@
             });
         }
 
-        function mergeCitiesKeepingPending(remoteCities) {
-            const byId = new Map();
-            remoteCities.forEach(rc => {
-                byId.set(rc.id, {
-                    id: rc.id,
-                    name: rc.name,
-                    lat: Number(rc.lat),
-                    lng: Number(rc.lng),
-                    zoom: Number(rc.zoom) || 15
-                });
-            });
-            citiesData.forEach(localCity => {
-                if (!byId.has(localCity.id)) {
-                    byId.set(localCity.id, localCity);
-                }
-            });
-            return Array.from(byId.values());
-        }
-
         async function syncWithSupabase() {
             if (!supabaseClient) return;
             try {
-                const [cRes, sRes, oRes] = await Promise.all([
-                    supabaseClient.from('cities').select('*'),
+                const [sRes, oRes] = await Promise.all([
                     supabaseClient.from('stores').select('*'),
                     supabaseClient.from('offers').select('*').gt('expires_at', new Date().toISOString())
                 ]);
 
-                if (cRes.data && cRes.data.length) {
-                    citiesData = mergeCitiesKeepingPending(cRes.data);
-                    saveCitiesToStorage();
-                }
-
                 if (sRes.data && sRes.data.length && oRes.data) {
-                    const mappedStores = sRes.data.map(s => {
-                        const storeOffers = oRes.data
-                            .filter(o => o.store_id === s.id)
-                            .map(o => ({
-                                id: o.id,
-                                category: (o.category || 'mercearia').toLowerCase(),
-                                product: o.product_name,
-                                shortName: String(o.product_name || '').split(' ').slice(0, 2).join(' '),
-                                oldPrice: o.old_price ? Number(o.old_price) : null,
-                                price: Number(o.price),
-                                validity: 'Oferta ativa'
-                            }));
-                        const plan = s.plan || 'featured';
-                        return {
-                            id: s.id,
-                            cityId: s.city_id,
-                            name: s.name,
-                            address: s.address || '',
-                            lat: Number(s.lat),
-                            lng: Number(s.lng),
-                            plan,
-                            featured: plan === 'featured' || plan === 'master',
-                            whatsapp: s.whatsapp || '',
-                            distance: '',
-                            offers: storeOffers
-                        };
-                    }).filter(st => st.offers.length > 0);
+                    const validCityIds = new Set(citiesData.map(c => c.id));
+                    const mappedStores = sRes.data
+                        .filter(s => validCityIds.has(s.city_id))
+                        .map(s => {
+                            const storeOffers = oRes.data
+                                .filter(o => o.store_id === s.id)
+                                .map(o => ({
+                                    id: o.id,
+                                    category: (o.category || 'mercearia').toLowerCase(),
+                                    product: o.product_name,
+                                    shortName: String(o.product_name || '').split(' ').slice(0, 2).join(' '),
+                                    oldPrice: o.old_price ? Number(o.old_price) : null,
+                                    price: Number(o.price),
+                                    unit: o.unit || 'un',
+                                    validity: 'Oferta ativa'
+                                }));
+                            const plan = s.plan || 'featured';
+                            return {
+                                id: s.id,
+                                cityId: s.city_id,
+                                name: s.name,
+                                address: s.address || '',
+                                lat: Number(s.lat),
+                                lng: Number(s.lng),
+                                plan,
+                                featured: plan === 'featured' || plan === 'master',
+                                whatsapp: s.whatsapp || '',
+                                distance: '',
+                                offers: storeOffers
+                            };
+                        })
+                        .filter(st => st.offers.length > 0);
 
                     if (mappedStores.length) {
                         storesData = mappedStores;
                         saveStoresToStorage();
+                        populateFormStores();
+                        updateAppUI();
                     }
                 }
-
-                if (!citiesData.some(c => c.id === activeCityId)) {
-                    activeCityId = citiesData[0].id;
-                }
-                const activeCity = citiesData.find(c => c.id === activeCityId);
-                if (activeCity && map) {
-                    map.setView([activeCity.lat, activeCity.lng], activeCity.zoom || 15);
-                }
-                populateCitySelects();
-                populateFormStores();
-                updateAppUI();
             } catch (err) {
-                console.warn("Falha ao sincronizar com Supabase:", err);
+                console.warn("Sincronização Supabase:", err);
             }
         }
 
@@ -775,8 +830,29 @@
             return hasPaidPlan(store) && (Boolean(store.featured) || Boolean(mainOffer && mainOffer.featured) || store.plan === 'master');
         }
 
+        // =========================================================================
+        // 5. RENDERIZAÇÃO DE CIDADES, CATEGORIAS E AUTOCOMPLETE EM CASCATA
+        // =========================================================================
         function renderCityTabs() {
             const container = document.getElementById('cityTabsContainer');
+            const listSection = document.getElementById('listViewSection');
+            const activeCity = citiesData.find(c => c.id === activeCityId) || citiesData[0];
+
+            document.getElementById('headerSubtitle').textContent = activeCity.name;
+
+            if (citiesData.length <= 1) {
+                container.classList.add('hidden');
+                container.classList.remove('flex');
+                listSection.classList.remove('pt-44');
+                listSection.classList.add('pt-32');
+                return;
+            }
+
+            container.classList.remove('hidden');
+            container.classList.add('flex');
+            listSection.classList.remove('pt-32');
+            listSection.classList.add('pt-44');
+
             container.innerHTML = citiesData.map(city => {
                 const isActive = city.id === activeCityId;
                 const offersCount = countOffersInCity(city.id);
@@ -784,6 +860,7 @@
                 return `
                     <button
                         type="button"
+                        data-city-id="${city.id}"
                         onclick="selectCity('${city.id}')"
                         class="shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 shadow-sm border ${
                             isActive
@@ -798,6 +875,11 @@
                     </button>
                 `;
             }).join('');
+
+            const activeBtn = container.querySelector(`[data-city-id="${activeCityId}"]`);
+            if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+                activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
         }
 
         function renderCategoryFilters() {
@@ -821,6 +903,157 @@
             }).join('');
         }
 
+        function populateCategorySelectModal() {
+            const select = document.getElementById('formCategory');
+            select.innerHTML = CATEGORIES
+                .filter(c => c.id !== 'todas')
+                .map(c => `<option value="${c.id}">${c.icon} ${c.label}</option>`)
+                .join('');
+        }
+
+        function normalizeText(str) {
+            return String(str || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+        }
+
+        function getCombinedSuggestionPool() {
+            const seen = new Set();
+            const pool = [];
+
+            // 1. Produtos já cadastrados no app (aprendizado com o histórico local/Supabase)
+            storesData.forEach(st => {
+                st.offers.forEach(of => {
+                    const key = normalizeText(of.product);
+                    if (key && !seen.has(key)) {
+                        seen.add(key);
+                        pool.push({
+                            name: of.product,
+                            category: of.category || 'mercearia',
+                            unit: of.unit || 'un',
+                            tags: '',
+                            fromHistory: true
+                        });
+                    }
+                });
+            });
+
+            // 2. Catálogo regional pré-treinado
+            SMART_PRODUCT_CATALOG.forEach(item => {
+                const key = normalizeText(item.name);
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    pool.push({ ...item, fromHistory: false });
+                }
+            });
+
+            return pool;
+        }
+
+        function handleProductInput(rawQuery) {
+            const dropdown = document.getElementById('productSuggestionsDropdown');
+            const selectedCat = document.getElementById('formCategory').value;
+            const query = normalizeText(rawQuery).trim();
+            const pool = getCombinedSuggestionPool();
+
+            let matches = [];
+            if (!query) {
+                // Ao focar vazio, mostra os itens mais comuns da categoria selecionada
+                matches = pool.filter(item => item.category === selectedCat).slice(0, 7);
+            } else {
+                matches = pool.filter(item => {
+                    const hay = normalizeText(`${item.name} ${item.tags || ''}`);
+                    return hay.includes(query);
+                });
+
+                // Prioriza: começa com o texto > mesma categoria > catálogo
+                matches.sort((a, b) => {
+                    const aStarts = normalizeText(a.name).startsWith(query) ? 1 : 0;
+                    const bStarts = normalizeText(b.name).startsWith(query) ? 1 : 0;
+                    if (aStarts !== bStarts) return bStarts - aStarts;
+                    const aCat = a.category === selectedCat ? 1 : 0;
+                    const bCat = b.category === selectedCat ? 1 : 0;
+                    return bCat - aCat;
+                });
+
+                matches = matches.slice(0, 8);
+            }
+
+            if (!matches.length) {
+                dropdown.classList.add('hidden');
+                return;
+            }
+
+            dropdown.innerHTML = matches.map((item, idx) => {
+                const catObj = CATEGORIES.find(c => c.id === item.category);
+                const icon = catObj ? catObj.icon : '🏷️';
+                const catLabel = catObj ? catObj.label : item.category;
+
+                return `
+                    <button
+                        type="button"
+                        onmousedown="applyProductSuggestion(${idx})"
+                        data-sug-name="${item.name.replace(/"/g, '"')}"
+                        data-sug-cat="${item.category}"
+                        data-sug-unit="${item.unit}"
+                        class="w-full text-left px-3.5 py-2.5 hover:bg-emerald-50 flex items-center justify-between gap-2 transition"
+                    >
+                        <div class="min-w-0">
+                            <div class="text-xs sm:text-sm font-bold text-gray-900 truncate">${item.name}</div>
+                            <div class="text-[11px] text-gray-500 flex items-center gap-1.5 mt-0.5">
+                                <span>${icon} ${catLabel}</span>
+                                <span>•</span>
+                                <span class="uppercase font-semibold text-gray-600">${item.unit}</span>
+                                ${item.fromHistory ? '<span class="bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded text-[9px] font-bold">Já usado</span>' : ''}
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold text-emerald-600 shrink-0">Usar</span>
+                    </button>
+                `;
+            }).join('');
+
+            dropdown.classList.remove('hidden');
+        }
+
+        function applyProductSuggestion(index) {
+            const dropdown = document.getElementById('productSuggestionsDropdown');
+            const btn = dropdown.querySelectorAll('button')[index];
+            if (!btn) return;
+
+            const name = btn.getAttribute('data-sug-name');
+            const cat = btn.getAttribute('data-sug-cat');
+            const unit = btn.getAttribute('data-sug-unit');
+
+            document.getElementById('formProduct').value = name;
+            if (cat && document.getElementById('formCategory').querySelector(`option[value="${cat}"]`)) {
+                document.getElementById('formCategory').value = cat;
+            }
+            if (unit && document.getElementById('formUnit').querySelector(`option[value="${unit}"]`)) {
+                document.getElementById('formUnit').value = unit;
+            }
+
+            dropdown.classList.add('hidden');
+            document.getElementById('formPrice').focus();
+        }
+
+        function refreshProductSuggestions() {
+            const input = document.getElementById('formProduct');
+            if (document.activeElement === input || !document.getElementById('productSuggestionsDropdown').classList.contains('hidden')) {
+                handleProductInput(input.value);
+            }
+        }
+
+        function setupAutocompleteOutsideClick() {
+            document.addEventListener('click', (e) => {
+                const box = document.getElementById('productAutocompleteBox');
+                const dropdown = document.getElementById('productSuggestionsDropdown');
+                if (box && dropdown && !box.contains(e.target)) {
+                    dropdown.classList.add('hidden');
+                }
+            });
+        }
+
         function countOffersInCity(cityId) {
             return storesData
                 .filter(s => s.cityId === cityId)
@@ -838,7 +1071,7 @@
         }
 
         function recenterCity() {
-            const city = citiesData.find(c => c.id === activeCityId);
+            const city = citiesData.find(c => c.id === activeCityId) || citiesData[0];
             if (city && map) {
                 map.flyTo([city.lat, city.lng], city.zoom || 15, { duration: 0.8 });
                 showToast(`Centralizado em ${city.name}`);
@@ -922,7 +1155,7 @@
                         <div class="leading-none pr-0.5">
                             <div class="flex items-center gap-1">
                                 ${highlight ? '<i class="fa-solid fa-star text-[9px] text-amber-500"></i>' : ''}
-                                <span class="text-[10px] font-semibold text-gray-500 truncate max-w-[72px]">${mainOffer.shortName || mainOffer.product}</span>
+                                <span class="text-[10px] font-semibold text-gray-500 truncate max-w-[78px]">${mainOffer.shortName || mainOffer.product}</span>
                             </div>
                             <div class="text-xs font-extrabold ${highlight ? 'text-amber-700' : 'text-emerald-700'} mt-0.5">
                                 ${formatBRL(mainOffer.price)}
@@ -1009,7 +1242,9 @@
                         </div>
                         <div class="mt-2.5 pt-2 border-t border-gray-200/70">
                             ${offer.oldPrice ? `<span class="text-[11px] text-gray-400 line-through block">De ${formatBRL(offer.oldPrice)}</span>` : ''}
-                            <div class="text-lg font-extrabold text-emerald-600 leading-tight">${formatBRL(offer.price)}</div>
+                            <div class="text-lg font-extrabold text-emerald-600 leading-tight">
+                                ${formatBRL(offer.price)} <span class="text-xs font-semibold text-gray-500">/ ${offer.unit || 'un'}</span>
+                            </div>
                             <div class="mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-md">
                                 <i class="fa-regular fa-clock"></i> ${offer.validity}
                             </div>
@@ -1024,7 +1259,7 @@
             if (paid) {
                 const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${store.lat},${store.lng}`;
                 const phone = String(store.whatsapp || '').replace(/\D/g, '') || '5543999999999';
-                const waText = encodeURIComponent(`Olá! Vi a oferta de *${firstOffer.product}* por *${formatBRL(firstOffer.price)}* no Radar de Ofertas e gostaria de saber mais.`);
+                const waText = encodeURIComponent(`Olá! Vi a oferta de *${firstOffer.product}* por *${formatBRL(firstOffer.price)}* no Radar de Ofertas de Centenário do Sul e gostaria de saber mais.`);
                 const waUrl = `https://wa.me/${phone}?text=${waText}`;
 
                 actionsEl.innerHTML = `
@@ -1072,7 +1307,7 @@
         }
 
         function shareStoreOffer(storeName, product, price) {
-            const shareText = `🔥 Oferta no Radar Regional!\n*${product}* por apenas *${price}*\n📍 Local: ${storeName}`;
+            const shareText = `🔥 Oferta no Radar de Centenário do Sul!\n*${product}* por apenas *${price}*\n📍 Local: ${storeName}`;
             const tempInput = document.createElement('textarea');
             tempInput.value = shareText;
             document.body.appendChild(tempInput);
@@ -1159,6 +1394,7 @@
                             <div>
                                 ${item.oldPrice ? `<span class="text-[11px] text-gray-400 line-through block">De ${formatBRL(item.oldPrice)}</span>` : ''}
                                 <span class="text-lg font-extrabold text-emerald-600">${formatBRL(item.price)}</span>
+                                <span class="text-xs text-gray-500"> / ${item.unit || 'un'}</span>
                             </div>
                             <div class="flex items-center gap-1.5">
                                 <button type="button" onclick="locateOnMapFromList('${item.store.id}')" class="px-2.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition" title="Ver pino no mapa">
@@ -1190,6 +1426,10 @@
             const optionsHtml = citiesData.map(c => `<option value="${c.id}" ${c.id === targetId ? 'selected' : ''}>${c.name}</option>`).join('');
             document.getElementById('formCity').innerHTML = optionsHtml;
             document.getElementById('newStoreCity').innerHTML = optionsHtml;
+
+            const singleCity = citiesData.length <= 1;
+            document.getElementById('formCityWrapper').classList.toggle('hidden', singleCity);
+            document.getElementById('formStoreWrapper').classList.toggle('sm:col-span-2', singleCity);
         }
 
         function populateFormStores(preselectStoreId) {
@@ -1212,6 +1452,7 @@
         }
 
         function closeMerchantModal() {
+            document.getElementById('productSuggestionsDropdown').classList.add('hidden');
             document.getElementById('merchantModal').classList.add('hidden');
         }
 
@@ -1330,7 +1571,6 @@
                         .select();
                     if (error) {
                         console.error('Supabase stores insert error:', error);
-                        showToast('Loja local salva; banco: ' + error.message);
                     } else if (data && data[0] && data[0].id) {
                         newStore.id = data[0].id;
                         saveStoresToStorage();
@@ -1360,6 +1600,7 @@
             const cityId = document.getElementById('formCity').value;
             const storeId = document.getElementById('formStoreSelect').value;
             const category = document.getElementById('formCategory').value;
+            const unit = document.getElementById('formUnit').value;
             const validity = document.getElementById('formValidity').value;
             const product = document.getElementById('formProduct').value.trim();
             const oldPriceVal = parseFloat(document.getElementById('formOldPrice').value);
@@ -1379,6 +1620,7 @@
                 shortName: product.split(' ').slice(0, 2).join(' '),
                 oldPrice: !isNaN(oldPriceVal) && oldPriceVal > priceVal ? oldPriceVal : null,
                 price: priceVal,
+                unit,
                 validity,
                 featured
             };
@@ -1401,13 +1643,12 @@
                         product_name: product,
                         old_price: newOffer.oldPrice,
                         price: priceVal,
-                        unit: 'un',
+                        unit,
                         is_featured: featured,
                         expires_at: expiresAt
                     }]);
                     if (error) {
                         console.error('Supabase offers insert error:', error);
-                        showToast('Oferta local salva; banco: ' + error.message);
                     }
                 } catch (err) {
                     console.error('Falha ao salvar oferta no Supabase:', err);
@@ -1483,14 +1724,8 @@
 
             if (supabaseClient) {
                 try {
-                    const { error } = await supabaseClient.from('stores').update({ plan: newPlan }).eq('id', storeId);
-                    if (error) {
-                        console.error('Supabase store plan update error:', error);
-                        showToast('Plano local salvo; banco: ' + error.message);
-                    }
-                } catch (err) {
-                    console.error('Falha ao atualizar plano no Supabase:', err);
-                }
+                    await supabaseClient.from('stores').update({ plan: newPlan }).eq('id', storeId);
+                } catch (_) {}
             }
             updateAppUI();
             showToast('Plano atualizado.');
@@ -1509,7 +1744,6 @@
             citiesData.push(newCity);
             saveCitiesToStorage();
 
-            let savedRemote = false;
             if (supabaseClient) {
                 try {
                     const { error } = await supabaseClient.from('cities').insert([{
@@ -1520,15 +1754,9 @@
                         zoom: 15,
                         sort_order: citiesData.length
                     }]);
-                    if (error) {
-                        console.error('Supabase cities insert error:', error);
-                        showToast('Salvo só local: ' + error.message);
-                    } else {
-                        savedRemote = true;
-                    }
+                    if (error) console.error('Supabase cities insert error:', error);
                 } catch (err) {
                     console.error('Falha ao enviar cidade ao Supabase:', err);
-                    showToast('Erro de rede ao salvar cidade.');
                 }
             }
 
@@ -1538,9 +1766,7 @@
             populateCitySelects(slug);
             closeMerchantModal();
             selectCity(slug);
-            if (savedRemote) {
-                showToast(`Cidade ${name} salva no Supabase!`);
-            }
+            showToast(`Cidade ${name} adicionada.`);
         }
 
         function showToast(msg) {
@@ -1550,7 +1776,7 @@
             clearTimeout(toast._t);
             toast._t = setTimeout(() => {
                 toast.classList.add('opacity-0');
-            }, 3400);
+            }, 3200);
         }
     </script>
 </body>
