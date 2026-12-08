@@ -28,7 +28,7 @@
 
         #pickerMap {
             width: 100%;
-            height: 185px;
+            height: 170px;
             border-radius: 14px;
             border: 1px solid #d1d5db;
             z-index: 1;
@@ -123,6 +123,16 @@
         .bottom-sheet.open {
             transform: translateY(0);
         }
+
+        .side-drawer {
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .side-drawer.closed {
+            transform: translateX(-105%);
+        }
+        .side-drawer.open {
+            transform: translateX(0);
+        }
     </style>
 </head>
 <body class="bg-gray-100 text-gray-900 h-screen w-screen relative flex flex-col">
@@ -174,12 +184,35 @@
             </button>
         </div>
 
-        <!-- Barra de Cidades (oculta com 1 cidade; aparece automaticamente ao expandir no Admin) -->
+        <!-- Barra de Cidades (oculta com 1 cidade; aparece ao expandir no Admin) -->
         <div id="cityTabsContainer" class="pointer-events-auto hidden items-center gap-1.5 overflow-x-auto no-scrollbar py-2 mt-1 pr-6"></div>
 
-        <!-- Filtros Rápidos de Categoria (14 categorias) -->
-        <div id="categoryFiltersContainer" class="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2 mt-0.5 pr-6"></div>
+        <!-- Barra Horizontal Leve no Topo (Todas + Mais Buscadas + Botão Menu Lateral) -->
+        <div id="topCategoryBar" class="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2 mt-0.5 pr-4"></div>
     </header>
+
+    <!-- ================= MENU LATERAL DE CATEGORIAS (14 OPÇÕES) ================= -->
+    <div id="categoryDrawerBackdrop" onclick="closeCategoryDrawer()" class="hidden fixed inset-0 z-40 bg-black/45 backdrop-blur-[1px] transition-opacity"></div>
+    <aside id="categoryDrawer" class="side-drawer closed fixed top-0 left-0 bottom-0 z-50 w-72 sm:w-80 bg-white shadow-2xl border-r border-gray-200 flex flex-col">
+        <div class="px-4 py-4 bg-gradient-to-r from-gray-900 to-gray-800 text-white flex items-center justify-between">
+            <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 block">Explorar por Ramo</span>
+                <h3 class="text-base font-extrabold mt-0.5">Todas as Categorias (14)</h3>
+            </div>
+            <button type="button" onclick="closeCategoryDrawer()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div class="p-3 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
+            <span class="text-xs font-semibold text-gray-600">Toque para filtrar o mapa</span>
+            <button type="button" onclick="selectCategoryFromDrawer('todas')" class="text-xs font-extrabold text-emerald-700 hover:underline">
+                Mostrar Todas
+            </button>
+        </div>
+
+        <div id="drawerCategoriesList" class="flex-1 overflow-y-auto p-2.5 space-y-1"></div>
+    </aside>
 
     <!-- ================= MAPA ================= -->
     <main class="flex-1 relative w-full h-full">
@@ -209,7 +242,7 @@
     </main>
 
     <!-- ================= VISÃO EM LISTA ================= -->
-    <section id="listViewSection" class="hidden fixed inset-0 z-20 bg-gray-50 pt-36 pb-24 px-3 sm:px-6 overflow-y-auto">
+    <section id="listViewSection" class="hidden fixed inset-0 z-20 bg-gray-50 pt-32 pb-24 px-3 sm:px-6 overflow-y-auto">
         <div class="max-w-3xl mx-auto">
             <div class="flex items-center justify-between mb-3">
                 <div>
@@ -268,7 +301,7 @@
                 </div>
             </div>
 
-            <!-- ABA 1: PUBLICAR OFERTA COM AUTOCOMPLETE INTELIGENTE -->
+            <!-- ABA 1: PUBLICAR OFERTA -->
             <form id="offerForm" onsubmit="handlePublishOffer(event)" autocomplete="off" class="p-5 space-y-3.5 overflow-y-auto">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div id="formCityWrapper">
@@ -276,9 +309,17 @@
                         <select id="formCity" required onchange="populateFormStores()" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm font-medium focus:border-emerald-500 focus:bg-white outline-none"></select>
                     </div>
                     <div id="formStoreWrapper">
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Estabelecimento *</label>
-                        <select id="formStoreSelect" required class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm font-medium focus:border-emerald-500 focus:bg-white outline-none"></select>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Estabelecimento Cadastrado *</label>
+                        <select id="formStoreSelect" required onchange="updateStoreLimitBanner()" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm font-medium focus:border-emerald-500 focus:bg-white outline-none"></select>
                     </div>
+                </div>
+
+                <!-- Resumo de limite do plano e dias restantes (90 dias grátis vs até 20 ativas no plano mensal) -->
+                <div id="storePlanLimitBanner" class="rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-950 flex items-center justify-between gap-2">
+                    <span id="storeLimitText">Carregando regras da loja...</span>
+                    <button type="button" onclick="switchMerchantTab('store')" class="shrink-0 font-extrabold text-emerald-700 hover:underline">
+                        + Nova loja
+                    </button>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -300,7 +341,7 @@
                     </div>
                 </div>
 
-                <!-- CAMPO DE PRODUTO COM LISTA SUSPENSA EM CASCATA -->
+                <!-- AUTOCOMPLETE EM CASCATA -->
                 <div class="relative" id="productAutocompleteBox">
                     <div class="flex items-center justify-between mb-1">
                         <label class="block text-xs font-bold text-gray-700">Produto ou Serviço em Oferta *</label>
@@ -320,7 +361,6 @@
                         onfocus="handleProductInput(this.value)"
                         class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm focus:border-emerald-500 focus:bg-white outline-none"
                     >
-                    <!-- Cascata de sugestões -->
                     <div id="productSuggestionsDropdown" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-2xl shadow-xl z-50 max-h-52 overflow-y-auto divide-y divide-gray-100"></div>
                 </div>
 
@@ -354,13 +394,13 @@
                     </div>
                 </label>
 
-                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition">
+                <button type="submit" id="publishOfferSubmitBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition">
                     <i class="fa-solid fa-paper-plane"></i>
                     <span>Publicar Agora no Mapa</span>
                 </button>
             </form>
 
-            <!-- ABA 2: CADASTRAR LOJA NO MAPA -->
+            <!-- ABA 2: CADASTRAR LOJA NO MAPA (CNPJ OU CPF OBRIGATÓRIO) -->
             <form id="storeForm" onsubmit="handleCreateStore(event)" autocomplete="off" class="hidden p-5 space-y-3 overflow-y-auto">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -368,23 +408,34 @@
                         <select id="newStoreCity" required onchange="centerPickerOnSelectedCity()" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm font-medium focus:border-emerald-500 focus:bg-white outline-none"></select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Plano *</label>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Modalidade *</label>
                         <select id="newStorePlan" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm font-medium focus:border-emerald-500 focus:bg-white outline-none">
-                            <option value="free">Básico (Grátis - sem rota/WhatsApp)</option>
-                            <option value="featured" selected>Destaque (Rota + WhatsApp + Pino)</option>
-                            <option value="master">Master (Topo + Rota + WhatsApp)</option>
+                            <option value="free" selected>Inicial Grátis (1/dia por 90 dias)</option>
+                            <option value="featured">Destaque Mensal (até 20 ofertas)</option>
+                            <option value="master">Master Mensal (até 20 + Topo)</option>
                         </select>
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">Nome do Estabelecimento *</label>
-                    <input type="text" id="newStoreName" required placeholder="Ex: Supermercado Central" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white outline-none">
+                    <input type="text" id="newStoreName" required placeholder="Ex: Mercado Central" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white outline-none">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Endereço *</label>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Nome do Responsável *</label>
+                        <input type="text" id="newStoreOwner" required placeholder="Nome completo" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">CNPJ ou CPF *</label>
+                        <input type="text" id="newStoreDocument" required placeholder="Somente ou com pontuação" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Endereço / Referência *</label>
                         <input type="text" id="newStoreAddress" required placeholder="Ex: Av. Wanderley A. Moraes, 250" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white outline-none">
                     </div>
                     <div>
@@ -406,6 +457,13 @@
                         <input type="text" id="newStoreLng" readonly required placeholder="Longitude" class="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-mono text-gray-600">
                     </div>
                 </div>
+
+                <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-gray-50 border border-gray-200 cursor-pointer">
+                    <input type="checkbox" id="newStoreAcceptTerms" required class="mt-0.5 w-4 h-4 accent-emerald-600 rounded">
+                    <span class="text-[11px] text-gray-600 leading-snug">
+                        Declaro que sou o responsável pelo estabelecimento e assumo a responsabilidade pelos preços, unidades e validades das ofertas publicadas.
+                    </span>
+                </label>
 
                 <button type="submit" class="w-full bg-gray-900 hover:bg-gray-800 text-white font-extrabold py-3 rounded-2xl transition">
                     Salvar Loja e Ir para Oferta
@@ -436,8 +494,8 @@
                     </form>
 
                     <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 space-y-2">
-                        <div class="text-xs font-extrabold text-gray-800">Planos das Lojas</div>
-                        <div id="adminStoresList" class="divide-y divide-gray-200 max-h-48 overflow-y-auto"></div>
+                        <div class="text-xs font-extrabold text-gray-800">Lojas, Prazo (90d) e Planos</div>
+                        <div id="adminStoresList" class="divide-y divide-gray-200 max-h-56 overflow-y-auto"></div>
                     </div>
                 </div>
             </div>
@@ -455,6 +513,10 @@
         const SUPABASE_ANON_KEY = "sb_publishable_aZDiAg1tWDfPPxOuK7m_Jw_uUHjbTOR";
         const ADMIN_PIN = "2026";
 
+        const FREE_TRIAL_DAYS = 90;
+        const FREE_DAILY_OFFER_LIMIT = 1;
+        const PAID_MAX_ACTIVE_OFFERS = 20;
+
         let supabaseClient = null;
         try {
             if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase && typeof window.supabase.createClient === "function") {
@@ -464,43 +526,35 @@
             console.warn("Supabase sem conexão:", e);
         }
 
-        // =========================================================================
-        // 1. CIDADE INICIAL: CENTENÁRIO DO SUL (EXPANSÍVEL PELO ADMIN)
-        // =========================================================================
         const INITIAL_CITIES = [
             { id: 'centenario', name: 'Centenário do Sul', lat: -22.8206, lng: -51.5944, zoom: 15 }
         ];
 
-        // =========================================================================
-        // 2. 14 CATEGORIAS DO COMÉRCIO LOCAL
-        // =========================================================================
+        const TOP_SHORTCUT_IDS = ['carnes', 'hortifruti', 'mercearia', 'bebidas'];
+
         const CATEGORIES = [
             { id: 'todas', label: 'Todas', icon: '🔥' },
-            { id: 'carnes', label: 'Carnes & Açougue', icon: '🥩' },
+            { id: 'carnes', label: 'Carnes', icon: '🥩' },
             { id: 'hortifruti', label: 'Hortifrúti', icon: '🥬' },
             { id: 'mercearia', label: 'Mercearia', icon: '🛒' },
-            { id: 'padaria', label: 'Padaria & Confeitaria', icon: '🥖' },
-            { id: 'bebidas', label: 'Bebidas & Conveniência', icon: '🍺' },
-            { id: 'lanches', label: 'Lanches & Pizzarias', icon: '🍔' },
-            { id: 'agropet', label: 'Agro & Pet Shop', icon: '🌾' },
-            { id: 'construcao', label: 'Construção & Ferragens', icon: '🧱' },
+            { id: 'padaria', label: 'Padaria', icon: '🥖' },
+            { id: 'bebidas', label: 'Bebidas', icon: '🍺' },
+            { id: 'lanches', label: 'Lanches', icon: '🍔' },
+            { id: 'agropet', label: 'Agro & Pet', icon: '🌾' },
+            { id: 'construcao', label: 'Construção', icon: '🧱' },
             { id: 'automotivo', label: 'Auto & Moto', icon: '🚗' },
             { id: 'gas_agua', label: 'Gás & Água', icon: '🔥' },
-            { id: 'farmacia', label: 'Farmácia & Perfumaria', icon: '💊' },
-            { id: 'moda', label: 'Moda & Calçados', icon: '👕' },
-            { id: 'eletronicos', label: 'Celulares & Eletrônicos', icon: '📱' },
-            { id: 'servicos', label: 'Serviços & Outros', icon: '🛠️' }
+            { id: 'farmacia', label: 'Farmácia', icon: '💊' },
+            { id: 'moda', label: 'Moda', icon: '👕' },
+            { id: 'eletronicos', label: 'Eletrônicos', icon: '📱' },
+            { id: 'servicos', label: 'Serviços', icon: '🛠️' }
         ];
 
         const CATEGORY_EMOJI = Object.fromEntries(
             CATEGORIES.filter(c => c.id !== 'todas').map(c => [c.id, c.icon])
         );
 
-        // =========================================================================
-        // 3. BASE INTELIGENTE DE SUGESTÕES DE PRODUTOS (AUTOCOMPLETE EM CASCATA)
-        // =========================================================================
         const SMART_PRODUCT_CATALOG = [
-            // Carnes & Açougue
             { name: 'Picanha Bovina Fatiada', category: 'carnes', unit: 'kg', tags: 'carne churrasco boi' },
             { name: 'Contrafilé Bovino Resfriado', category: 'carnes', unit: 'kg', tags: 'carne bife churrasco' },
             { name: 'Costela Minga Bovina', category: 'carnes', unit: 'kg', tags: 'carne churrasco' },
@@ -511,7 +565,6 @@
             { name: 'Linguiça Toscana Artesanal', category: 'carnes', unit: 'kg', tags: 'churrasco porco suina' },
             { name: 'Bisteca Suína Fresca', category: 'carnes', unit: 'kg', tags: 'porco suina' },
 
-            // Hortifrúti
             { name: 'Tomate Italiano Extra', category: 'hortifruti', unit: 'kg', tags: 'salada verdura' },
             { name: 'Batata Lavada Especial', category: 'hortifruti', unit: 'kg', tags: 'legume' },
             { name: 'Cebola Nacional', category: 'hortifruti', unit: 'kg', tags: 'tempero legume' },
@@ -520,7 +573,6 @@
             { name: 'Laranja Pera Rio', category: 'hortifruti', unit: 'kg', tags: 'fruta suco' },
             { name: 'Alface Crespa / Americana', category: 'hortifruti', unit: 'un', tags: 'salada folha' },
 
-            // Mercearia
             { name: 'Arroz Branco Tipo 1 (5kg)', category: 'mercearia', unit: 'pct', tags: 'cesta basica' },
             { name: 'Feijão Carioca Tipo 1 (1kg)', category: 'mercearia', unit: 'pct', tags: 'cesta basica' },
             { name: 'Óleo de Soja 900ml', category: 'mercearia', unit: 'un', tags: 'cozinha' },
@@ -530,21 +582,18 @@
             { name: 'Sabão em Pó 1,6kg', category: 'mercearia', unit: 'un', tags: 'limpeza roupa' },
             { name: 'Papel Higiênico Folha Dupla (12 un)', category: 'mercearia', unit: 'pct', tags: 'higiene' },
 
-            // Padaria & Confeitaria
             { name: 'Pão Francês Quentinho', category: 'padaria', unit: 'kg', tags: 'pao cafe manha' },
             { name: 'Bolo Caseiro (Fubá / Chocolate / Cenoura)', category: 'padaria', unit: 'un', tags: 'confeitaria cafe' },
             { name: 'Salgado Assado / Coxinha Grande', category: 'padaria', unit: 'un', tags: 'lanche' },
             { name: 'Presunto Cozido Fatiado (100g)', category: 'padaria', unit: 'un', tags: 'frios' },
             { name: 'Queijo Mussarela Fatiado (100g)', category: 'padaria', unit: 'un', tags: 'frios' },
 
-            // Bebidas & Conveniência
             { name: 'Cerveja Pilsen Lata 350ml (Fardo 12 un)', category: 'bebidas', unit: 'cx', tags: 'cerveja gelada' },
             { name: 'Cerveja Puro Malte Lata 350ml (Fardo 12 un)', category: 'bebidas', unit: 'cx', tags: 'cerveja gelada' },
             { name: 'Refrigerante Cola 2L', category: 'bebidas', unit: 'un', tags: 'refri' },
             { name: 'Carvão Vegetal 4kg', category: 'bebidas', unit: 'pct', tags: 'churrasco' },
             { name: 'Saco de Gelo Cubo 5kg', category: 'bebidas', unit: 'pct', tags: 'churrasco festa' },
 
-            // Lanches & Pizzarias
             { name: 'Pizza Grande (8 Fatias) + Refrigerante 2L', category: 'lanches', unit: 'un', tags: 'pizzaria jantar' },
             { name: 'X-Salada / X-Bacon Artesanal', category: 'lanches', unit: 'un', tags: 'hamburguer lanche' },
             { name: 'Combo 2 X-Burguer + Batata Frita', category: 'lanches', unit: 'un', tags: 'hamburguer lanche' },
@@ -552,61 +601,53 @@
             { name: 'Marmitex Executiva Completa', category: 'lanches', unit: 'un', tags: 'almoco comida' },
             { name: 'Copo de Açaí 500ml com Acompanhamentos', category: 'lanches', unit: 'un', tags: 'sorvete' },
 
-            // Agro & Pet Shop
             { name: 'Ração Cães Adultos 15kg', category: 'agropet', unit: 'pct', tags: 'cachorro pet' },
             { name: 'Ração Gatos Castrados 10kg', category: 'agropet', unit: 'pct', tags: 'gato pet' },
             { name: 'Banho e Tosa Higiênica (Porte Pequeno)', category: 'agropet', unit: 'serv', tags: 'pet cachorro' },
             { name: 'Milho em Grão Saco 40kg', category: 'agropet', unit: 'pct', tags: 'sitio racao' },
             { name: 'Antipulgas e Carrapatos', category: 'agropet', unit: 'un', tags: 'veterinaria pet' },
 
-            // Construção & Ferragens
             { name: 'Cimento CP-II 50kg', category: 'construcao', unit: 'un', tags: 'obra pedreiro' },
             { name: 'Tinta Acrílica Fosca Lata 18L', category: 'construcao', unit: 'un', tags: 'pintura casa' },
             { name: 'Argamassa AC-I 20kg', category: 'construcao', unit: 'pct', tags: 'piso obra' },
             { name: 'Lâmpada LED Bulbo 9W', category: 'construcao', unit: 'un', tags: 'eletrica luz' },
             { name: 'Mangueira de Jardim Trançada 20m', category: 'construcao', unit: 'un', tags: 'quintal' },
 
-            // Auto & Moto
             { name: 'Troca de Óleo + Filtro (Motor 1.0 / 1.4 / 1.6)', category: 'automotivo', unit: 'serv', tags: 'carro mecanica' },
             { name: 'Bateria Automotiva 60Ah (À Base de Troca)', category: 'automotivo', unit: 'un', tags: 'carro auto eletrica' },
             { name: 'Alinhamento e Balanceamento Completo', category: 'automotivo', unit: 'serv', tags: 'pneu carro' },
             { name: 'Lavagem Completa (Carro Passeio)', category: 'automotivo', unit: 'serv', tags: 'lava jato' },
             { name: 'Pneu Aro 14 / Aro 15', category: 'automotivo', unit: 'un', tags: 'carro borracheiro' },
 
-            // Gás & Água
             { name: 'Botijão de Gás de Cozinha P13 (Entrega Rápida)', category: 'gas_agua', unit: 'un', tags: 'gas cozinha' },
             { name: 'Galão de Água Mineral 20L (Recarga)', category: 'gas_agua', unit: 'un', tags: 'agua' },
             { name: 'Fardo Água Mineral Sem Gás 500ml (12 un)', category: 'gas_agua', unit: 'cx', tags: 'agua' },
 
-            // Farmácia & Perfumaria
             { name: 'Fralda Descartável Pacote Mega', category: 'farmacia', unit: 'pct', tags: 'bebe' },
             { name: 'Protetor Solar FPS 50 200ml', category: 'farmacia', unit: 'un', tags: 'pele sol' },
             { name: 'Kit Shampoo + Condicionador', category: 'farmacia', unit: 'un', tags: 'cabelo higiene' },
 
-            // Moda & Calçados
             { name: 'Camiseta Masculina Algodão', category: 'moda', unit: 'un', tags: 'roupa' },
             { name: 'Calça Jeans Feminina / Masculina', category: 'moda', unit: 'un', tags: 'roupa' },
             { name: 'Tênis Casual / Esportivo', category: 'moda', unit: 'un', tags: 'calcado sapato' },
 
-            // Celulares & Eletrônicos
             { name: 'Película 3D + Capa Protetora', category: 'eletronicos', unit: 'un', tags: 'celular smartphone' },
             { name: 'Carregador Turbo Completo (Cabo + Fonte)', category: 'eletronicos', unit: 'un', tags: 'celular' },
             { name: 'Fone de Ouvido Bluetooth', category: 'eletronicos', unit: 'un', tags: 'som celular' },
 
-            // Serviços & Outros
             { name: 'Corte de Cabelo Masculino + Barba', category: 'servicos', unit: 'serv', tags: 'barbearia salao' },
             { name: 'Manicure e Pedicure Completo', category: 'servicos', unit: 'serv', tags: 'salao beleza' },
             { name: 'Limpeza de Ar-Condicionado Split', category: 'servicos', unit: 'serv', tags: 'manutencao' }
         ];
 
-        // =========================================================================
-        // 4. DADOS INICIAIS DE CENTENÁRIO DO SUL
-        // =========================================================================
+        const nowIso = new Date().toISOString();
         const INITIAL_STORES = [
             {
                 id: 'store-1',
                 cityId: 'centenario',
                 name: 'Supermercado Família Central',
+                ownerName: 'Responsável Central',
+                document: '12345678000190',
                 address: 'Av. Wanderley Antunes de Moraes, 420 - Centro',
                 lat: -22.8202,
                 lng: -51.5948,
@@ -614,16 +655,19 @@
                 featured: true,
                 whatsapp: '5543999112233',
                 distance: '350m',
+                createdAt: nowIso,
                 offers: [
-                    { id: 'of-101', category: 'carnes', product: 'Picanha Bovina Fatiada', shortName: 'Picanha Kg', oldPrice: 64.90, price: 48.90, unit: 'kg', validity: 'Hoje até 20h' },
-                    { id: 'of-102', category: 'mercearia', product: 'Arroz Branco Tipo 1 (5kg)', shortName: 'Arroz 5kg', oldPrice: 28.50, price: 21.90, unit: 'pct', validity: 'Hoje até 20h' },
-                    { id: 'of-103', category: 'bebidas', product: 'Cerveja Pilsen Lata 350ml (Fardo 12 un)', shortName: 'Cx Cerveja', oldPrice: 44.00, price: 33.90, unit: 'cx', validity: 'Fim de semana' }
+                    { id: 'of-101', category: 'carnes', product: 'Picanha Bovina Fatiada', shortName: 'Picanha Kg', oldPrice: 64.90, price: 48.90, unit: 'kg', validity: 'Hoje até 20h', createdAt: nowIso },
+                    { id: 'of-102', category: 'mercearia', product: 'Arroz Branco Tipo 1 (5kg)', shortName: 'Arroz 5kg', oldPrice: 28.50, price: 21.90, unit: 'pct', validity: 'Hoje até 20h', createdAt: nowIso },
+                    { id: 'of-103', category: 'bebidas', product: 'Cerveja Pilsen Lata 350ml (Fardo 12 un)', shortName: 'Cx Cerveja', oldPrice: 44.00, price: 33.90, unit: 'cx', validity: 'Fim de semana', createdAt: nowIso }
                 ]
             },
             {
                 id: 'store-2',
                 cityId: 'centenario',
                 name: 'Casa de Carnes Boi Nobre',
+                ownerName: 'Responsável Boi Nobre',
+                document: '23456789000181',
                 address: 'Rua Pref. José Maria, 185 - Centro',
                 lat: -22.8224,
                 lng: -51.5925,
@@ -631,15 +675,17 @@
                 featured: true,
                 whatsapp: '5543999445566',
                 distance: '600m',
+                createdAt: nowIso,
                 offers: [
-                    { id: 'of-104', category: 'carnes', product: 'Costela Minga Bovina', shortName: 'Costela Kg', oldPrice: 29.90, price: 19.99, unit: 'kg', validity: 'Hoje até 19h' },
-                    { id: 'of-105', category: 'carnes', product: 'Linguiça Toscana Artesanal', shortName: 'Linguiça Kg', oldPrice: 22.00, price: 16.50, unit: 'kg', validity: 'Hoje até 19h' }
+                    { id: 'of-104', category: 'carnes', product: 'Costela Minga Bovina', shortName: 'Costela Kg', oldPrice: 29.90, price: 19.99, unit: 'kg', validity: 'Hoje até 19h', createdAt: nowIso }
                 ]
             },
             {
                 id: 'store-3',
                 cityId: 'centenario',
                 name: 'Sacolão & Hortifrúti Verde Vida',
+                ownerName: 'Responsável Verde Vida',
+                document: '34567890000172',
                 address: 'Av. Rocha Pombo, 710',
                 lat: -22.8185,
                 lng: -51.5968,
@@ -647,24 +693,9 @@
                 featured: false,
                 whatsapp: '5543999778899',
                 distance: '850m',
+                createdAt: nowIso,
                 offers: [
-                    { id: 'of-106', category: 'hortifruti', product: 'Tomate Italiano Extra', shortName: 'Tomate Kg', oldPrice: 8.90, price: 4.49, unit: 'kg', validity: 'Quarta Verde' },
-                    { id: 'of-107', category: 'hortifruti', product: 'Banana Nanica Climatizada', shortName: 'Banana Dz', oldPrice: 6.50, price: 3.99, unit: 'dz', validity: 'Quarta Verde' }
-                ]
-            },
-            {
-                id: 'store-4',
-                cityId: 'centenario',
-                name: 'Disk Gás & Água Centenário',
-                address: 'Av. Wanderley Antunes de Moraes, 890',
-                lat: -22.8215,
-                lng: -51.5962,
-                plan: 'featured',
-                featured: true,
-                whatsapp: '5543999001122',
-                distance: '420m',
-                offers: [
-                    { id: 'of-108', category: 'gas_agua', product: 'Botijão de Gás de Cozinha P13 (Entrega Rápida)', shortName: 'Gás P13', oldPrice: 120.00, price: 105.00, unit: 'un', validity: 'Hoje até 20h' }
+                    { id: 'of-106', category: 'hortifruti', product: 'Tomate Italiano Extra', shortName: 'Tomate Kg', oldPrice: 8.90, price: 4.49, unit: 'kg', validity: 'Quarta Verde', createdAt: nowIso }
                 ]
             }
         ];
@@ -689,7 +720,8 @@
             initMap();
             populateCategorySelectModal();
             renderCityTabs();
-            renderCategoryFilters();
+            renderTopCategoryBar();
+            renderDrawerCategories();
             populateCitySelects();
             populateFormStores();
             setupSearchListener();
@@ -699,7 +731,7 @@
         };
 
         function loadCitiesFromStorage() {
-            const saved = localStorage.getItem('radar_ofertas_cities_v2');
+            const saved = localStorage.getItem('radar_ofertas_cities_v3');
             if (saved) {
                 try {
                     const parsed = JSON.parse(saved);
@@ -712,11 +744,11 @@
         }
 
         function saveCitiesToStorage() {
-            localStorage.setItem('radar_ofertas_cities_v2', JSON.stringify(citiesData));
+            localStorage.setItem('radar_ofertas_cities_v3', JSON.stringify(citiesData));
         }
 
         function loadStoresFromStorage() {
-            const saved = localStorage.getItem('radar_ofertas_stores_v2');
+            const saved = localStorage.getItem('radar_ofertas_stores_v3');
             if (saved) {
                 try {
                     storesData = JSON.parse(saved);
@@ -729,12 +761,12 @@
         }
 
         function saveStoresToStorage() {
-            localStorage.setItem('radar_ofertas_stores_v2', JSON.stringify(storesData));
+            localStorage.setItem('radar_ofertas_stores_v3', JSON.stringify(storesData));
         }
 
         function resetDemoData() {
-            localStorage.removeItem('radar_ofertas_stores_v2');
-            localStorage.removeItem('radar_ofertas_cities_v2');
+            localStorage.removeItem('radar_ofertas_stores_v3');
+            localStorage.removeItem('radar_ofertas_cities_v3');
             citiesData = [...INITIAL_CITIES];
             storesData = JSON.parse(JSON.stringify(INITIAL_STORES));
             activeCityId = citiesData[0].id;
@@ -746,7 +778,7 @@
 
         function attachOsmTiles(targetMap) {
             const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap',
+                attribution: '© OpenStreetMap',
                 maxZoom: 19
             });
             osm.on('tileerror', () => {
@@ -754,7 +786,7 @@
                     targetMap._osmAlt = true;
                     try {
                         L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
-                            attribution: '&copy; OpenStreetMap DE',
+                            attribution: '© OpenStreetMap DE',
                             maxZoom: 18
                         }).addTo(targetMap);
                     } catch (_) {}
@@ -801,13 +833,16 @@
                                     oldPrice: o.old_price ? Number(o.old_price) : null,
                                     price: Number(o.price),
                                     unit: o.unit || 'un',
-                                    validity: 'Oferta ativa'
+                                    validity: 'Oferta ativa',
+                                    createdAt: o.created_at || new Date().toISOString()
                                 }));
-                            const plan = s.plan || 'featured';
+                            const plan = s.plan || 'free';
                             return {
                                 id: s.id,
                                 cityId: s.city_id,
                                 name: s.name,
+                                ownerName: s.owner_name || '',
+                                document: s.document || '',
                                 address: s.address || '',
                                 lat: Number(s.lat),
                                 lng: Number(s.lng),
@@ -815,6 +850,7 @@
                                 featured: plan === 'featured' || plan === 'master',
                                 whatsapp: s.whatsapp || '',
                                 distance: '',
+                                createdAt: s.created_at || new Date().toISOString(),
                                 offers: storeOffers
                             };
                         })
@@ -832,9 +868,96 @@
             }
         }
 
+        // =========================================================================
+        // REGRAS DE PLANO, PRAZO DE 90 DIAS E LIMITES DE OFERTAS
+        // =========================================================================
         function hasPaidPlan(store) {
-            const p = store.plan || (store.featured ? 'featured' : 'free');
+            const p = store.plan || 'free';
             return p === 'featured' || p === 'master';
+        }
+
+        function getTrialRemainingDays(store) {
+            const created = new Date(store.createdAt || Date.now()).getTime();
+            const elapsedDays = Math.floor((Date.now() - created) / (24 * 3600 * 1000));
+            return Math.max(0, FREE_TRIAL_DAYS - elapsedDays);
+        }
+
+        function countOffersPublishedToday(store) {
+            const todayKey = new Date().toISOString().slice(0, 10);
+            return (store.offers || []).filter(o => {
+                const d = (o.createdAt || '').slice(0, 10);
+                return d === todayKey;
+            }).length;
+        }
+
+        function evaluateOfferQuota(store) {
+            if (!store) {
+                return { allowed: false, message: 'Cadastre ou selecione uma loja primeiro.' };
+            }
+
+            if (hasPaidPlan(store)) {
+                const activeCount = (store.offers || []).length;
+                if (activeCount >= PAID_MAX_ACTIVE_OFFERS) {
+                    return {
+                        allowed: false,
+                        message: `Limite do plano mensal atingido (${activeCount}/${PAID_MAX_ACTIVE_OFFERS} ofertas ativas).`
+                    };
+                }
+                return {
+                    allowed: true,
+                    message: `Plano mensal ativo: ${activeCount}/${PAID_MAX_ACTIVE_OFFERS} ofertas ativas.`
+                };
+            }
+
+            const remainingDays = getTrialRemainingDays(store);
+            if (remainingDays <= 0) {
+                return {
+                    allowed: false,
+                    message: `Prazo gratuito de ${FREE_TRIAL_DAYS} dias encerrado. Ative o plano mensal no Admin.`
+                };
+            }
+
+            const todayCount = countOffersPublishedToday(store);
+            if (todayCount >= FREE_DAILY_OFFER_LIMIT) {
+                return {
+                    allowed: false,
+                    message: `Gratuito (${remainingDays}d restantes): limite de ${FREE_DAILY_OFFER_LIMIT} oferta/dia atingido hoje.`
+                };
+            }
+
+            return {
+                allowed: true,
+                message: `Gratuito (${remainingDays}d restantes): ${todayCount}/${FREE_DAILY_OFFER_LIMIT} oferta hoje.`
+            };
+        }
+
+        function updateStoreLimitBanner() {
+            const storeId = document.getElementById('formStoreSelect').value;
+            const store = storesData.find(s => s.id === storeId);
+            const info = evaluateOfferQuota(store);
+            const banner = document.getElementById('storePlanLimitBanner');
+            const textEl = document.getElementById('storeLimitText');
+            const submitBtn = document.getElementById('publishOfferSubmitBtn');
+
+            textEl.textContent = info.message;
+
+            if (info.allowed) {
+                banner.className = 'rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-950 flex items-center justify-between gap-2';
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                banner.className = 'rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 font-semibold flex items-center justify-between gap-2';
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function formatDocumentInput(raw) {
+            return String(raw || '').replace(/\D/g, '');
+        }
+
+        function isValidCpfOrCnpjDigits(digits) {
+            return digits.length === 11 || digits.length === 14;
         }
 
         function isStoreHighlighted(store, mainOffer) {
@@ -842,7 +965,7 @@
         }
 
         // =========================================================================
-        // 5. RENDERIZAÇÃO DE CIDADES, CATEGORIAS E AUTOCOMPLETE EM CASCATA
+        // BARRA LEVE NO TOPO + MENU LATERAL DE 14 CATEGORIAS
         // =========================================================================
         function renderCityTabs() {
             const container = document.getElementById('cityTabsContainer');
@@ -854,7 +977,7 @@
             if (citiesData.length <= 1) {
                 container.classList.add('hidden');
                 container.classList.remove('flex');
-                listSection.classList.remove('pt-44');
+                listSection.classList.remove('pt-40');
                 listSection.classList.add('pt-32');
                 return;
             }
@@ -862,7 +985,7 @@
             container.classList.remove('hidden');
             container.classList.add('flex');
             listSection.classList.remove('pt-32');
-            listSection.classList.add('pt-44');
+            listSection.classList.add('pt-40');
 
             container.innerHTML = citiesData.map(city => {
                 const isActive = city.id === activeCityId;
@@ -893,9 +1016,27 @@
             }
         }
 
-        function renderCategoryFilters() {
-            const container = document.getElementById('categoryFiltersContainer');
-            container.innerHTML = CATEGORIES.map(cat => {
+        function renderTopCategoryBar() {
+            const container = document.getElementById('topCategoryBar');
+            const visibleIds = new Set(['todas', ...TOP_SHORTCUT_IDS]);
+            if (activeCategory !== 'todas') {
+                visibleIds.add(activeCategory);
+            }
+
+            const topItems = CATEGORIES.filter(c => visibleIds.has(c.id));
+
+            const drawerBtnHtml = `
+                <button
+                    type="button"
+                    onclick="openCategoryDrawer()"
+                    class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 shadow-sm border bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
+                >
+                    <i class="fa-solid fa-bars-staggered text-[11px]"></i>
+                    <span>+ Categorias</span>
+                </button>
+            `;
+
+            const pillsHtml = topItems.map(cat => {
                 const isActive = cat.id === activeCategory;
                 return `
                     <button
@@ -904,7 +1045,7 @@
                         class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1 shadow-sm border ${
                             isActive
                             ? 'bg-gray-900 text-white border-gray-900'
-                            : 'bg-white/90 text-gray-700 border-gray-200/80 hover:bg-white'
+                            : 'bg-white/95 text-gray-700 border-gray-200/80 hover:bg-white'
                         }"
                     >
                         <span>${cat.icon}</span>
@@ -912,6 +1053,69 @@
                     </button>
                 `;
             }).join('');
+
+            container.innerHTML = drawerBtnHtml + pillsHtml;
+        }
+
+        function renderDrawerCategories() {
+            const container = document.getElementById('drawerCategoriesList');
+            const items = CATEGORIES.filter(c => c.id !== 'todas');
+
+            container.innerHTML = items.map(cat => {
+                const isActive = cat.id === activeCategory;
+                const count = countOffersInActiveCityByCategory(cat.id);
+
+                return `
+                    <button
+                        type="button"
+                        onclick="selectCategoryFromDrawer('${cat.id}')"
+                        class="w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between gap-2 transition ${
+                            isActive
+                            ? 'bg-emerald-600 text-white font-extrabold shadow-sm'
+                            : 'hover:bg-gray-100 text-gray-800 font-semibold'
+                        }"
+                    >
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="text-lg shrink-0">${cat.icon}</span>
+                            <span class="text-xs sm:text-sm truncate">${cat.label}</span>
+                        </div>
+                        <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+                            isActive
+                            ? 'bg-white/20 text-white'
+                            : count > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-400'
+                        }">${count}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function countOffersInActiveCityByCategory(categoryId) {
+            return storesData
+                .filter(s => s.cityId === activeCityId)
+                .reduce((acc, store) => {
+                    const matching = store.offers.filter(o => o.category === categoryId).length;
+                    return acc + matching;
+                }, 0);
+        }
+
+        function openCategoryDrawer() {
+            renderDrawerCategories();
+            document.getElementById('categoryDrawerBackdrop').classList.remove('hidden');
+            const drawer = document.getElementById('categoryDrawer');
+            drawer.classList.remove('closed');
+            drawer.classList.add('open');
+        }
+
+        function closeCategoryDrawer() {
+            const drawer = document.getElementById('categoryDrawer');
+            drawer.classList.remove('open');
+            drawer.classList.add('closed');
+            document.getElementById('categoryDrawerBackdrop').classList.add('hidden');
+        }
+
+        function selectCategoryFromDrawer(catId) {
+            closeCategoryDrawer();
+            selectCategory(catId);
         }
 
         function populateCategorySelectModal() {
@@ -922,6 +1126,9 @@
                 .join('');
         }
 
+        // =========================================================================
+        // AUTOCOMPLETE INTELIGENTE EM CASCATA PARA PRODUTOS
+        // =========================================================================
         function normalizeText(str) {
             return String(str || '')
                 .toLowerCase()
@@ -1001,7 +1208,7 @@
                     <button
                         type="button"
                         onmousedown="applyProductSuggestion(${idx})"
-                        data-sug-name="${item.name.replace(/"/g, '&quot;')}"
+                        data-sug-name="${item.name.replace(/"/g, '"')}"
                         data-sug-cat="${item.category}"
                         data-sug-unit="${item.unit}"
                         class="w-full text-left px-3.5 py-2.5 hover:bg-emerald-50 flex items-center justify-between gap-2 transition"
@@ -1139,7 +1346,8 @@
 
         function updateAppUI() {
             renderCityTabs();
-            renderCategoryFilters();
+            renderTopCategoryBar();
+            renderDrawerCategories();
 
             const filteredStores = getFilteredStores();
             const totalFilteredOffers = filteredStores.reduce((sum, s) => sum + s.filteredOffers.length, 0);
@@ -1303,7 +1511,7 @@
             } else {
                 actionsEl.innerHTML = `
                     <div class="flex items-center justify-between gap-2 bg-gray-50 border border-dashed border-gray-300 rounded-xl px-3 py-2.5 text-xs text-gray-600">
-                        <span>Vitrine básica: rota e WhatsApp liberados nos planos <strong>Destaque</strong> e <strong>Master</strong>.</span>
+                        <span>Vitrine inicial: rota e WhatsApp liberados nos planos <strong>Destaque</strong> e <strong>Master</strong>.</span>
                         <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\\'")}', '${firstOffer.product.replace(/'/g, "\\'")}', '${formatBRL(firstOffer.price)}')"
                            class="shrink-0 bg-white border border-gray-200 hover:bg-gray-100 text-gray-800 font-bold px-2.5 py-1.5 rounded-lg transition">
                             <i class="fa-solid fa-share-nodes"></i>
@@ -1458,12 +1666,15 @@
 
             if (!list.length) {
                 sel.innerHTML = `<option value="">Cadastre uma loja na aba Nova Loja</option>`;
+                updateStoreLimitBanner();
                 return;
             }
             sel.innerHTML = list.map(s => `<option value="${s.id}" ${s.id === preselectStoreId ? 'selected' : ''}>${s.name}</option>`).join('');
+            updateStoreLimitBanner();
         }
 
         function openMerchantModal(tab) {
+            closeCategoryDrawer();
             populateCitySelects(activeCityId);
             populateFormStores();
             document.getElementById('merchantModal').classList.remove('hidden');
@@ -1493,6 +1704,7 @@
 
             if (tab === 'offer') {
                 document.getElementById('merchantModalTitle').textContent = 'Publicar Oferta no Mapa';
+                updateStoreLimitBanner();
             } else if (tab === 'store') {
                 document.getElementById('merchantModalTitle').textContent = 'Cadastrar Loja no Mapa';
                 initPickerMap();
@@ -1553,22 +1765,38 @@
             event.preventDefault();
             const cityId = document.getElementById('newStoreCity').value;
             const name = document.getElementById('newStoreName').value.trim();
+            const ownerName = document.getElementById('newStoreOwner').value.trim();
+            const rawDoc = formatDocumentInput(document.getElementById('newStoreDocument').value);
             const address = document.getElementById('newStoreAddress').value.trim();
             const rawPhone = document.getElementById('newStoreWhatsapp').value.replace(/\D/g, '');
             const whatsapp = rawPhone ? (rawPhone.startsWith('55') ? rawPhone : '55' + rawPhone) : '';
             const lat = parseFloat(document.getElementById('newStoreLat').value);
             const lng = parseFloat(document.getElementById('newStoreLng').value);
             const plan = document.getElementById('newStorePlan').value;
+            const accepted = document.getElementById('newStoreAcceptTerms').checked;
+
+            if (!isValidCpfOrCnpjDigits(rawDoc)) {
+                showToast('Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido.');
+                return;
+            }
 
             if (isNaN(lat) || isNaN(lng)) {
                 showToast('Clique no mapa para marcar a localização da loja.');
                 return;
             }
 
+            if (!accepted) {
+                showToast('Marque a declaração de responsabilidade para continuar.');
+                return;
+            }
+
+            const createdAt = new Date().toISOString();
             const newStore = {
                 id: 'store-' + Date.now(),
                 cityId,
                 name,
+                ownerName,
+                document: rawDoc,
                 address,
                 lat,
                 lng,
@@ -1576,6 +1804,7 @@
                 featured: plan === 'featured' || plan === 'master',
                 whatsapp,
                 distance: '',
+                createdAt,
                 offers: []
             };
 
@@ -1586,7 +1815,19 @@
                 try {
                     const { data, error } = await supabaseClient
                         .from('stores')
-                        .insert([{ id: newStore.id, city_id: cityId, name, address, whatsapp: whatsapp || null, lat, lng, plan }])
+                        .insert([{
+                            id: newStore.id,
+                            city_id: cityId,
+                            name,
+                            owner_name: ownerName,
+                            document: rawDoc,
+                            address,
+                            whatsapp: whatsapp || null,
+                            lat,
+                            lng,
+                            plan,
+                            created_at: createdAt
+                        }])
                         .select();
                     if (error) {
                         console.error('Supabase stores insert error:', error);
@@ -1610,7 +1851,7 @@
             document.getElementById('formCity').value = cityId;
             populateFormStores(newStore.id);
             switchMerchantTab('offer');
-            showToast('Loja salva! Agora publique a oferta.');
+            showToast('Loja cadastrada! Agora publique sua oferta.');
         }
 
         async function handlePublishOffer(event) {
@@ -1628,10 +1869,18 @@
 
             const targetStore = storesData.find(s => s.id === storeId);
             if (!targetStore) {
-                showToast('Selecione ou cadastre uma loja primeiro.');
+                showToast('Cadastre ou selecione uma loja primeiro.');
                 return;
             }
 
+            const quota = evaluateOfferQuota(targetStore);
+            if (!quota.allowed) {
+                showToast(quota.message);
+                updateStoreLimitBanner();
+                return;
+            }
+
+            const createdAt = new Date().toISOString();
             const newOffer = {
                 id: 'of-' + Date.now(),
                 category,
@@ -1641,7 +1890,8 @@
                 price: priceVal,
                 unit,
                 validity,
-                featured
+                featured,
+                createdAt
             };
 
             targetStore.offers.unshift(newOffer);
@@ -1664,7 +1914,8 @@
                         price: priceVal,
                         unit,
                         is_featured: featured,
-                        expires_at: expiresAt
+                        expires_at: expiresAt,
+                        created_at: createdAt
                     }]);
                     if (error) {
                         console.error('Supabase offers insert error:', error);
@@ -1717,15 +1968,20 @@
         function renderAdminStoresList() {
             const box = document.getElementById('adminStoresList');
             box.innerHTML = storesData.map(st => {
-                const plan = st.plan || (st.featured ? 'featured' : 'free');
+                const plan = st.plan || 'free';
+                const remDays = getTrialRemainingDays(st);
+                const statusLabel = plan === 'free'
+                    ? (remDays > 0 ? `Grátis (${remDays}d restantes)` : 'Grátis expirado (90d)')
+                    : `Mensal (${(st.offers || []).length}/${PAID_MAX_ACTIVE_OFFERS})`;
+
                 return `
                     <div class="py-2 flex items-center justify-between gap-2 text-xs">
-                        <div class="truncate">
+                        <div class="min-w-0">
                             <div class="font-bold text-gray-900 truncate">${st.name}</div>
-                            <div class="text-[11px] text-gray-500">${st.cityId}</div>
+                            <div class="text-[11px] text-gray-500 truncate">${statusLabel}${st.document ? ` • Doc: ${st.document}` : ''}</div>
                         </div>
-                        <select onchange="changeStorePlan('${st.id}', this.value)" class="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-bold">
-                            <option value="free" ${plan === 'free' ? 'selected' : ''}>Grátis</option>
+                        <select onchange="changeStorePlan('${st.id}', this.value)" class="shrink-0 rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-bold">
+                            <option value="free" ${plan === 'free' ? 'selected' : ''}>Grátis (90d)</option>
                             <option value="featured" ${plan === 'featured' ? 'selected' : ''}>Destaque</option>
                             <option value="master" ${plan === 'master' ? 'selected' : ''}>Master</option>
                         </select>
@@ -1739,15 +1995,23 @@
             if (!st) return;
             st.plan = newPlan;
             st.featured = newPlan === 'featured' || newPlan === 'master';
+            if (newPlan === 'free' && getTrialRemainingDays(st) <= 0) {
+                st.createdAt = new Date().toISOString();
+            }
             saveStoresToStorage();
 
             if (supabaseClient) {
                 try {
-                    await supabaseClient.from('stores').update({ plan: newPlan }).eq('id', storeId);
+                    await supabaseClient.from('stores').update({
+                        plan: newPlan,
+                        created_at: st.createdAt
+                    }).eq('id', storeId);
                 } catch (_) {}
             }
+            updateStoreLimitBanner();
+            renderAdminStoresList();
             updateAppUI();
-            showToast('Plano atualizado.');
+            showToast('Plano da loja atualizado.');
         }
 
         async function handleAddCity(event) {
@@ -1795,7 +2059,7 @@
             clearTimeout(toast._t);
             toast._t = setTimeout(() => {
                 toast.classList.add('opacity-0');
-            }, 3200);
+            }, 3400);
         }
     </script>
 </body>
