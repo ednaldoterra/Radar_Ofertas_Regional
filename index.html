@@ -301,7 +301,6 @@
                 </button>
             </div>
 
-            <!-- Apenas as 2 abas do comerciante -->
             <div class="px-5 pt-3">
                 <div class="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-xl">
                     <button type="button" id="tabOfferBtn" onclick="switchMerchantTab('offer')" class="py-2 rounded-lg text-xs font-extrabold bg-white text-emerald-700 shadow-sm transition">
@@ -326,7 +325,6 @@
                     </div>
                 </div>
 
-                <!-- Resumo de limite do plano e dias restantes -->
                 <div id="storePlanLimitBanner" class="rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-950 flex items-center justify-between gap-2">
                     <span id="storeLimitText">Carregando regras da loja...</span>
                     <button type="button" onclick="switchMerchantTab('store')" class="shrink-0 font-extrabold text-emerald-700 hover:underline">
@@ -353,7 +351,6 @@
                     </div>
                 </div>
 
-                <!-- AUTOCOMPLETE EM CASCATA -->
                 <div class="relative" id="productAutocompleteBox">
                     <div class="flex items-center justify-between mb-1">
                         <label class="block text-xs font-bold text-gray-700">Produto ou Serviço em Oferta *</label>
@@ -669,7 +666,7 @@
         const nowIso = new Date().toISOString();
         const INITIAL_STORES = [
             {
-                id: 'store-1',
+                id: 'local-store-1',
                 cityId: 'centenario',
                 name: 'Supermercado Família Central',
                 ownerName: 'Responsável Central',
@@ -683,13 +680,13 @@
                 distance: '350m',
                 createdAt: nowIso,
                 offers: [
-                    { id: 'of-101', category: 'carnes', product: 'Picanha Bovina Fatiada', shortName: 'Picanha Kg', oldPrice: 64.90, price: 48.90, unit: 'kg', validity: 'Hoje até 20h', createdAt: nowIso },
-                    { id: 'of-102', category: 'mercearia', product: 'Arroz Branco Tipo 1 (5kg)', shortName: 'Arroz 5kg', oldPrice: 28.50, price: 21.90, unit: 'pct', validity: 'Hoje até 20h', createdAt: nowIso },
-                    { id: 'of-103', category: 'bebidas', product: 'Cerveja Pilsen Lata 350ml (Fardo 12 un)', shortName: 'Cx Cerveja', oldPrice: 44.00, price: 33.90, unit: 'cx', validity: 'Fim de semana', createdAt: nowIso }
+                    { id: 'local-of-101', category: 'carnes', product: 'Picanha Bovina Fatiada', shortName: 'Picanha Kg', oldPrice: 64.90, price: 48.90, unit: 'kg', validity: 'Hoje até 20h', createdAt: nowIso },
+                    { id: 'local-of-102', category: 'mercearia', product: 'Arroz Branco Tipo 1 (5kg)', shortName: 'Arroz 5kg', oldPrice: 28.50, price: 21.90, unit: 'pct', validity: 'Hoje até 20h', createdAt: nowIso },
+                    { id: 'local-of-103', category: 'bebidas', product: 'Cerveja Pilsen Lata 350ml (Fardo 12 un)', shortName: 'Cx Cerveja', oldPrice: 44.00, price: 33.90, unit: 'cx', validity: 'Fim de semana', createdAt: nowIso }
                 ]
             },
             {
-                id: 'store-2',
+                id: 'local-store-2',
                 cityId: 'centenario',
                 name: 'Casa de Carnes Boi Nobre',
                 ownerName: 'Responsável Boi Nobre',
@@ -703,11 +700,11 @@
                 distance: '600m',
                 createdAt: nowIso,
                 offers: [
-                    { id: 'of-104', category: 'carnes', product: 'Costela Minga Bovina', shortName: 'Costela Kg', oldPrice: 29.90, price: 19.99, unit: 'kg', validity: 'Hoje até 19h', createdAt: nowIso }
+                    { id: 'local-of-104', category: 'carnes', product: 'Costela Minga Bovina', shortName: 'Costela Kg', oldPrice: 29.90, price: 19.99, unit: 'kg', validity: 'Hoje até 19h', createdAt: nowIso }
                 ]
             },
             {
-                id: 'store-3',
+                id: 'local-store-3',
                 cityId: 'centenario',
                 name: 'Sacolão & Hortifrúti Verde Vida',
                 ownerName: 'Responsável Verde Vida',
@@ -721,7 +718,7 @@
                 distance: '850m',
                 createdAt: nowIso,
                 offers: [
-                    { id: 'of-106', category: 'hortifruti', product: 'Tomate Italiano Extra', shortName: 'Tomate Kg', oldPrice: 8.90, price: 4.49, unit: 'kg', validity: 'Quarta Verde', createdAt: nowIso }
+                    { id: 'local-of-106', category: 'hortifruti', product: 'Tomate Italiano Extra', shortName: 'Tomate Kg', oldPrice: 8.90, price: 4.49, unit: 'kg', validity: 'Quarta Verde', createdAt: nowIso }
                 ]
             }
         ];
@@ -757,7 +754,7 @@
         };
 
         function loadCitiesFromStorage() {
-            const saved = localStorage.getItem('radar_ofertas_cities_v3');
+            const saved = localStorage.getItem('radar_ofertas_cities_v4');
             if (saved) {
                 try {
                     const parsed = JSON.parse(saved);
@@ -770,11 +767,11 @@
         }
 
         function saveCitiesToStorage() {
-            localStorage.setItem('radar_ofertas_cities_v3', JSON.stringify(citiesData));
+            localStorage.setItem('radar_ofertas_cities_v4', JSON.stringify(citiesData));
         }
 
         function loadStoresFromStorage() {
-            const saved = localStorage.getItem('radar_ofertas_stores_v3');
+            const saved = localStorage.getItem('radar_ofertas_stores_v4');
             if (saved) {
                 try {
                     storesData = JSON.parse(saved);
@@ -787,12 +784,12 @@
         }
 
         function saveStoresToStorage() {
-            localStorage.setItem('radar_ofertas_stores_v3', JSON.stringify(storesData));
+            localStorage.setItem('radar_ofertas_stores_v4', JSON.stringify(storesData));
         }
 
         function resetDemoData() {
-            localStorage.removeItem('radar_ofertas_stores_v3');
-            localStorage.removeItem('radar_ofertas_cities_v3');
+            localStorage.removeItem('radar_ofertas_stores_v4');
+            localStorage.removeItem('radar_ofertas_cities_v4');
             citiesData = [...INITIAL_CITIES];
             storesData = JSON.parse(JSON.stringify(INITIAL_STORES));
             activeCityId = citiesData[0].id;
@@ -850,7 +847,7 @@
                         .filter(s => validCityIds.has(s.city_id))
                         .map(s => {
                             const storeOffers = oRes.data
-                                .filter(o => o.store_id === s.id)
+                                .filter(o => String(o.store_id) === String(s.id))
                                 .map(o => ({
                                     id: o.id,
                                     category: (o.category || 'mercearia').toLowerCase(),
@@ -959,7 +956,7 @@
 
         function updateStoreLimitBanner() {
             const storeId = document.getElementById('formStoreSelect').value;
-            const store = storesData.find(s => s.id === storeId);
+            const store = storesData.find(s => String(s.id) === String(storeId));
             const info = evaluateOfferQuota(store);
             const banner = document.getElementById('storePlanLimitBanner');
             const textEl = document.getElementById('storeLimitText');
@@ -1402,7 +1399,7 @@
                 const mainOffer = sortedOffers[0];
                 const extraCount = sortedOffers.length - 1;
                 const emoji = CATEGORY_EMOJI[mainOffer.category] || '🏷️';
-                const isSelected = store.id === selectedStoreId;
+                const isSelected = String(store.id) === String(selectedStoreId);
                 const highlight = isStoreHighlighted(store, mainOffer);
 
                 const pinHtml = `
@@ -1447,7 +1444,7 @@
         function openStoreBottomSheet(storeId) {
             selectedStoreId = storeId;
             const filteredStores = getFilteredStores();
-            const store = filteredStores.find(s => s.id === storeId) || storesData.find(s => s.id === storeId);
+            const store = filteredStores.find(s => String(s.id) === String(storeId)) || storesData.find(s => String(s.id) === String(storeId));
             if (!store) return;
 
             const offersToShow = store.filteredOffers || store.offers;
@@ -1696,11 +1693,11 @@
             const sel = document.getElementById('formStoreSelect');
 
             if (!list.length) {
-                sel.innerHTML = `<option value="">Cadastre uma loja na aba Nova Loja</option>`;
+                sel.innerHTML = `<option value="">Cadastre uma loja na aba Cadastrar Nova Loja</option>`;
                 updateStoreLimitBanner();
                 return;
             }
-            sel.innerHTML = list.map(s => `<option value="${s.id}" ${s.id === preselectStoreId ? 'selected' : ''}>${s.name}</option>`).join('');
+            sel.innerHTML = list.map(s => `<option value="${s.id}" ${String(s.id) === String(preselectStoreId) ? 'selected' : ''}>${s.name}</option>`).join('');
             updateStoreLimitBanner();
         }
 
@@ -1817,7 +1814,7 @@
 
             const createdAt = new Date().toISOString();
             const newStore = {
-                id: 'store-' + Date.now(),
+                id: 'local-store-' + Date.now(),
                 cityId,
                 name,
                 ownerName,
@@ -1833,15 +1830,12 @@
                 offers: []
             };
 
-            storesData.unshift(newStore);
-            saveStoresToStorage();
-
+            // Deixa o banco gerar o uuid omitindo o campo `id` no insert
             if (supabaseClient) {
                 try {
                     const { data, error } = await supabaseClient
                         .from('stores')
                         .insert([{
-                            id: newStore.id,
                             city_id: cityId,
                             name,
                             owner_name: ownerName,
@@ -1853,17 +1847,22 @@
                             plan,
                             created_at: createdAt
                         }])
-                        .select();
+                        .select()
+                        .single();
+
                     if (error) {
                         console.error('Supabase stores insert error:', error);
-                    } else if (data && data[0] && data[0].id) {
-                        newStore.id = data[0].id;
-                        saveStoresToStorage();
+                    } else if (data && data.id) {
+                        newStore.id = data.id;
+                        if (data.created_at) newStore.createdAt = data.created_at;
                     }
                 } catch (err) {
                     console.error('Falha ao salvar loja no Supabase:', err);
                 }
             }
+
+            storesData.unshift(newStore);
+            saveStoresToStorage();
 
             document.getElementById('storeForm').reset();
             document.getElementById('newStoreLat').value = '';
@@ -1892,7 +1891,7 @@
             const priceVal = parseFloat(document.getElementById('formPrice').value);
             const featured = document.getElementById('formFeatured').checked;
 
-            const targetStore = storesData.find(s => s.id === storeId);
+            const targetStore = storesData.find(s => String(s.id) === String(storeId));
             if (!targetStore) {
                 showToast('Cadastre ou selecione uma loja primeiro.');
                 return;
@@ -1907,7 +1906,7 @@
 
             const createdAt = new Date().toISOString();
             const newOffer = {
-                id: 'of-' + Date.now(),
+                id: 'local-of-' + Date.now(),
                 category,
                 product,
                 shortName: product.split(' ').slice(0, 2).join(' '),
@@ -1919,36 +1918,45 @@
                 createdAt
             };
 
+            // Só envia para o Supabase se o store_id já for um uuid real (não local)
+            const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(targetStore.id));
+            if (supabaseClient && isUuid) {
+                try {
+                    const expiresAt = new Date(Date.now() + 72 * 3600 * 1000).toISOString();
+                    const { data, error } = await supabaseClient
+                        .from('offers')
+                        .insert([{
+                            store_id: targetStore.id,
+                            city_id: cityId,
+                            category,
+                            product_name: product,
+                            old_price: newOffer.oldPrice,
+                            price: priceVal,
+                            unit,
+                            is_featured: featured,
+                            expires_at: expiresAt,
+                            created_at: createdAt
+                        }])
+                        .select()
+                        .single();
+
+                    if (error) {
+                        console.error('Supabase offers insert error:', error);
+                    } else if (data && data.id) {
+                        newOffer.id = data.id;
+                        if (data.created_at) newOffer.createdAt = data.created_at;
+                    }
+                } catch (err) {
+                    console.error('Falha ao salvar oferta no Supabase:', err);
+                }
+            }
+
             targetStore.offers.unshift(newOffer);
             if (featured && hasPaidPlan(targetStore)) {
                 targetStore.featured = true;
             }
 
             saveStoresToStorage();
-
-            if (supabaseClient) {
-                try {
-                    const expiresAt = new Date(Date.now() + 72 * 3600 * 1000).toISOString();
-                    const { error } = await supabaseClient.from('offers').insert([{
-                        id: newOffer.id,
-                        store_id: targetStore.id,
-                        city_id: cityId,
-                        category,
-                        product_name: product,
-                        old_price: newOffer.oldPrice,
-                        price: priceVal,
-                        unit,
-                        is_featured: featured,
-                        expires_at: expiresAt,
-                        created_at: createdAt
-                    }]);
-                    if (error) {
-                        console.error('Supabase offers insert error:', error);
-                    }
-                } catch (err) {
-                    console.error('Falha ao salvar oferta no Supabase:', err);
-                }
-            }
 
             closeMerchantModal();
             document.getElementById('offerForm').reset();
@@ -2028,7 +2036,7 @@
         }
 
         async function changeStorePlan(storeId, newPlan) {
-            const st = storesData.find(s => s.id === storeId);
+            const st = storesData.find(s => String(s.id) === String(storeId));
             if (!st) return;
             st.plan = newPlan;
             st.featured = newPlan === 'featured' || newPlan === 'master';
@@ -2037,12 +2045,13 @@
             }
             saveStoresToStorage();
 
-            if (supabaseClient) {
+            const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(st.id));
+            if (supabaseClient && isUuid) {
                 try {
                     await supabaseClient.from('stores').update({
                         plan: newPlan,
                         created_at: st.createdAt
-                    }).eq('id', storeId);
+                    }).eq('id', st.id);
                 } catch (_) {}
             }
             updateStoreLimitBanner();
