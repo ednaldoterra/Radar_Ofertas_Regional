@@ -4,7 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>OnTáBaratto — Onde tá barato • Centenário do Sul</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📍</text></svg>" />
+    <link rel="icon" href="icone-atalho-192.jpeg" type="image/jpeg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="icone-atalho-180.jpeg" />
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#ea580c" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="OnTáBaratto" />
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -109,13 +115,12 @@
     <header class="fixed top-3 left-3 right-3 z-30 flex flex-col gap-2 pointer-events-none">
         <div class="max-w-3xl w-full mx-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-gray-200/80 p-2 flex items-center gap-2 pointer-events-auto">
             <div class="flex items-center gap-2 pl-1 shrink-0">
-                <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
-                    <i class="fa-solid fa-location-dot text-base"></i>
-                </div>
-                <div class="hidden sm:block leading-tight">
-                    <div class="text-sm font-black text-gray-900 tracking-tight">OnTáBaratto</div>
-                    <div id="headerSubtitle" class="text-[11px] font-semibold text-emerald-700">Onde tá barato • Centenário do Sul</div>
-                </div>
+                <img
+                    src="icone-horizontal-branco-1200.jpeg"
+                    alt="OnTáBaratto — Onde tá barato • Centenário do Sul"
+                    class="h-7 sm:h-9 w-auto object-contain"
+                />
+                <span id="headerSubtitle" class="hidden">Onde tá barato • Centenário do Sul</span>
             </div>
 
             <div class="relative flex-1 min-w-0">
@@ -570,6 +575,17 @@
     <div id="toastNotification" class="opacity-0 pointer-events-none fixed top-24 left-1/2 -translate-x-1/2 z-50 bg-gray-900/95 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl transition-opacity duration-300 max-w-[90vw] text-center">
         <span id="toastMessage"></span>
     </div>
+
+    <!-- REGISTO DO SERVICE WORKER (PWA) -->
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("./sw.js").catch((err) => {
+                    console.warn("Falha ao registar Service Worker:", err);
+                });
+            });
+        }
+    </script>
 
     <!-- SCRIPT PRINCIPAL -->
     <script src="supabase-stores.js"></script>
