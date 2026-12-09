@@ -1,7 +1,3 @@
-// ============================================================================
-// ONTÁBARATTO — INTEGRAÇÃO SUPABASE (STORES, OFFERS & CITIES)
-// ============================================================================
-
 const SUPABASE_URL = "https://lbmwslaxxlfwbfifnazj.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_aZDiAg1tWDfPPxOuK7m_Jw_uUHjbTOR";
 const ADMIN_PIN = "2026";
@@ -9,6 +5,9 @@ const ADMIN_PIN = "2026";
 const FREE_TRIAL_DAYS = 90;
 const FREE_DAILY_OFFER_LIMIT = 1;
 const PAID_MAX_ACTIVE_OFFERS = 20;
+
+const STORAGE_STORES_KEY = "ontabaratto_stores_cache_v1";
+const STORAGE_CITIES_KEY = "ontabaratto_cities_cache_v1";
 
 let supabaseClient = null;
 try {
@@ -62,7 +61,6 @@ const SMART_PRODUCT_CATALOG = [
     { name: "Peito de Frango Sem Osso", category: "carnes", unit: "kg", tags: "frango file" },
     { name: "Linguiça Toscana Artesanal", category: "carnes", unit: "kg", tags: "churrasco porco suina" },
     { name: "Bisteca Suína Fresca", category: "carnes", unit: "kg", tags: "porco suina" },
-
     { name: "Tomate Italiano Extra", category: "hortifruti", unit: "kg", tags: "salada verdura" },
     { name: "Batata Lavada Especial", category: "hortifruti", unit: "kg", tags: "legume" },
     { name: "Cebola Nacional", category: "hortifruti", unit: "kg", tags: "tempero legume" },
@@ -70,7 +68,6 @@ const SMART_PRODUCT_CATALOG = [
     { name: "Maçã Gala Nacional", category: "hortifruti", unit: "kg", tags: "fruta" },
     { name: "Laranja Pera Rio", category: "hortifruti", unit: "kg", tags: "fruta suco" },
     { name: "Alface Crespa / Americana", category: "hortifruti", unit: "un", tags: "salada folha" },
-
     { name: "Arroz Branco Tipo 1 (5kg)", category: "mercearia", unit: "pct", tags: "cesta basica" },
     { name: "Feijão Carioca Tipo 1 (1kg)", category: "mercearia", unit: "pct", tags: "cesta basica" },
     { name: "Óleo de Soja 900ml", category: "mercearia", unit: "un", tags: "cozinha" },
@@ -79,60 +76,49 @@ const SMART_PRODUCT_CATALOG = [
     { name: "Leite Integral UHT 1L", category: "mercearia", unit: "L", tags: "caixinha" },
     { name: "Sabão em Pó 1,6kg", category: "mercearia", unit: "un", tags: "limpeza roupa" },
     { name: "Papel Higiênico Folha Dupla (12 un)", category: "mercearia", unit: "pct", tags: "higiene" },
-
     { name: "Pão Francês Quentinho", category: "padaria", unit: "kg", tags: "pao cafe manha" },
     { name: "Bolo Caseiro (Fubá / Chocolate / Cenoura)", category: "padaria", unit: "un", tags: "confeitaria cafe" },
     { name: "Salgado Assado / Coxinha Grande", category: "padaria", unit: "un", tags: "lanche" },
     { name: "Presunto Cozido Fatiado (100g)", category: "padaria", unit: "un", tags: "frios" },
     { name: "Queijo Mussarela Fatiado (100g)", category: "padaria", unit: "un", tags: "frios" },
-
     { name: "Cerveja Pilsen Lata 350ml (Fardo 12 un)", category: "bebidas", unit: "cx", tags: "cerveja gelada" },
     { name: "Cerveja Puro Malte Lata 350ml (Fardo 12 un)", category: "bebidas", unit: "cx", tags: "cerveja gelada" },
     { name: "Refrigerante Cola 2L", category: "bebidas", unit: "un", tags: "refri" },
     { name: "Carvão Vegetal 4kg", category: "bebidas", unit: "pct", tags: "churrasco" },
     { name: "Saco de Gelo Cubo 5kg", category: "bebidas", unit: "pct", tags: "churrasco festa" },
-
     { name: "Pizza Grande (8 Fatias) + Refrigerante 2L", category: "lanches", unit: "un", tags: "pizzaria jantar" },
     { name: "X-Salada / X-Bacon Artesanal", category: "lanches", unit: "un", tags: "hamburguer lanche" },
     { name: "Combo 2 X-Burguer + Batata Frita", category: "lanches", unit: "un", tags: "hamburguer lanche" },
     { name: "Porção de Tilápia Frita com Fritas", category: "lanches", unit: "un", tags: "petisco" },
     { name: "Marmitex Executiva Completa", category: "lanches", unit: "un", tags: "almoco comida" },
     { name: "Copo de Açaí 500ml com Acompanhamentos", category: "lanches", unit: "un", tags: "sorvete" },
-
     { name: "Ração Cães Adultos 15kg", category: "agropet", unit: "pct", tags: "cachorro pet" },
     { name: "Ração Gatos Castrados 10kg", category: "agropet", unit: "pct", tags: "gato pet" },
     { name: "Banho e Tosa Higiênica (Porte Pequeno)", category: "agropet", unit: "serv", tags: "pet cachorro" },
     { name: "Milho em Grão Saco 40kg", category: "agropet", unit: "pct", tags: "sitio racao" },
     { name: "Antipulgas e Carrapatos", category: "agropet", unit: "un", tags: "veterinaria pet" },
-
     { name: "Cimento CP-II 50kg", category: "construcao", unit: "un", tags: "obra pedreiro" },
     { name: "Tinta Acrílica Fosca Lata 18L", category: "construcao", unit: "un", tags: "pintura casa" },
     { name: "Argamassa AC-I 20kg", category: "construcao", unit: "pct", tags: "piso obra" },
     { name: "Lâmpada LED Bulbo 9W", category: "construcao", unit: "un", tags: "eletrica luz" },
     { name: "Mangueira de Jardim Trançada 20m", category: "construcao", unit: "un", tags: "quintal" },
-
     { name: "Troca de Óleo + Filtro (Motor 1.0 / 1.4 / 1.6)", category: "automotivo", unit: "serv", tags: "carro mecanica" },
     { name: "Bateria Automotiva 60Ah (À Base de Troca)", category: "automotivo", unit: "un", tags: "carro auto eletrica" },
     { name: "Alinhamento e Balanceamento Completo", category: "automotivo", unit: "serv", tags: "pneu carro" },
     { name: "Lavagem Completa (Carro Passeio)", category: "automotivo", unit: "serv", tags: "lava jato" },
     { name: "Pneu Aro 14 / Aro 15", category: "automotivo", unit: "un", tags: "carro borracheiro" },
-
     { name: "Botijão de Gás de Cozinha P13 (Entrega Rápida)", category: "gas_agua", unit: "un", tags: "gas cozinha" },
     { name: "Galão de Água Mineral 20L (Recarga)", category: "gas_agua", unit: "un", tags: "agua" },
     { name: "Fardo Água Mineral Sem Gás 500ml (12 un)", category: "gas_agua", unit: "cx", tags: "agua" },
-
     { name: "Fralda Descartável Pacote Mega", category: "farmacia", unit: "pct", tags: "bebe" },
     { name: "Protetor Solar FPS 50 200ml", category: "farmacia", unit: "un", tags: "pele sol" },
     { name: "Kit Shampoo + Condicionador", category: "farmacia", unit: "un", tags: "cabelo higiene" },
-
     { name: "Camiseta Masculina Algodão", category: "moda", unit: "un", tags: "roupa" },
     { name: "Calça Jeans Feminina / Masculina", category: "moda", unit: "un", tags: "roupa" },
     { name: "Tênis Casual / Esportivo", category: "moda", unit: "un", tags: "calcado sapato" },
-
     { name: "Película 3D + Capa Protetora", category: "eletronicos", unit: "un", tags: "celular smartphone" },
     { name: "Carregador Turbo Completo (Cabo + Fonte)", category: "eletronicos", unit: "un", tags: "celular" },
     { name: "Fone de Ouvido Bluetooth", category: "eletronicos", unit: "un", tags: "som celular" },
-
     { name: "Corte de Cabelo Masculino + Barba", category: "servicos", unit: "serv", tags: "barbearia salao" },
     { name: "Manicure e Pedicure Completo", category: "servicos", unit: "serv", tags: "salao beleza" },
     { name: "Limpeza de Ar-Condicionado Split", category: "servicos", unit: "serv", tags: "manutencao" }
@@ -153,25 +139,54 @@ let markersLayer = null;
 let pickerMap = null;
 let pickerMarker = null;
 
+function loadCacheFromStorage() {
+    try {
+        const savedCities = localStorage.getItem(STORAGE_CITIES_KEY);
+        if (savedCities) {
+            const parsedCities = JSON.parse(savedCities);
+            if (Array.isArray(parsedCities) && parsedCities.length > 0) {
+                citiesData = parsedCities;
+                if (!citiesData.some((c) => c.id === activeCityId)) {
+                    activeCityId = citiesData[0].id;
+                }
+            }
+        }
+    } catch (_) {}
+
+    try {
+        const savedStores = localStorage.getItem(STORAGE_STORES_KEY);
+        if (savedStores) {
+            const parsedStores = JSON.parse(savedStores);
+            if (Array.isArray(parsedStores)) {
+                storesData = parsedStores;
+            }
+        }
+    } catch (_) {}
+}
+
+function saveCacheToStorage() {
+    try {
+        localStorage.setItem(STORAGE_CITIES_KEY, JSON.stringify(citiesData));
+        localStorage.setItem(STORAGE_STORES_KEY, JSON.stringify(storesData));
+    } catch (_) {}
+}
+
 window.onload = async function () {
+    loadCacheFromStorage();
     initMap();
     populateCategorySelectModal();
     renderCityTabs();
     renderTopCategoryBar();
     renderDrawerCategories();
-    populateCitySelects();
+    populateCitySelects(activeCityId);
     setupSearchListener();
     setupAutocompleteOutsideClick();
     updateAppUI();
     await loadAllFromSupabase();
 };
 
-// ============================================================================
-// CARREGAMENTO SUPABASE-FIRST
-// ============================================================================
 async function loadAllFromSupabase() {
     if (!supabaseClient) {
-        showToast("Cliente Supabase não inicializado.");
         return;
     }
 
@@ -201,9 +216,7 @@ async function loadAllFromSupabase() {
                 }
                 populateCitySelects(activeCityId);
             }
-        } catch (_) {
-            // Tabela cities opcional caso não exista no projeto
-        }
+        } catch (_) {}
 
         const [sRes, oRes] = await Promise.all([
             supabaseClient.from("stores").select("*").order("created_at", { ascending: false }),
@@ -257,29 +270,31 @@ async function loadAllFromSupabase() {
                 };
             });
 
+        saveCacheToStorage();
         updateAppUI();
         if (adminAuthenticated) {
             renderAdminStoresList();
         }
     } catch (err) {
         console.error("Falha inesperada na sincronização com Supabase:", err);
-        showToast("Falha ao sincronizar dados com o Supabase.");
     }
 }
 
 async function resetDemoData() {
+    localStorage.removeItem(STORAGE_STORES_KEY);
+    localStorage.removeItem(STORAGE_CITIES_KEY);
     localStorage.removeItem("radar_ofertas_stores_v7");
     localStorage.removeItem("radar_ofertas_cities_v7");
+    citiesData = [...INITIAL_CITIES];
+    storesData = [];
     activeCityId = "centenario";
     identifiedMerchantStoreId = null;
     populateCitySelects(activeCityId);
+    updateAppUI();
     await loadAllFromSupabase();
-    showToast("Dados recarregados direto do Supabase!");
+    showToast("Dados recarregados do Supabase!");
 }
 
-// ============================================================================
-// FORMATAÇÃO E TRANSPARÊNCIA
-// ============================================================================
 function formatDateTimePtBR(isoString) {
     if (!isoString) return "";
     const d = new Date(isoString);
@@ -352,9 +367,6 @@ function isStoreHighlighted(store, mainOffer) {
     );
 }
 
-// ============================================================================
-// MAPA PRINCIPAL (LEAFLET)
-// ============================================================================
 function attachOsmTiles(targetMap) {
     const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: "© OpenStreetMap",
@@ -389,9 +401,6 @@ function initMap() {
     });
 }
 
-// ============================================================================
-// IDENTIFICAÇÃO EXCLUSIVA DA LOJA DO LOJISTA POR CPF/CNPJ
-// ============================================================================
 async function identifyMerchantStoreByDoc() {
     const rawInput = document.getElementById("merchantDocLookupInput").value;
     const docDigits = formatDocumentInput(rawInput);
@@ -433,6 +442,7 @@ async function identifyMerchantStoreByDoc() {
                     offers: []
                 };
                 storesData.unshift(foundStore);
+                saveCacheToStorage();
             }
         } catch (err) {
             console.warn("Busca de loja por documento:", err);
@@ -476,9 +486,6 @@ function clearIdentifiedMerchant() {
     updateStoreLimitBanner();
 }
 
-// ============================================================================
-// REGRAS DE PLANO, PRAZO DE 90 DIAS, LIMITES E EDIÇÃO/EXCLUSÃO
-// ============================================================================
 function hasPaidPlan(store) {
     const p = store.plan || "free";
     return p === "featured" || p === "master";
@@ -634,6 +641,7 @@ async function editPaidOfferPrice(storeId, offerId) {
     offer.oldPrice = nextOldPrice;
     offer.price = newPrice;
     offer.updatedAt = updatedAt;
+    saveCacheToStorage();
 
     updateAppUI();
     if (!document.getElementById("storeBottomSheet").classList.contains("closed")) {
@@ -667,6 +675,7 @@ async function deletePaidOffer(storeId, offerId) {
     }
 
     store.offers = (store.offers || []).filter((o) => String(o.id) !== String(offerId));
+    saveCacheToStorage();
 
     updateAppUI();
     const remaining = getFilteredStores().find((s) => String(s.id) === String(store.id));
@@ -678,9 +687,6 @@ async function deletePaidOffer(storeId, offerId) {
     showToast("Oferta removida!");
 }
 
-// ============================================================================
-// BARRA LEVE NO TOPO + MENU LATERAL DE CATEGORIAS
-// ============================================================================
 function renderCityTabs() {
     const container = document.getElementById("cityTabsContainer");
     const listSection = document.getElementById("listViewSection");
@@ -853,9 +859,6 @@ function populateCategorySelectModal() {
         .join("");
 }
 
-// ============================================================================
-// AUTOCOMPLETE INTELIGENTE DE PRODUTOS
-// ============================================================================
 function normalizeText(str) {
     return String(str || "")
         .toLowerCase()
@@ -936,7 +939,7 @@ function handleProductInput(rawQuery) {
                 <button
                     type="button"
                     onmousedown="applyProductSuggestion(${idx})"
-                    data-sug-name="${item.name.replace(/"/g, """)}"
+                    data-sug-name="${item.name.replace(/"/g, "&quot;")}"
                     data-sug-cat="${item.category}"
                     data-sug-unit="${item.unit}"
                     class="w-full text-left px-3.5 py-2.5 hover:bg-emerald-50 flex items-center justify-between gap-2 transition"
@@ -1000,9 +1003,6 @@ function setupAutocompleteOutsideClick() {
     });
 }
 
-// ============================================================================
-// FILTROS, PINOS NO MAPA, CARTÃO INFERIOR E LISTA
-// ============================================================================
 function countOffersInCity(cityId) {
     return storesData
         .filter((s) => s.cityId === cityId)
@@ -1453,9 +1453,6 @@ function locateOnMapFromList(storeId) {
     }, 250);
 }
 
-// ============================================================================
-// MODAL DO LOJISTA: CADASTRO DE LOJA E PUBLICAÇÃO DE OFERTA NO SUPABASE
-// ============================================================================
 function populateCitySelects(selectedCityId) {
     const targetId = selectedCityId || activeCityId;
     const optionsHtml = citiesData
@@ -1648,6 +1645,7 @@ async function handleCreateStore(event) {
     };
 
     storesData.unshift(newStore);
+    saveCacheToStorage();
     updateAppUI();
 
     document.getElementById("storeForm").reset();
@@ -1744,6 +1742,8 @@ async function handlePublishOffer(event) {
         targetStore.featured = true;
     }
 
+    saveCacheToStorage();
+
     closeMerchantModal();
     document.getElementById("offerForm").reset();
     setIdentifiedMerchantStore(targetStore);
@@ -1766,9 +1766,6 @@ async function handlePublishOffer(event) {
     }, 600);
 }
 
-// ============================================================================
-// MODAL ADMINISTRATIVO (PIN 2026)
-// ============================================================================
 function openAdminModal() {
     document.getElementById("adminModal").classList.remove("hidden");
     syncAdminView();
@@ -1853,6 +1850,7 @@ async function changeStorePlan(storeId, newPlan) {
     st.plan = newPlan;
     st.featured = newPlan === "featured" || newPlan === "master";
     st.createdAt = nextCreatedAt;
+    saveCacheToStorage();
 
     updateStoreLimitBanner();
     renderAdminStoresList();
@@ -1896,6 +1894,7 @@ async function handleAddCity(event) {
     }
 
     citiesData.push(newCity);
+    saveCacheToStorage();
     document.getElementById("newCityName").value = "";
     document.getElementById("newCityLat").value = "";
     document.getElementById("newCityLng").value = "";
