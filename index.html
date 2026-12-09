@@ -325,12 +325,12 @@
                     </div>
                 </div>
 
-                <!-- Resumo de limite do plano e dias restantes (sem atalho + Nova loja) -->
+                <!-- Resumo de limite do plano e dias restantes -->
                 <div id="storePlanLimitBanner" class="rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-950">
                     <span id="storeLimitText">Carregando regras da loja...</span>
                 </div>
 
-                <!-- Aviso específico do plano gratuito: não permite excluir nem alterar preço após publicar -->
+                <!-- Aviso específico do plano gratuito -->
                 <div id="freePlanNoEditNotice" class="hidden rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 text-[11px] text-amber-950 leading-relaxed">
                     <strong class="font-extrabold"><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i>Atenção (Plano Gratuito):</strong>
                     Ofertas publicadas no plano gratuito <strong>não podem ser editadas ou excluídas</strong> caso o produto acabe ou o preço mude. Confira bem os dados antes de publicar. A alteração de preço e exclusão livre são exclusivas dos planos mensais.
@@ -684,9 +684,9 @@
                 distance: '350m',
                 createdAt: nowIso,
                 offers: [
-                    { id: 'local-of-101', category: 'carnes', product: 'Picanha Bovina Fatiada', shortName: 'Picanha Kg', oldPrice: 64.90, price: 48.90, unit: 'kg', validity: 'Hoje até 20h', createdAt: nowIso },
-                    { id: 'local-of-102', category: 'mercearia', product: 'Arroz Branco Tipo 1 (5kg)', shortName: 'Arroz 5kg', oldPrice: 28.50, price: 21.90, unit: 'pct', validity: 'Hoje até 20h', createdAt: nowIso },
-                    { id: 'local-of-103', category: 'bebidas', product: 'Cerveja Pilsen Lata 350ml (Fardo 12 un)', shortName: 'Cx Cerveja', oldPrice: 44.00, price: 33.90, unit: 'cx', validity: 'Fim de semana', createdAt: nowIso }
+                    { id: 'local-of-101', category: 'carnes', product: 'Picanha Bovina Fatiada', shortName: 'Picanha Kg', oldPrice: 64.90, price: 48.90, unit: 'kg', validity: 'Hoje até 20h', createdAt: nowIso, updatedAt: null },
+                    { id: 'local-of-102', category: 'mercearia', product: 'Arroz Branco Tipo 1 (5kg)', shortName: 'Arroz 5kg', oldPrice: 28.50, price: 21.90, unit: 'pct', validity: 'Hoje até 20h', createdAt: nowIso, updatedAt: null },
+                    { id: 'local-of-103', category: 'bebidas', product: 'Cerveja Pilsen Lata 350ml (Fardo 12 un)', shortName: 'Cx Cerveja', oldPrice: 44.00, price: 33.90, unit: 'cx', validity: 'Fim de semana', createdAt: nowIso, updatedAt: null }
                 ]
             },
             {
@@ -704,7 +704,7 @@
                 distance: '600m',
                 createdAt: nowIso,
                 offers: [
-                    { id: 'local-of-104', category: 'carnes', product: 'Costela Minga Bovina', shortName: 'Costela Kg', oldPrice: 29.90, price: 19.99, unit: 'kg', validity: 'Hoje até 19h', createdAt: nowIso }
+                    { id: 'local-of-104', category: 'carnes', product: 'Costela Minga Bovina', shortName: 'Costela Kg', oldPrice: 29.90, price: 19.99, unit: 'kg', validity: 'Hoje até 19h', createdAt: nowIso, updatedAt: null }
                 ]
             },
             {
@@ -722,7 +722,7 @@
                 distance: '850m',
                 createdAt: nowIso,
                 offers: [
-                    { id: 'local-of-106', category: 'hortifruti', product: 'Tomate Italiano Extra', shortName: 'Tomate Kg', oldPrice: 8.90, price: 4.49, unit: 'kg', validity: 'Quarta Verde', createdAt: nowIso }
+                    { id: 'local-of-106', category: 'hortifruti', product: 'Tomate Italiano Extra', shortName: 'Tomate Kg', oldPrice: 8.90, price: 4.49, unit: 'kg', validity: 'Quarta Verde', createdAt: nowIso, updatedAt: null }
                 ]
             }
         ];
@@ -757,8 +757,34 @@
             syncWithSupabase();
         };
 
+        // =========================================================================
+        // FORMATAÇÃO DE DATA E HORA PARA TRANSPARÊNCIA LEGAL DA OFERTA
+        // =========================================================================
+        function formatDateTimePtBR(isoString) {
+            if (!isoString) return '';
+            const d = new Date(isoString);
+            if (isNaN(d.getTime())) return '';
+            const dd = String(d.getDate()).padStart(2, '0');
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const hh = String(d.getHours()).padStart(2, '0');
+            const min = String(d.getMinutes()).padStart(2, '0');
+            return `${dd}/${mm} às ${hh}:${min}`;
+        }
+
+        function formatOfferAuditText(offer) {
+            const pub = formatDateTimePtBR(offer.createdAt);
+            const upd = offer.updatedAt ? formatDateTimePtBR(offer.updatedAt) : '';
+            if (pub && upd && upd !== pub) {
+                return `Publicada em ${pub} • Preço alterado em ${upd}`;
+            }
+            if (pub) {
+                return `Publicada em ${pub}`;
+            }
+            return '';
+        }
+
         function loadCitiesFromStorage() {
-            const saved = localStorage.getItem('radar_ofertas_cities_v5');
+            const saved = localStorage.getItem('radar_ofertas_cities_v6');
             if (saved) {
                 try {
                     const parsed = JSON.parse(saved);
@@ -771,11 +797,11 @@
         }
 
         function saveCitiesToStorage() {
-            localStorage.setItem('radar_ofertas_cities_v5', JSON.stringify(citiesData));
+            localStorage.setItem('radar_ofertas_cities_v6', JSON.stringify(citiesData));
         }
 
         function loadStoresFromStorage() {
-            const saved = localStorage.getItem('radar_ofertas_stores_v5');
+            const saved = localStorage.getItem('radar_ofertas_stores_v6');
             if (saved) {
                 try {
                     storesData = JSON.parse(saved);
@@ -788,12 +814,12 @@
         }
 
         function saveStoresToStorage() {
-            localStorage.setItem('radar_ofertas_stores_v5', JSON.stringify(storesData));
+            localStorage.setItem('radar_ofertas_stores_v6', JSON.stringify(storesData));
         }
 
         function resetDemoData() {
-            localStorage.removeItem('radar_ofertas_stores_v5');
-            localStorage.removeItem('radar_ofertas_cities_v5');
+            localStorage.removeItem('radar_ofertas_stores_v6');
+            localStorage.removeItem('radar_ofertas_cities_v6');
             citiesData = [...INITIAL_CITIES];
             storesData = JSON.parse(JSON.stringify(INITIAL_STORES));
             activeCityId = citiesData[0].id;
@@ -861,7 +887,8 @@
                                     price: Number(o.price),
                                     unit: o.unit || 'un',
                                     validity: 'Oferta ativa',
-                                    createdAt: o.created_at || new Date().toISOString()
+                                    createdAt: o.created_at || new Date().toISOString(),
+                                    updatedAt: o.updated_at || null
                                 }));
                             const plan = s.plan || 'free';
                             return {
@@ -1019,7 +1046,7 @@
         }
 
         // =========================================================================
-        // EDITAR PREÇO E EXCLUIR OFERTA (APENAS PLANOS PAGOS)
+        // EDITAR PREÇO (COM CARIMBO DE HORÁRIO) E EXCLUIR OFERTA (APENAS PLANOS PAGOS)
         // =========================================================================
         async function editPaidOfferPrice(storeId, offerId) {
             const store = storesData.find(s => String(s.id) === String(storeId));
@@ -1040,10 +1067,22 @@
                 return;
             }
 
-            if (!offer.oldPrice && parsed < offer.price) {
-                offer.oldPrice = offer.price;
+            const newPrice = Number(parsed.toFixed(2));
+            if (newPrice === Number(offer.price)) {
+                showToast('O preço informado é igual ao atual.');
+                return;
             }
-            offer.price = Number(parsed.toFixed(2));
+
+            // Se o novo preço for menor, guarda o anterior como referência "De"; se subir, remove "De" maior para não induzir erro
+            if (newPrice < offer.price) {
+                if (!offer.oldPrice) offer.oldPrice = offer.price;
+            } else if (offer.oldPrice && newPrice >= offer.oldPrice) {
+                offer.oldPrice = null;
+            }
+
+            const updatedAt = new Date().toISOString();
+            offer.price = newPrice;
+            offer.updatedAt = updatedAt;
             saveStoresToStorage();
 
             if (supabaseClient && isUuidString(offer.id)) {
@@ -1052,7 +1091,8 @@
                         .from('offers')
                         .update({
                             price: offer.price,
-                            old_price: offer.oldPrice
+                            old_price: offer.oldPrice,
+                            updated_at: updatedAt
                         })
                         .eq('id', offer.id);
                     if (error) console.error('Supabase offer price update error:', error);
@@ -1065,7 +1105,7 @@
             if (!document.getElementById('storeBottomSheet').classList.contains('closed')) {
                 openStoreBottomSheet(store.id);
             }
-            showToast('Preço atualizado!');
+            showToast(`Preço atualizado às ${formatDateTimePtBR(updatedAt)}!`);
         }
 
         async function deletePaidOffer(storeId, offerId) {
@@ -1599,9 +1639,10 @@
                 const discount = offer.oldPrice && offer.oldPrice > offer.price
                     ? Math.round(((offer.oldPrice - offer.price) / offer.oldPrice) * 100)
                     : null;
+                const auditLabel = formatOfferAuditText(offer);
 
                 return `
-                    <div class="min-w-[215px] max-w-[230px] bg-gray-50 rounded-2xl p-3 border border-gray-200/90 flex flex-col justify-between shrink-0 relative">
+                    <div class="min-w-[225px] max-w-[245px] bg-gray-50 rounded-2xl p-3 border border-gray-200/90 flex flex-col justify-between shrink-0 relative">
                         ${discount ? `
                             <span class="absolute top-2.5 right-2.5 bg-red-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-lg">
                                 -${discount}%
@@ -1621,6 +1662,12 @@
                             <div class="mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-md">
                                 <i class="fa-regular fa-clock"></i> ${offer.validity}
                             </div>
+                            ${auditLabel ? `
+                                <div class="mt-1.5 text-[10px] text-gray-500 leading-tight flex items-start gap-1">
+                                    <i class="fa-solid fa-shield-halved text-gray-400 mt-0.5 shrink-0"></i>
+                                    <span>${auditLabel}</span>
+                                </div>
+                            ` : ''}
                             ${paid ? `
                                 <div class="mt-2.5 pt-2 border-t border-gray-200/70 flex items-center gap-1.5">
                                     <button type="button" onclick="editPaidOfferPrice('${store.id}', '${offer.id}')" class="flex-1 py-1.5 px-2 rounded-lg bg-white hover:bg-gray-100 border border-gray-200 text-[11px] font-bold text-gray-700 flex items-center justify-center gap-1 transition" title="Alterar preço">
@@ -1637,12 +1684,13 @@
             }).join('');
 
             const firstOffer = offersToShow[0];
+            const firstAudit = formatOfferAuditText(firstOffer);
             const actionsEl = document.getElementById('sheetActionButtons');
 
             if (paid) {
                 const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${store.lat},${store.lng}`;
                 const phone = String(store.whatsapp || '').replace(/\D/g, '') || '5543999999999';
-                const waText = encodeURIComponent(`Olá! Vi a oferta de *${firstOffer.product}* por *${formatBRL(firstOffer.price)}* no Radar de Ofertas de Centenário do Sul e gostaria de saber mais.`);
+                const waText = encodeURIComponent(`Olá! Vi a oferta de *${firstOffer.product}* por *${formatBRL(firstOffer.price)}* (${firstAudit}) no Radar de Ofertas de Centenário do Sul e gostaria de saber mais.`);
                 const waUrl = `https://wa.me/${phone}?text=${waText}`;
 
                 actionsEl.innerHTML = `
@@ -1657,7 +1705,7 @@
                             <i class="fa-brands fa-whatsapp text-base"></i>
                             <span>WhatsApp</span>
                         </a>
-                        <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\\'")}', '${firstOffer.product.replace(/'/g, "\\'")}', '${formatBRL(firstOffer.price)}')"
+                        <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\\'")}', '${firstOffer.product.replace(/'/g, "\\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\\'")}')"
                            class="col-span-2 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-bold py-3 rounded-xl flex items-center justify-center transition"
                            title="Compartilhar oferta">
                             <i class="fa-solid fa-share-nodes"></i>
@@ -1668,7 +1716,7 @@
                 actionsEl.innerHTML = `
                     <div class="flex items-center justify-between gap-2 bg-gray-50 border border-dashed border-gray-300 rounded-xl px-3 py-2.5 text-xs text-gray-600">
                         <span>Vitrine inicial: rota e WhatsApp liberados nos planos <strong>Destaque</strong> e <strong>Master</strong>.</span>
-                        <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\\'")}', '${firstOffer.product.replace(/'/g, "\\'")}', '${formatBRL(firstOffer.price)}')"
+                        <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\\'")}', '${firstOffer.product.replace(/'/g, "\\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\\'")}')"
                            class="shrink-0 bg-white border border-gray-200 hover:bg-gray-100 text-gray-800 font-bold px-2.5 py-1.5 rounded-lg transition">
                             <i class="fa-solid fa-share-nodes"></i>
                         </button>
@@ -1689,15 +1737,16 @@
             renderMapPins(getFilteredStores());
         }
 
-        function shareStoreOffer(storeName, product, price) {
-            const shareText = `🔥 Oferta no Radar de Centenário do Sul!\n*${product}* por apenas *${price}*\n📍 Local: ${storeName}`;
+        function shareStoreOffer(storeName, product, price, auditInfo) {
+            const stampLine = auditInfo ? `\n🕒 ${auditInfo}` : '';
+            const shareText = `🔥 Oferta no Radar de Centenário do Sul!\n*${product}* por apenas *${price}*\n📍 Local: ${storeName}${stampLine}`;
             const tempInput = document.createElement('textarea');
             tempInput.value = shareText;
             document.body.appendChild(tempInput);
             tempInput.select();
             document.execCommand('copy');
             document.body.removeChild(tempInput);
-            showToast('Oferta copiada para compartilhar!');
+            showToast('Oferta copiada com horário para compartilhar!');
         }
 
         function toggleViewMode() {
@@ -1755,6 +1804,7 @@
                 const paid = hasPaidPlan(item.store);
                 const highlight = isStoreHighlighted(item.store, item);
                 const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${item.store.lat},${item.store.lng}`;
+                const auditLabel = formatOfferAuditText(item);
 
                 return `
                     <div class="bg-white rounded-2xl p-3.5 shadow-sm border ${highlight ? 'border-amber-300 ring-1 ring-amber-200' : 'border-gray-200'} flex flex-col justify-between">
@@ -1771,6 +1821,12 @@
                                     </div>
                                 </div>
                             </div>
+                            ${auditLabel ? `
+                                <div class="mt-2 text-[10px] text-gray-500 flex items-center gap-1">
+                                    <i class="fa-solid fa-shield-halved text-gray-400"></i>
+                                    <span>${auditLabel}</span>
+                                </div>
+                            ` : ''}
                         </div>
 
                         <div class="mt-3 pt-2.5 border-t border-gray-100 flex items-end justify-between">
@@ -2048,7 +2104,8 @@
                 unit,
                 validity,
                 featured,
-                createdAt
+                createdAt,
+                updatedAt: null
             };
 
             if (supabaseClient && isUuidString(targetStore.id)) {
@@ -2066,7 +2123,8 @@
                             unit,
                             is_featured: featured,
                             expires_at: expiresAt,
-                            created_at: createdAt
+                            created_at: createdAt,
+                            updated_at: null
                         }])
                         .select()
                         .single();
@@ -2107,7 +2165,7 @@
             }
             setTimeout(() => {
                 openStoreBottomSheet(targetStore.id);
-                showToast('Oferta publicada e visível no mapa!');
+                showToast(`Oferta publicada em ${formatDateTimePtBR(newOffer.createdAt)}!`);
             }, 600);
         }
 
