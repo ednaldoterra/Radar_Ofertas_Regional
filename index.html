@@ -131,16 +131,13 @@
             transform: translateX(0);
         }
 
-        #pwaInstallModal.show {
-            opacity: 1;
-            pointer-events: auto;
+        #pwaInstallBanner {
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
         }
-        #pwaInstallModal.show .pwa-card {
-            transform: translateY(0) scale(1);
-        }
-        .pwa-card {
-            transform: translateY(18px) scale(0.97);
-            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        #pwaInstallBanner.is-hidden {
+            transform: translateY(24px);
+            opacity: 0;
+            pointer-events: none;
         }
 
         .mobile-bottom-bar {
@@ -159,69 +156,45 @@
     <!-- MAPA PRINCIPAL -->
     <div id="map"></div>
 
-    <!-- POP-UP DE INSTALAÇÃO PWA -->
+    <!-- BANNER DISCRETO DE INSTALAÇÃO PWA (NÃO BLOQUEIA A TELA) -->
     <div
-        id="pwaInstallModal"
-        class="opacity-0 pointer-events-none fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4 transition-opacity duration-200"
+        id="pwaInstallBanner"
+        style="bottom: calc(4.8rem + var(--safe-bottom));"
+        class="is-hidden fixed left-3 right-3 z-40 max-w-xl mx-auto rounded-2xl bg-[#1b1f29]/95 backdrop-blur-md text-white border border-amber-400/35 shadow-2xl p-3"
     >
-        <div class="pwa-card bg-[#181b22] text-white w-full max-w-sm rounded-3xl shadow-2xl border border-white/10 overflow-hidden">
-            <div class="bg-gradient-to-r from-orange-600 to-amber-500 px-5 py-3.5 text-white flex items-center justify-between">
-                <span class="bg-black/25 text-white text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full">
-                    Aplicativo Oficial
-                </span>
-                <button
-                    type="button"
-                    onclick="dismissPwaInstallModal(true)"
-                    class="w-8 h-8 rounded-full bg-black/20 hover:bg-black/35 text-white flex items-center justify-center transition"
-                    title="Fechar"
-                >
-                    <i class="fa-solid fa-xmark text-sm"></i>
-                </button>
-            </div>
-
-            <div class="p-5 text-center space-y-4">
-                <div class="flex justify-center">
-                    <div class="w-24 h-24 rounded-2xl bg-black p-1.5 shadow-xl border-2 border-amber-400">
-                        <img
-                            src="icone-atalho-192.jpeg"
-                            alt="Ícone OnTáBaratto"
-                            class="w-full h-full object-contain rounded-xl"
-                        />
+        <div class="flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <img
+                    src="icone-atalho-192.jpeg"
+                    alt="OnTáBaratto"
+                    class="w-10 h-10 rounded-xl object-contain bg-black p-0.5 border border-amber-400/50 shrink-0"
+                />
+                <div class="min-w-0">
+                    <div class="text-xs font-black text-amber-300 truncate">Instalar OnTáBaratto</div>
+                    <div id="pwaBannerSubtitle" class="text-[11px] text-gray-300 leading-tight">
+                        Tenha as ofertas na tela inicial num toque.
                     </div>
                 </div>
+            </div>
 
-                <div>
-                    <h2 class="text-xl font-black text-white leading-snug">
-                        Pra economizar...É só instalar!
-                    </h2>
-                    <p class="text-sm text-gray-300 mt-1.5 leading-relaxed">
-                        Instale o <strong class="text-amber-400">OnTáBaratto</strong> na tela inicial e encontre ofertas baratas de Centenário do Sul num toque.
-                    </p>
-                </div>
-
-                <div id="iosInstallTip" class="hidden text-left bg-amber-500/15 border border-amber-400/40 rounded-2xl p-3.5 text-xs text-amber-100 leading-relaxed">
-                    No iPhone/iPad (Safari), toque em <strong>Compartilhar</strong> <i class="fa-solid fa-arrow-up-from-bracket mx-0.5"></i> e depois em <strong>Adicionar à Tela de Início</strong>.
-                </div>
-
-                <div class="space-y-2.5 pt-1">
-                    <button
-                        type="button"
-                        id="pwaInstallConfirmBtn"
-                        onclick="triggerPwaInstall()"
-                        class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 hover:brightness-110 active:scale-[0.99] text-white font-extrabold text-base shadow-lg shadow-orange-600/30 flex items-center justify-center gap-2 transition"
-                    >
-                        <i class="fa-solid fa-download"></i>
-                        <span>Instalar Aplicativo Agora</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        onclick="dismissPwaInstallModal(false)"
-                        class="w-full py-2.5 px-3 rounded-xl text-sm font-bold text-gray-300 hover:text-white hover:bg-white/10 transition"
-                    >
-                        Continuar no navegador
-                    </button>
-                </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                    type="button"
+                    id="pwaInstallConfirmBtn"
+                    onclick="triggerPwaInstall()"
+                    class="px-3 py-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:brightness-110 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition"
+                >
+                    <i class="fa-solid fa-download"></i>
+                    <span>Instalar</span>
+                </button>
+                <button
+                    type="button"
+                    onclick="dismissPwaInstallBanner(true)"
+                    class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center transition"
+                    title="Fechar aviso"
+                >
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
             </div>
         </div>
     </div>
@@ -840,11 +813,11 @@
     <!-- SCRIPT PRINCIPAL -->
     <script src="supabase-stores.js"></script>
 
-    <!-- ABAS, VITRINE, SERVICE WORKER E POP-UP DE INSTALAÇÃO -->
+    <!-- ABAS, VITRINE, SERVICE WORKER E BANNER DE INSTALAÇÃO -->
     <script>
         let currentPrimaryTab = "showcase";
         let deferredPwaPrompt = null;
-        let pwaModalShownOnVisit = false;
+        let pwaBannerShownOnVisit = false;
         const PWA_DISMISSED_KEY = "ontabaratto_pwa_dismissed_v1";
 
         function setTabButtonState(tabName) {
@@ -1073,31 +1046,27 @@
             }
         }
 
-        function openPwaInstallModal(forceShow) {
+        function openPwaInstallBanner(forceShow) {
             if (isAppAlreadyInstalled()) return;
             if (!forceShow && hasDismissedPwaRecently()) return;
 
-            const modal = document.getElementById("pwaInstallModal");
-            const iosTip = document.getElementById("iosInstallTip");
-            const confirmBtn = document.getElementById("pwaInstallConfirmBtn");
+            const banner = document.getElementById("pwaInstallBanner");
+            const subtitle = document.getElementById("pwaBannerSubtitle");
+            if (!banner) return;
 
-            if (!modal) return;
-
-            if (isIosSafari() && !deferredPwaPrompt) {
-                iosTip.classList.remove("hidden");
-                confirmBtn.classList.add("hidden");
-            } else {
-                iosTip.classList.add("hidden");
-                confirmBtn.classList.remove("hidden");
+            if (subtitle) {
+                subtitle.textContent = isIosSafari() && !deferredPwaPrompt
+                    ? "No Safari: toque em Compartilhar e Adicionar à Tela de Início."
+                    : "Tenha as ofertas na tela inicial num toque.";
             }
 
-            pwaModalShownOnVisit = true;
-            modal.classList.add("show");
+            pwaBannerShownOnVisit = true;
+            banner.classList.remove("is-hidden");
         }
 
-        function dismissPwaInstallModal(permanent) {
-            const modal = document.getElementById("pwaInstallModal");
-            if (modal) modal.classList.remove("show");
+        function dismissPwaInstallBanner(permanent) {
+            const banner = document.getElementById("pwaInstallBanner");
+            if (banner) banner.classList.add("is-hidden");
             if (permanent) {
                 try {
                     localStorage.setItem(PWA_DISMISSED_KEY, String(Date.now()));
@@ -1106,11 +1075,13 @@
         }
 
         async function triggerPwaInstall() {
+            const subtitle = document.getElementById("pwaBannerSubtitle");
+
             if (deferredPwaPrompt) {
                 deferredPwaPrompt.prompt();
                 const choice = await deferredPwaPrompt.userChoice;
                 deferredPwaPrompt = null;
-                dismissPwaInstallModal(false);
+                dismissPwaInstallBanner(false);
                 if (choice && choice.outcome === "accepted" && typeof showToast === "function") {
                     showToast("Instalando o OnTáBaratto...");
                 }
@@ -1118,8 +1089,19 @@
             }
 
             if (isIosSafari()) {
-                document.getElementById("iosInstallTip").classList.remove("hidden");
-            } else if (typeof showToast === "function") {
+                if (subtitle) {
+                    subtitle.textContent = "Toque em Compartilhar (↑) e depois em 'Adicionar à Tela de Início'.";
+                }
+                if (typeof showToast === "function") {
+                    showToast("No Safari, toque em Compartilhar e 'Adicionar à Tela de Início'.");
+                }
+                return;
+            }
+
+            if (subtitle) {
+                subtitle.textContent = "Abra o menu do navegador (⋮) e toque em 'Instalar aplicativo'.";
+            }
+            if (typeof showToast === "function") {
                 showToast("Abra o menu do navegador (⋮) e toque em 'Instalar aplicativo' ou 'Adicionar à tela inicial'.");
             }
         }
@@ -1128,14 +1110,14 @@
             e.preventDefault();
             deferredPwaPrompt = e;
 
-            if (!isAppAlreadyInstalled() && !hasDismissedPwaRecently() && !pwaModalShownOnVisit) {
-                setTimeout(() => openPwaInstallModal(false), 600);
+            if (!isAppAlreadyInstalled() && !hasDismissedPwaRecently() && !pwaBannerShownOnVisit) {
+                setTimeout(() => openPwaInstallBanner(false), 500);
             }
         });
 
         window.addEventListener("appinstalled", () => {
             deferredPwaPrompt = null;
-            dismissPwaInstallModal(true);
+            dismissPwaInstallBanner(true);
             if (typeof showToast === "function") {
                 showToast("OnTáBaratto instalado com sucesso!");
             }
@@ -1154,12 +1136,15 @@
 
             if (!isAppAlreadyInstalled() && !hasDismissedPwaRecently()) {
                 setTimeout(() => {
-                    if (!pwaModalShownOnVisit) {
-                        openPwaInstallModal(false);
+                    if (!pwaBannerShownOnVisit) {
+                        openPwaInstallBanner(false);
                     }
-                }, 800);
+                }, 700);
             }
         });
     </script>
 </body>
 </html>
+```[cite: 2]
+
+Quer testar esse `index.html` agora ou também ajustar a posição do banner (por exemplo, logo abaixo do cabeçalho em vez de acima da barra inferior)?
