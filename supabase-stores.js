@@ -940,7 +940,7 @@ function handleProductInput(rawQuery) {
                 <button
                     type="button"
                     onmousedown="applyProductSuggestion(${idx})"
-                    data-sug-name="${item.name.replace(/"/g, """)}"
+                    data-sug-name="${encodeURIComponent(String(item.name || ""))}"
                     data-sug-cat="${item.category}"
                     data-sug-unit="${item.unit}"
                     class="w-full text-left px-3.5 py-2.5 hover:bg-emerald-50 flex items-center justify-between gap-2 transition"
@@ -968,7 +968,8 @@ function applyProductSuggestion(index) {
     const btn = dropdown.querySelectorAll("button")[index];
     if (!btn) return;
 
-    const name = btn.getAttribute("data-sug-name");
+    const rawSugName = btn.getAttribute("data-sug-name") || "";
+    const name = decodeURIComponent(rawSugName);
     const cat = btn.getAttribute("data-sug-cat");
     const unit = btn.getAttribute("data-sug-unit");
 
