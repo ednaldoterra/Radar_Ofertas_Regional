@@ -145,7 +145,7 @@
                     <i class="fa-solid fa-location-dot text-lg"></i>
                 </div>
                 <div class="hidden sm:block leading-tight">
-                    <span class="font-extrabold text-gray-900 text-sm block tracking-tight">OnTáBarato</span>
+                    <span class="font-extrabold text-gray-900 text-sm block tracking-tight">OnTáBaratto</span>
                     <span id="headerSubtitle" class="text-[10px] text-emerald-600 font-semibold tracking-wide">Onde tá barato • Centenário do Sul</span>
                 </div>
             </div>
@@ -215,7 +215,7 @@
 
         <!-- Rodapé discreto da gaveta com acesso administrativo -->
         <div class="px-4 py-2.5 border-t border-gray-100 bg-gray-50/70 flex items-center justify-between text-[11px] text-gray-400">
-            <span>OnTáBarato • Onde tá barato</span>
+            <span>OnTáBaratto • Onde tá barato</span>
             <button
                 type="button"
                 onclick="openAdminFromDrawer()"
@@ -1292,7 +1292,7 @@
             const activeCity = citiesData.find(c => c.id === activeCityId) || citiesData[0];
 
             document.getElementById('headerSubtitle').textContent = `Onde tá barato • ${activeCity.name}`;
-            document.title = `OnTáBarato — Onde tá barato • ${activeCity.name}`;
+            document.title = `OnTáBaratto — Onde tá barato • ${activeCity.name}`;
 
             if (citiesData.length <= 1) {
                 container.classList.add('hidden');
@@ -1829,7 +1829,7 @@
             if (paid) {
                 const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${store.lat},${store.lng}`;
                 const phone = String(store.whatsapp || '').replace(/\D/g, '') || '5543999999999';
-                const waText = encodeURIComponent(`Olá! Vi a oferta de *${firstOffer.product}* por *${formatBRL(firstOffer.price)}* (${firstAudit}) no OnTáBarato de Centenário do Sul e gostaria de saber mais.`);
+                const waText = encodeURIComponent(`Olá! Vi a oferta de *${firstOffer.product}* por *${formatBRL(firstOffer.price)}* (${firstAudit}) no OnTáBaratto de Centenário do Sul e gostaria de saber mais.`);
                 const waUrl = `https://wa.me/${phone}?text=${waText}`;
 
                 actionsEl.innerHTML = `
@@ -1878,7 +1878,7 @@
 
         function shareStoreOffer(storeName, product, price, auditInfo) {
             const stampLine = auditInfo ? `\n🕒 ${auditInfo}` : '';
-            const shareText = `🔥 *OnTáBarato* — Onde tá barato!\n*${product}* por apenas *${price}*\n📍 Local: ${storeName}${stampLine}`;
+            const shareText = `🔥 *OnTáBaratto* — Onde tá barato!\n*${product}* por apenas *${price}*\n📍 Local: ${storeName}${stampLine}`;
             const tempInput = document.createElement('textarea');
             tempInput.value = shareText;
             document.body.appendChild(tempInput);
