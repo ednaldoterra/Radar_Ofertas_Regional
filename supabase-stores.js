@@ -133,6 +133,7 @@ let viewMode = "map";
 let selectedStoreId = null;
 let identifiedMerchantStoreId = null;
 let adminAuthenticated = false;
+let lastGeocodedQuery = "";
 
 let map = null;
 let markersLayer = null;
@@ -939,7 +940,7 @@ function handleProductInput(rawQuery) {
                 <button
                     type="button"
                     onmousedown="applyProductSuggestion(${idx})"
-                    data-sug-name="${item.name.replace(/"/g, "&quot;")}"
+                    data-sug-name="${item.name.replace(/"/g, """)}"
                     data-sug-cat="${item.category}"
                     data-sug-unit="${item.unit}"
                     class="w-full text-left px-3.5 py-2.5 hover:bg-emerald-50 flex items-center justify-between gap-2 transition"
@@ -1527,6 +1528,7 @@ function initPickerMap() {
 }
 
 function centerPickerOnSelectedCity() {
+    lastGeocodedQuery = "";
     const city = citiesData.find((c) => c.id === document.getElementById("newStoreCity").value);
     if (city && pickerMap) {
         pickerMap.setView([city.lat, city.lng], city.zoom || 15);
@@ -1540,7 +1542,11 @@ function setPickerCoords(lat, lng) {
     document.getElementById("newStoreLng").value = fLng;
     if (!pickerMap) return;
     if (!pickerMarker) {
-        pickerMarker = L.marker([lat, lng]).addTo(pickerMap);
+        pickerMarker = L.marker([lat, lng], { draggable: true }).addTo(pickerMap);
+        pickerMarker.on("dragend", () => {
+            const pos = pickerMarker.getLatLng();
+            setPickerCoords(pos.lat, pos.lng);
+        });
     } else {
         pickerMarker.setLatLng([lat, lng]);
     }
@@ -1561,13 +1567,94 @@ function useGpsInPicker() {
     );
 }
 
+async function geocodeStoreAddress(silentIfEmpty = false) {
+    const citySelect = document.getElementById("newStoreCity");
+    const addressInput = document.getElementById("newStoreAddress");
+    const numberInput = document.getElementById("newStoreNumber");
+    const btn = document.getElementById("geocodeAddressBtn");
+
+    const cityObj =
+        citiesData.find((c) => c.id === (citySelect ? citySelect.value : activeCityId)) || citiesData[0];
+    const street = addressInput ? addressInput.value.trim() : "";
+    const number = numberInput ? numberInput.value.trim() : "";
+
+    if (!street) {
+        if (!silentIfEmpty) showToast("Digite a rua e o número para localizar no mapa.");
+        return;
+    }
+
+    const streetWithNumber = number && !street.includes(number) ? `${street}, ${number}` : street;
+    const cityName = cityObj ? cityObj.name : "Centenário do Sul";
+    const fullQuery = `${streetWithNumber}, ${cityName}, Paraná, Brasil`;
+
+    if (silentIfEmpty && fullQuery === lastGeocodedQuery) return;
+    lastGeocodedQuery = fullQuery;
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Buscando...</span>';
+    }
+
+    try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(fullQuery)}`;
+        const resp = await fetch(url, { headers: { Accept: "application/json" } });
+        const results = await resp.json();
+
+        if (Array.isArray(results) && results.length > 0) {
+            const lat = parseFloat(results[0].lat);
+            const lng = parseFloat(results[0].lon);
+            if (!isNaN(lat) && !isNaN(lng)) {
+                setPickerCoords(lat, lng);
+                if (pickerMap) {
+                    pickerMap.setView([lat, lng], 17);
+                }
+                showToast("Localização encontrada! Confira ou arraste o pino no mapa.");
+                return;
+            }
+        }
+
+        const fallbackQuery = `${street.replace(/,\s*\d+.*$/, "")}, ${cityName}, Paraná, Brasil`;
+        const fallbackResp = await fetch(
+            `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(fallbackQuery)}`,
+            { headers: { Accept: "application/json" } }
+        );
+        const fallbackResults = await fallbackResp.json();
+
+        if (Array.isArray(fallbackResults) && fallbackResults.length > 0) {
+            const lat = parseFloat(fallbackResults[0].lat);
+            const lng = parseFloat(fallbackResults[0].lon);
+            if (!isNaN(lat) && !isNaN(lng)) {
+                setPickerCoords(lat, lng);
+                if (pickerMap) {
+                    pickerMap.setView([lat, lng], 16);
+                }
+                showToast("Rua encontrada! Arraste ou clique no mapa no ponto exato.");
+                return;
+            }
+        }
+
+        showToast("Endereço não encontrado automaticamente. Clique no mapa para marcar.");
+    } catch (err) {
+        console.warn("Erro ao buscar endereço:", err);
+        showToast("Falha na busca do endereço. Clique direto no mapa.");
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-magnifying-glass-location"></i> <span>Achar endereço no mapa</span>';
+        }
+    }
+}
+
 async function handleCreateStore(event) {
     event.preventDefault();
     const cityId = document.getElementById("newStoreCity").value;
     const name = document.getElementById("newStoreName").value.trim();
     const ownerName = document.getElementById("newStoreOwner").value.trim();
     const rawDoc = formatDocumentInput(document.getElementById("newStoreDocument").value);
-    const address = document.getElementById("newStoreAddress").value.trim();
+    const street = document.getElementById("newStoreAddress").value.trim();
+    const numberEl = document.getElementById("newStoreNumber");
+    const streetNumber = numberEl ? numberEl.value.trim() : "";
+    const address = streetNumber && !street.includes(streetNumber) ? `${street}, ${streetNumber}` : street;
     const rawPhone = document.getElementById("newStoreWhatsapp").value.replace(/\D/g, "");
     const whatsapp = rawPhone ? (rawPhone.startsWith("55") ? rawPhone : "55" + rawPhone) : "";
     const lat = parseFloat(document.getElementById("newStoreLat").value);
@@ -1581,7 +1668,7 @@ async function handleCreateStore(event) {
     }
 
     if (isNaN(lat) || isNaN(lng)) {
-        showToast("Clique no mapa para marcar a localização da loja.");
+        showToast("Localize o endereço no mapa ou clique no ponto da loja.");
         return;
     }
 
@@ -1648,6 +1735,7 @@ async function handleCreateStore(event) {
     saveCacheToStorage();
     updateAppUI();
 
+    lastGeocodedQuery = "";
     document.getElementById("storeForm").reset();
     document.getElementById("newStoreLat").value = "";
     document.getElementById("newStoreLng").value = "";
