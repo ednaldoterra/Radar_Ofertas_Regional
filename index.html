@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Radar de Ofertas - Centenário do Sul</title>
+    <title>OnTáBarato — Onde tá barato • Centenário do Sul</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
@@ -145,8 +145,8 @@
                     <i class="fa-solid fa-location-dot text-lg"></i>
                 </div>
                 <div class="hidden sm:block leading-tight">
-                    <span class="font-extrabold text-gray-900 text-sm block tracking-tight">RadarOfertas</span>
-                    <span id="headerSubtitle" class="text-[10px] text-emerald-600 font-semibold uppercase tracking-wider">Centenário do Sul</span>
+                    <span class="font-extrabold text-gray-900 text-sm block tracking-tight">OnTáBarato</span>
+                    <span id="headerSubtitle" class="text-[10px] text-emerald-600 font-semibold tracking-wide">Onde tá barato • Centenário do Sul</span>
                 </div>
             </div>
 
@@ -187,11 +187,11 @@
         <!-- Barra de Cidades (oculta com 1 cidade; aparece ao expandir no Admin) -->
         <div id="cityTabsContainer" class="pointer-events-auto hidden items-center gap-1.5 overflow-x-auto no-scrollbar py-2 mt-1 pr-6"></div>
 
-        <!-- Barra Horizontal Leve no Topo (Todas + Mais Buscadas + Botão Menu Lateral) -->
+        <!-- Barra Horizontal Leve no Topo -->
         <div id="topCategoryBar" class="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2 mt-0.5 pr-4"></div>
     </header>
 
-    <!-- ================= MENU LATERAL DE CATEGORIAS (14 OPÇÕES + ACESSO ADMIN DISCRETO) ================= -->
+    <!-- ================= MENU LATERAL DE CATEGORIAS ================= -->
     <div id="categoryDrawerBackdrop" onclick="closeCategoryDrawer()" class="hidden fixed inset-0 z-40 bg-black/45 backdrop-blur-[1px] transition-opacity"></div>
     <aside id="categoryDrawer" class="side-drawer closed fixed top-0 left-0 bottom-0 z-50 w-72 sm:w-80 bg-white shadow-2xl border-r border-gray-200 flex flex-col">
         <div class="px-4 py-4 bg-gradient-to-r from-gray-900 to-gray-800 text-white flex items-center justify-between">
@@ -215,7 +215,7 @@
 
         <!-- Rodapé discreto da gaveta com acesso administrativo -->
         <div class="px-4 py-2.5 border-t border-gray-100 bg-gray-50/70 flex items-center justify-between text-[11px] text-gray-400">
-            <span>RadarOfertas • Centenário do Sul</span>
+            <span>OnTáBarato • Onde tá barato</span>
             <button
                 type="button"
                 onclick="openAdminFromDrawer()"
@@ -312,22 +312,56 @@
                 </div>
             </div>
 
-            <!-- ABA 1: PUBLICAR OFERTA -->
+            <!-- ABA 1: PUBLICAR OFERTA (IDENTIFICAÇÃO EXCLUSIVA POR CPF/CNPJ — SEM LISTA DE OUTRAS LOJAS) -->
             <form id="offerForm" onsubmit="handlePublishOffer(event)" autocomplete="off" class="p-5 space-y-3.5 overflow-y-auto">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div id="formCityWrapper">
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Cidade *</label>
-                        <select id="formCity" required onchange="populateFormStores()" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm font-medium focus:border-emerald-500 focus:bg-white outline-none"></select>
+                <input type="hidden" id="identifiedStoreId" value="">
+
+                <!-- Etapa de identificação da própria empresa pelo CPF/CNPJ -->
+                <div id="merchantVerifyBox" class="rounded-2xl border border-gray-200 bg-gray-50 p-3.5 space-y-2">
+                    <label class="block text-xs font-bold text-gray-700">Identifique sua loja pelo CPF ou CNPJ *</label>
+                    <div class="flex gap-2">
+                        <input
+                            type="text"
+                            id="merchantDocLookupInput"
+                            autocomplete="off"
+                            data-lpignore="true"
+                            placeholder="Digite apenas o seu CPF ou CNPJ"
+                            onkeydown="if(event.key==='Enter'){event.preventDefault();identifyMerchantStoreByDoc();}"
+                            class="flex-1 rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium focus:border-emerald-500 outline-none"
+                        >
+                        <button
+                            type="button"
+                            id="identifyStoreBtn"
+                            onclick="identifyMerchantStoreByDoc()"
+                            class="shrink-0 bg-gray-900 hover:bg-gray-800 active:scale-95 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition"
+                        >
+                            Identificar
+                        </button>
                     </div>
-                    <div id="formStoreWrapper">
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Estabelecimento Cadastrado *</label>
-                        <select id="formStoreSelect" required onchange="updateStoreLimitBanner()" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm font-medium focus:border-emerald-500 focus:bg-white outline-none"></select>
+                    <p class="text-[11px] text-gray-500 leading-snug">
+                        Por segurança, apenas o seu próprio estabelecimento aparece após validar o documento cadastrado.
+                    </p>
+                </div>
+
+                <!-- Cartão da empresa identificada (exibe SOMENTE a loja do lojista) -->
+                <div id="identifiedStoreCard" class="hidden rounded-2xl border-2 border-emerald-500 bg-emerald-50/70 px-3.5 py-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 block">Estabelecimento Identificado</span>
+                        <div id="identifiedStoreNameDisplay" class="text-sm font-extrabold text-gray-900 truncate mt-0.5"></div>
+                        <div id="identifiedStoreMetaDisplay" class="text-[11px] text-gray-600 truncate"></div>
                     </div>
+                    <button
+                        type="button"
+                        onclick="clearIdentifiedMerchant()"
+                        class="shrink-0 px-2.5 py-1.5 rounded-lg bg-white hover:bg-gray-100 border border-gray-200 text-[11px] font-bold text-gray-700 transition"
+                    >
+                        Trocar
+                    </button>
                 </div>
 
                 <!-- Resumo de limite do plano e dias restantes -->
-                <div id="storePlanLimitBanner" class="rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-950">
-                    <span id="storeLimitText">Carregando regras da loja...</span>
+                <div id="storePlanLimitBanner" class="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-xs text-gray-700">
+                    <span id="storeLimitText">Informe o CPF ou CNPJ da sua empresa acima para liberar a publicação.</span>
                 </div>
 
                 <!-- Aviso específico do plano gratuito -->
@@ -407,7 +441,7 @@
                     </div>
                 </label>
 
-                <button type="submit" id="publishOfferSubmitBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition">
+                <button type="submit" id="publishOfferSubmitBtn" disabled class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition opacity-50 cursor-not-allowed">
                     <i class="fa-solid fa-paper-plane"></i>
                     <span>Publicar Agora no Mapa</span>
                 </button>
@@ -416,11 +450,11 @@
             <!-- ABA 2: CADASTRAR LOJA NO MAPA (CNPJ OU CPF OBRIGATÓRIO + SEM DUPLICIDADE) -->
             <form id="storeForm" onsubmit="handleCreateStore(event)" autocomplete="off" class="hidden p-5 space-y-3 overflow-y-auto">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
+                    <div id="newStoreCityWrapper">
                         <label class="block text-xs font-bold text-gray-700 mb-1">Cidade *</label>
                         <select id="newStoreCity" required onchange="centerPickerOnSelectedCity()" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm font-medium focus:border-emerald-500 focus:bg-white outline-none"></select>
                     </div>
-                    <div>
+                    <div id="newStorePlanWrapper">
                         <label class="block text-xs font-bold text-gray-700 mb-1">Modalidade *</label>
                         <select id="newStorePlan" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm font-medium focus:border-emerald-500 focus:bg-white outline-none">
                             <option value="free" selected>Inicial Grátis (1/dia por 90 dias)</option>
@@ -734,6 +768,7 @@
         let searchQuery = '';
         let viewMode = 'map';
         let selectedStoreId = null;
+        let identifiedMerchantStoreId = null;
         let adminAuthenticated = false;
 
         let map = null;
@@ -750,7 +785,6 @@
             renderTopCategoryBar();
             renderDrawerCategories();
             populateCitySelects();
-            populateFormStores();
             setupSearchListener();
             setupAutocompleteOutsideClick();
             updateAppUI();
@@ -783,8 +817,19 @@
             return '';
         }
 
+        function maskDocumentForDisplay(doc) {
+            const d = formatDocumentInput(doc);
+            if (d.length === 11) {
+                return `${d.slice(0, 3)}.***.***-${d.slice(-2)}`;
+            }
+            if (d.length === 14) {
+                return `${d.slice(0, 2)}.***.***/${d.slice(8, 12)}-${d.slice(-2)}`;
+            }
+            return '';
+        }
+
         function loadCitiesFromStorage() {
-            const saved = localStorage.getItem('radar_ofertas_cities_v6');
+            const saved = localStorage.getItem('radar_ofertas_cities_v7');
             if (saved) {
                 try {
                     const parsed = JSON.parse(saved);
@@ -797,11 +842,11 @@
         }
 
         function saveCitiesToStorage() {
-            localStorage.setItem('radar_ofertas_cities_v6', JSON.stringify(citiesData));
+            localStorage.setItem('radar_ofertas_cities_v7', JSON.stringify(citiesData));
         }
 
         function loadStoresFromStorage() {
-            const saved = localStorage.getItem('radar_ofertas_stores_v6');
+            const saved = localStorage.getItem('radar_ofertas_stores_v7');
             if (saved) {
                 try {
                     storesData = JSON.parse(saved);
@@ -814,17 +859,17 @@
         }
 
         function saveStoresToStorage() {
-            localStorage.setItem('radar_ofertas_stores_v6', JSON.stringify(storesData));
+            localStorage.setItem('radar_ofertas_stores_v7', JSON.stringify(storesData));
         }
 
         function resetDemoData() {
-            localStorage.removeItem('radar_ofertas_stores_v6');
-            localStorage.removeItem('radar_ofertas_cities_v6');
+            localStorage.removeItem('radar_ofertas_stores_v7');
+            localStorage.removeItem('radar_ofertas_cities_v7');
             citiesData = [...INITIAL_CITIES];
             storesData = JSON.parse(JSON.stringify(INITIAL_STORES));
             activeCityId = citiesData[0].id;
+            identifiedMerchantStoreId = null;
             populateCitySelects();
-            populateFormStores();
             updateAppUI();
             showToast('Dados de Centenário do Sul restaurados!');
         }
@@ -907,19 +952,104 @@
                                 createdAt: s.created_at || new Date().toISOString(),
                                 offers: storeOffers
                             };
-                        })
-                        .filter(st => st.offers.length > 0);
+                        });
 
                     if (mappedStores.length) {
                         storesData = mappedStores;
                         saveStoresToStorage();
-                        populateFormStores();
                         updateAppUI();
                     }
                 }
             } catch (err) {
                 console.warn("Sincronização Supabase:", err);
             }
+        }
+
+        // =========================================================================
+        // IDENTIFICAÇÃO EXCLUSIVA DA LOJA DO LOJISTA POR CPF/CNPJ
+        // =========================================================================
+        async function identifyMerchantStoreByDoc() {
+            const rawInput = document.getElementById('merchantDocLookupInput').value;
+            const docDigits = formatDocumentInput(rawInput);
+
+            if (!isValidCpfOrCnpjDigits(docDigits)) {
+                showToast('Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido.');
+                return;
+            }
+
+            let foundStore = storesData.find(st => formatDocumentInput(st.document) === docDigits);
+
+            if (!foundStore && supabaseClient) {
+                const btn = document.getElementById('identifyStoreBtn');
+                btn.disabled = true;
+                btn.textContent = 'Buscando...';
+                try {
+                    const { data, error } = await supabaseClient
+                        .from('stores')
+                        .select('*')
+                        .eq('document', docDigits)
+                        .maybeSingle();
+
+                    if (!error && data && data.id) {
+                        const plan = data.plan || 'free';
+                        foundStore = {
+                            id: data.id,
+                            cityId: data.city_id || activeCityId,
+                            name: data.name,
+                            ownerName: data.owner_name || '',
+                            document: data.document || docDigits,
+                            address: data.address || '',
+                            lat: Number(data.lat),
+                            lng: Number(data.lng),
+                            plan,
+                            featured: plan === 'featured' || plan === 'master',
+                            whatsapp: data.whatsapp || '',
+                            distance: '',
+                            createdAt: data.created_at || new Date().toISOString(),
+                            offers: []
+                        };
+                        storesData.unshift(foundStore);
+                        saveStoresToStorage();
+                    }
+                } catch (err) {
+                    console.warn('Busca de loja por documento:', err);
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Identificar';
+                }
+            }
+
+            if (!foundStore) {
+                showToast('Nenhuma loja encontrada com este CPF/CNPJ. Cadastre na aba ao lado.');
+                return;
+            }
+
+            setIdentifiedMerchantStore(foundStore);
+            showToast(`Loja identificada: ${foundStore.name}`);
+        }
+
+        function setIdentifiedMerchantStore(store) {
+            identifiedMerchantStoreId = store.id;
+            document.getElementById('identifiedStoreId').value = store.id;
+
+            const cityObj = citiesData.find(c => c.id === store.cityId);
+            const maskedDoc = maskDocumentForDisplay(store.document);
+            document.getElementById('identifiedStoreNameDisplay').textContent = store.name;
+            document.getElementById('identifiedStoreMetaDisplay').textContent = `${cityObj ? cityObj.name : ''}${maskedDoc ? ` • Doc: ${maskedDoc}` : ''}`;
+
+            document.getElementById('merchantVerifyBox').classList.add('hidden');
+            document.getElementById('identifiedStoreCard').classList.remove('hidden');
+
+            updateStoreLimitBanner();
+        }
+
+        function clearIdentifiedMerchant() {
+            identifiedMerchantStoreId = null;
+            document.getElementById('identifiedStoreId').value = '';
+            document.getElementById('merchantDocLookupInput').value = '';
+            document.getElementById('identifiedStoreCard').classList.add('hidden');
+            document.getElementById('merchantVerifyBox').classList.remove('hidden');
+            updateStoreLimitBanner();
         }
 
         // =========================================================================
@@ -946,7 +1076,7 @@
 
         function evaluateOfferQuota(store) {
             if (!store) {
-                return { allowed: false, message: 'Cadastre ou selecione uma loja primeiro.' };
+                return { allowed: false, pendingVerify: true, message: 'Informe o CPF ou CNPJ da sua empresa acima para liberar a publicação.' };
             }
 
             if (hasPaidPlan(store)) {
@@ -954,11 +1084,13 @@
                 if (activeCount >= PAID_MAX_ACTIVE_OFFERS) {
                     return {
                         allowed: false,
+                        pendingVerify: false,
                         message: `Limite do plano mensal atingido (${activeCount}/${PAID_MAX_ACTIVE_OFFERS} ofertas ativas).`
                     };
                 }
                 return {
                     allowed: true,
+                    pendingVerify: false,
                     message: `Plano mensal ativo: ${activeCount}/${PAID_MAX_ACTIVE_OFFERS} ofertas ativas.`
                 };
             }
@@ -967,6 +1099,7 @@
             if (remainingDays <= 0) {
                 return {
                     allowed: false,
+                    pendingVerify: false,
                     message: `Prazo gratuito de ${FREE_TRIAL_DAYS} dias encerrado. Solicite a ativação do plano mensal.`
                 };
             }
@@ -975,18 +1108,20 @@
             if (todayCount >= FREE_DAILY_OFFER_LIMIT) {
                 return {
                     allowed: false,
+                    pendingVerify: false,
                     message: `Gratuito (${remainingDays}d restantes): limite de ${FREE_DAILY_OFFER_LIMIT} oferta/dia atingido hoje.`
                 };
             }
 
             return {
                 allowed: true,
+                pendingVerify: false,
                 message: `Gratuito (${remainingDays}d restantes): ${todayCount}/${FREE_DAILY_OFFER_LIMIT} oferta hoje.`
             };
         }
 
         function updateStoreLimitBanner() {
-            const storeId = document.getElementById('formStoreSelect').value;
+            const storeId = document.getElementById('identifiedStoreId').value;
             const store = storesData.find(s => String(s.id) === String(storeId));
             const info = evaluateOfferQuota(store);
             const banner = document.getElementById('storePlanLimitBanner');
@@ -999,7 +1134,11 @@
             const showFreeNotice = Boolean(store && !hasPaidPlan(store));
             freeNoticeEl.classList.toggle('hidden', !showFreeNotice);
 
-            if (info.allowed) {
+            if (info.pendingVerify) {
+                banner.className = 'rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-xs text-gray-700';
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            } else if (info.allowed) {
                 banner.className = 'rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-950';
                 submitBtn.disabled = false;
                 submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
@@ -1073,7 +1212,6 @@
                 return;
             }
 
-            // Se o novo preço for menor, guarda o anterior como referência "De"; se subir, remove "De" maior para não induzir erro
             if (newPrice < offer.price) {
                 if (!offer.oldPrice) offer.oldPrice = offer.price;
             } else if (offer.oldPrice && newPrice >= offer.oldPrice) {
@@ -1153,7 +1291,8 @@
             const listSection = document.getElementById('listViewSection');
             const activeCity = citiesData.find(c => c.id === activeCityId) || citiesData[0];
 
-            document.getElementById('headerSubtitle').textContent = activeCity.name;
+            document.getElementById('headerSubtitle').textContent = `Onde tá barato • ${activeCity.name}`;
+            document.title = `OnTáBarato — Onde tá barato • ${activeCity.name}`;
 
             if (citiesData.length <= 1) {
                 container.classList.add('hidden');
@@ -1690,7 +1829,7 @@
             if (paid) {
                 const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${store.lat},${store.lng}`;
                 const phone = String(store.whatsapp || '').replace(/\D/g, '') || '5543999999999';
-                const waText = encodeURIComponent(`Olá! Vi a oferta de *${firstOffer.product}* por *${formatBRL(firstOffer.price)}* (${firstAudit}) no Radar de Ofertas de Centenário do Sul e gostaria de saber mais.`);
+                const waText = encodeURIComponent(`Olá! Vi a oferta de *${firstOffer.product}* por *${formatBRL(firstOffer.price)}* (${firstAudit}) no OnTáBarato de Centenário do Sul e gostaria de saber mais.`);
                 const waUrl = `https://wa.me/${phone}?text=${waText}`;
 
                 actionsEl.innerHTML = `
@@ -1739,7 +1878,7 @@
 
         function shareStoreOffer(storeName, product, price, auditInfo) {
             const stampLine = auditInfo ? `\n🕒 ${auditInfo}` : '';
-            const shareText = `🔥 Oferta no Radar de Centenário do Sul!\n*${product}* por apenas *${price}*\n📍 Local: ${storeName}${stampLine}`;
+            const shareText = `🔥 *OnTáBarato* — Onde tá barato!\n*${product}* por apenas *${price}*\n📍 Local: ${storeName}${stampLine}`;
             const tempInput = document.createElement('textarea');
             tempInput.value = shareText;
             document.body.appendChild(tempInput);
@@ -1863,32 +2002,28 @@
         function populateCitySelects(selectedCityId) {
             const targetId = selectedCityId || activeCityId;
             const optionsHtml = citiesData.map(c => `<option value="${c.id}" ${c.id === targetId ? 'selected' : ''}>${c.name}</option>`).join('');
-            document.getElementById('formCity').innerHTML = optionsHtml;
             document.getElementById('newStoreCity').innerHTML = optionsHtml;
 
             const singleCity = citiesData.length <= 1;
-            document.getElementById('formCityWrapper').classList.toggle('hidden', singleCity);
-            document.getElementById('formStoreWrapper').classList.toggle('sm:col-span-2', singleCity);
-        }
-
-        function populateFormStores(preselectStoreId) {
-            const cityId = document.getElementById('formCity').value;
-            const list = storesData.filter(s => s.cityId === cityId);
-            const sel = document.getElementById('formStoreSelect');
-
-            if (!list.length) {
-                sel.innerHTML = `<option value="">Cadastre uma loja na aba Cadastrar Nova Loja</option>`;
-                updateStoreLimitBanner();
-                return;
-            }
-            sel.innerHTML = list.map(s => `<option value="${s.id}" ${String(s.id) === String(preselectStoreId) ? 'selected' : ''}>${s.name}</option>`).join('');
-            updateStoreLimitBanner();
+            document.getElementById('newStoreCityWrapper').classList.toggle('hidden', singleCity);
+            document.getElementById('newStorePlanWrapper').classList.toggle('sm:col-span-2', singleCity);
         }
 
         function openMerchantModal(tab) {
             closeCategoryDrawer();
             populateCitySelects(activeCityId);
-            populateFormStores();
+
+            if (identifiedMerchantStoreId) {
+                const st = storesData.find(s => String(s.id) === String(identifiedMerchantStoreId));
+                if (st) {
+                    setIdentifiedMerchantStore(st);
+                } else {
+                    clearIdentifiedMerchant();
+                }
+            } else {
+                clearIdentifiedMerchant();
+            }
+
             document.getElementById('merchantModal').classList.remove('hidden');
             switchMerchantTab(tab || 'offer');
         }
@@ -2061,8 +2196,7 @@
                 pickerMarker = null;
             }
 
-            document.getElementById('formCity').value = cityId;
-            populateFormStores(newStore.id);
+            setIdentifiedMerchantStore(newStore);
             switchMerchantTab('offer');
             showToast('Loja cadastrada! Agora publique sua oferta.');
         }
@@ -2070,8 +2204,14 @@
         async function handlePublishOffer(event) {
             event.preventDefault();
 
-            const cityId = document.getElementById('formCity').value;
-            const storeId = document.getElementById('formStoreSelect').value;
+            const storeId = document.getElementById('identifiedStoreId').value;
+            const targetStore = storesData.find(s => String(s.id) === String(storeId));
+            if (!targetStore) {
+                showToast('Identifique sua loja pelo CPF ou CNPJ antes de publicar.');
+                return;
+            }
+
+            const cityId = targetStore.cityId || activeCityId;
             const category = document.getElementById('formCategory').value;
             const unit = document.getElementById('formUnit').value;
             const validity = document.getElementById('formValidity').value;
@@ -2079,12 +2219,6 @@
             const oldPriceVal = parseFloat(document.getElementById('formOldPrice').value);
             const priceVal = parseFloat(document.getElementById('formPrice').value);
             const featured = document.getElementById('formFeatured').checked;
-
-            const targetStore = storesData.find(s => String(s.id) === String(storeId));
-            if (!targetStore) {
-                showToast('Cadastre ou selecione uma loja primeiro.');
-                return;
-            }
 
             const quota = evaluateOfferQuota(targetStore);
             if (!quota.allowed) {
@@ -2149,6 +2283,7 @@
 
             closeMerchantModal();
             document.getElementById('offerForm').reset();
+            setIdentifiedMerchantStore(targetStore);
 
             if (viewMode === 'list') toggleViewMode();
             activeCityId = cityId;
@@ -2157,7 +2292,6 @@
             document.getElementById('searchInput').value = '';
 
             populateCitySelects(cityId);
-            populateFormStores(targetStore.id);
             updateAppUI();
 
             if (map) {
@@ -2207,12 +2341,13 @@
                 const statusLabel = plan === 'free'
                     ? (remDays > 0 ? `Grátis (${remDays}d restantes)` : 'Grátis expirado (90d)')
                     : `Mensal (${(st.offers || []).length}/${PAID_MAX_ACTIVE_OFFERS})`;
+                const maskedDoc = maskDocumentForDisplay(st.document);
 
                 return `
                     <div class="py-2 flex items-center justify-between gap-2 text-xs">
                         <div class="min-w-0">
                             <div class="font-bold text-gray-900 truncate">${st.name}</div>
-                            <div class="text-[11px] text-gray-500 truncate">${statusLabel}${st.document ? ` • Doc: ${st.document}` : ''}</div>
+                            <div class="text-[11px] text-gray-500 truncate">${statusLabel}${maskedDoc ? ` • Doc: ${maskedDoc}` : ''}</div>
                         </div>
                         <select onchange="changeStorePlan('${st.id}', this.value)" class="shrink-0 rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-bold">
                             <option value="free" ${plan === 'free' ? 'selected' : ''}>Grátis (90d)</option>
