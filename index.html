@@ -270,48 +270,56 @@
                 <form id="offerForm" onsubmit="handlePublishOffer(event)" class="space-y-3.5">
                     <input type="hidden" id="identifiedStoreId" />
 
-                    <!-- IDENTIFICAÇÃO POR CPF/CNPJ -->
-                    <div id="merchantVerifyBox" class="rounded-2xl border border-gray-200 bg-gray-50 p-3.5 space-y-2">
-                        <label class="block text-xs font-extrabold text-gray-800">Identifique sua loja (CPF ou CNPJ cadastrado)</label>
-                        <div class="flex gap-2">
+                    <!-- IDENTIFICAÇÃO POR CPF/CNPJ + PIN DA LOJA -->
+                    <div id="merchantVerifyBox" class="rounded-2xl border border-gray-200 bg-gray-50 p-3.5 space-y-2.5">
+                        <label class="block text-xs font-extrabold text-gray-800">Identifique sua loja (CPF/CNPJ + PIN)</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
                             <input
                                 type="text"
                                 id="merchantDocLookupInput"
                                 inputmode="numeric"
-                                placeholder="Digite apenas os números do CPF ou CNPJ"
-                                class="flex-1 rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs sm:text-sm focus:border-emerald-500 focus:outline-none"
+                                placeholder="CPF ou CNPJ (só números)"
+                                class="sm:col-span-6 rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs sm:text-sm focus:border-emerald-500 focus:outline-none"
+                            />
+                            <input
+                                type="password"
+                                id="merchantPinLookupInput"
+                                inputmode="numeric"
+                                maxlength="6"
+                                placeholder="PIN da loja"
+                                class="sm:col-span-3 rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs sm:text-sm focus:border-emerald-500 focus:outline-none"
                             />
                             <button
                                 type="button"
                                 id="identifyStoreBtn"
                                 onclick="identifyMerchantStoreByDoc()"
-                                class="shrink-0 px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold transition"
+                                class="sm:col-span-3 shrink-0 px-3 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold transition"
                             >
-                                Identificar
+                                Entrar
                             </button>
                         </div>
-                        <p class="text-[11px] text-gray-500">Ainda não cadastrou sua empresa? Clique na aba <strong>2. Cadastrar Loja</strong> acima.</p>
+                        <p class="text-[11px] text-gray-500">Ainda não cadastrou sua empresa? Clique na aba <strong>2. Cadastrar Loja</strong> acima (o PIN será enviado ao seu WhatsApp).</p>
                     </div>
 
                     <!-- LOJA IDENTIFICADA -->
                     <div id="identifiedStoreCard" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Loja identificada</div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Loja autenticada por PIN</div>
                             <div id="identifiedStoreNameDisplay" class="text-sm font-extrabold text-gray-900 truncate"></div>
                             <div id="identifiedStoreMetaDisplay" class="text-[11px] text-gray-600 truncate"></div>
                         </div>
                         <button type="button" onclick="clearIdentifiedMerchant()" class="shrink-0 text-xs font-bold text-gray-600 hover:text-red-600 px-2.5 py-1.5 rounded-lg bg-white border border-gray-200">
-                            Trocar
+                            Sair / Trocar
                         </button>
                     </div>
 
                     <!-- BANNER DE LIMITE DO PLANO -->
                     <div id="storePlanLimitBanner" class="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-xs text-gray-700">
-                        <span id="storeLimitText">Informe o CPF ou CNPJ da sua empresa acima para liberar a publicação.</span>
+                        <span id="storeLimitText">Informe o CPF/CNPJ e o PIN da sua loja acima para liberar a publicação.</span>
                     </div>
 
                     <div id="freePlanNoEditNotice" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-                        Plano Gratuito (90 dias): permite 1 oferta/dia sem edição posterior de preço.
+                        Plano Gratuito (90 dias): permite 1 oferta/dia sem edição posterior de preço. O plano <strong>Master</strong> é liberado apenas pela gestão.
                     </div>
 
                     <!-- PRODUTO COM AUTOCOMPLETE -->
@@ -385,7 +393,7 @@
                     </button>
                 </form>
 
-                <!-- FORMULÁRIO 2: CADASTRAR LOJA -->
+                <!-- FORMULÁRIO 2: CADASTRAR LOJA (SEM OPÇÃO MASTER LIVRE) -->
                 <form id="storeForm" onsubmit="handleCreateStore(event)" class="hidden space-y-3">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div id="newStoreCityWrapper">
@@ -393,12 +401,12 @@
                             <select id="newStoreCity" onchange="centerPickerOnSelectedCity()" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs sm:text-sm"></select>
                         </div>
                         <div id="newStorePlanWrapper">
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Plano Inicial</label>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Modalidade Inicial</label>
                             <select id="newStorePlan" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs sm:text-sm">
                                 <option value="free">Gratuito (90 dias teste)</option>
-                                <option value="featured">Destaque Mensal</option>
-                                <option value="master">Master Mensal</option>
+                                <option value="featured">Parceiro Destaque (sujeito a liberação)</option>
                             </select>
+                            <p class="text-[10px] text-amber-700 mt-1">O plano <strong>Master</strong> é ativado exclusivamente pela administração após aprovação.</p>
                         </div>
                     </div>
 
@@ -413,7 +421,7 @@
                             <input type="text" id="newStoreOwner" required placeholder="Seu nome" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-xs sm:text-sm focus:border-emerald-500 focus:outline-none" />
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">CPF ou CNPJ *</label>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">CPF ou CNPJ válido *</label>
                             <input type="text" id="newStoreDocument" required inputmode="numeric" placeholder="Apenas números" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-xs sm:text-sm focus:border-emerald-500 focus:outline-none" />
                         </div>
                     </div>
@@ -465,8 +473,8 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">WhatsApp da Loja (com DDD)</label>
-                        <input type="tel" id="newStoreWhatsapp" placeholder="Ex: 43999998888" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-xs sm:text-sm focus:border-emerald-500 focus:outline-none" />
+                        <label class="block text-xs font-bold text-gray-700 mb-1">WhatsApp da Loja (para receber seu PIN) *</label>
+                        <input type="tel" id="newStoreWhatsapp" required placeholder="Ex: 43999998888" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-xs sm:text-sm focus:border-emerald-500 focus:outline-none" />
                     </div>
 
                     <!-- MAPINHA DE LOCALIZAÇÃO -->
@@ -484,13 +492,35 @@
 
                     <label class="flex items-start gap-2 text-[11px] text-gray-600 cursor-pointer">
                         <input type="checkbox" id="newStoreAcceptTerms" required class="mt-0.5 rounded text-emerald-600" />
-                        <span>Declaro que os dados e preços informados são reais e de responsabilidade do estabelecimento.</span>
+                        <span>Declaro que os dados, CPF/CNPJ e preços informados são reais e de responsabilidade do estabelecimento.</span>
                     </label>
 
                     <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md transition">
-                        Salvar Loja e Continuar
+                        Salvar Loja e Gerar PIN
                     </button>
                 </form>
+
+                <!-- TELA DE CONFIRMAÇÃO DO PIN APÓS CADASTRO -->
+                <div id="createdStorePinBox" class="hidden rounded-2xl border border-emerald-300 bg-emerald-50 p-4 space-y-3">
+                    <div class="flex items-center gap-2 text-emerald-800 font-extrabold text-sm">
+                        <i class="fa-solid fa-key"></i>
+                        <span>Loja cadastrada! Guarde seu PIN único</span>
+                    </div>
+                    <p id="createdStoreSummaryText" class="text-xs text-gray-700"></p>
+                    <div class="bg-white rounded-xl border border-emerald-200 p-3 text-center">
+                        <div class="text-[11px] uppercase tracking-wider font-bold text-gray-500">PIN da sua loja</div>
+                        <div id="createdStorePinValue" class="text-2xl font-black tracking-widest text-emerald-700 mt-0.5"></div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <a id="sendPinWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-brands fa-whatsapp text-sm"></i>
+                            <span>Enviar PIN no WhatsApp</span>
+                        </a>
+                        <button type="button" onclick="continueToOfferAfterPin()" class="py-2.5 px-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-extrabold transition">
+                            Ir para Publicar Oferta
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -513,8 +543,8 @@
 
             <div id="adminUnlockedBox" class="hidden space-y-4">
                 <div>
-                    <h4 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider mb-2">Lojas Cadastradas & Planos</h4>
-                    <div id="adminStoresList" class="divide-y divide-gray-100 max-h-56 overflow-y-auto"></div>
+                    <h4 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider mb-2">Lojas Cadastradas, PINs & Planos</h4>
+                    <div id="adminStoresList" class="divide-y divide-gray-100 max-h-60 overflow-y-auto"></div>
                 </div>
 
                 <form onsubmit="handleAddCity(event)" class="pt-3 border-t border-gray-100 space-y-2">
