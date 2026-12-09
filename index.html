@@ -156,7 +156,7 @@
 </head>
 <body class="select-none text-gray-900">
 
-    <!-- MAPA PRINCIPAL (VISÍVEL QUANDO A ABA MAPA ESTÁ ATIVA) -->
+    <!-- MAPA PRINCIPAL -->
     <div id="map"></div>
 
     <!-- POP-UP DE INSTALAÇÃO PWA -->
@@ -228,12 +228,12 @@
 
     <!-- CABEÇALHO SUPERIOR COMPACTO E CLARO -->
     <header style="padding-top: calc(0.65rem + var(--safe-top));" class="fixed top-0 left-3 right-3 z-30 flex flex-col gap-2 pointer-events-none">
-        <div class="max-w-xl w-full mx-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-gray-200/90 px-3 py-2 flex items-center justify-between gap-2 pointer-events-auto">
-            <div class="flex items-center gap-2 min-w-0">
+        <div class="max-w-xl w-full mx-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-gray-200/90 px-2.5 py-2 flex items-center justify-between gap-2 pointer-events-auto">
+            <div class="flex items-center gap-1.5 min-w-0">
                 <img
                     src="icone-horizontal-branco-1200.jpeg"
                     alt="OnTáBaratto — Onde tá barato • Centenário do Sul"
-                    class="h-8 w-auto object-contain"
+                    class="h-7 sm:h-8 w-auto object-contain"
                 />
                 <span id="headerSubtitle" class="hidden">Onde tá barato • Centenário do Sul</span>
             </div>
@@ -242,7 +242,7 @@
                 <button
                     type="button"
                     onclick="openCategoryDrawer()"
-                    class="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-extrabold flex items-center gap-1.5 transition"
+                    class="px-2.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-extrabold flex items-center gap-1 transition"
                     title="Todas as categorias"
                 >
                     <i class="fa-solid fa-bars-staggered"></i>
@@ -255,26 +255,25 @@
                     class="px-3 py-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:brightness-105 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1 shadow-sm transition"
                 >
                     <i class="fa-solid fa-plus"></i>
-                    <span>Anunciar</span>
+                    <span>+ Postar Oferta</span>
                 </button>
             </div>
         </div>
 
-        <!-- ABAS DE CIDADES (QUANDO HOUVER MAIS DE UMA) -->
+        <!-- ABAS DE CIDADES -->
         <div id="cityTabsContainer" class="hidden max-w-xl w-full mx-auto overflow-x-auto no-scrollbar gap-2 pb-0.5 pointer-events-auto"></div>
 
         <!-- BARRA RÁPIDA DE CATEGORIAS (VISÍVEL NO MAPA) -->
         <div id="topCategoryBar" class="max-w-xl w-full mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 pointer-events-auto"></div>
     </header>
 
-    <!-- TELA 1: VITRINE PRINCIPAL (ESTILO CARTÕES CENTRALIZADOS DE FÁCIL LEITURA) -->
+    <!-- TELA 1: VITRINE PRINCIPAL -->
     <section
         id="showcaseViewSection"
         style="padding-top: calc(5.1rem + var(--safe-top)); padding-bottom: calc(5.4rem + var(--safe-bottom));"
         class="fixed inset-0 z-20 bg-[#111318] text-white overflow-y-auto px-3.5"
     >
         <div class="max-w-xl mx-auto space-y-4">
-            <!-- CARTÃO HERO DO APP (INSPIRADO NA ORGANIZAÇÃO EM BLOCOS) -->
             <div class="rounded-3xl bg-gradient-to-b from-[#1b1f29] to-[#14171f] border border-white/10 p-5 text-center shadow-2xl space-y-3.5">
                 <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/15 border border-orange-400/30 text-amber-300 text-xs font-extrabold tracking-wide">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -296,7 +295,6 @@
                     <p class="text-sm text-gray-300 mt-0.5">Onde tá barato perto de você agora</p>
                 </div>
 
-                <!-- BUSCA GRANDE E DIRETA -->
                 <div class="relative w-full text-left">
                     <i class="fa-solid fa-magnifying-glass text-gray-400 text-base absolute left-4 top-1/2 -translate-y-1/2"></i>
                     <input
@@ -322,7 +320,6 @@
                     </button>
                 </div>
 
-                <!-- AÇÕES RÁPIDAS EM BLOCOS LARGOS -->
                 <div class="grid grid-cols-2 gap-2.5 pt-1">
                     <button
                         type="button"
@@ -344,7 +341,6 @@
                 </div>
             </div>
 
-            <!-- CATEGORIAS RÁPIDAS EM BLOCOS -->
             <div class="space-y-2">
                 <div class="flex items-center justify-between px-1">
                     <span class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Categorias</span>
@@ -355,7 +351,6 @@
                 <div id="showcaseCategoryGrid" class="grid grid-cols-3 gap-2"></div>
             </div>
 
-            <!-- DESTAQUES DO DIA -->
             <div class="space-y-2.5">
                 <div class="flex items-center justify-between px-1">
                     <h2 class="text-base font-extrabold text-white">🔥 Ofertas em Destaque</h2>
@@ -366,7 +361,6 @@
                 <div id="showcaseHighlightsList" class="space-y-3"></div>
             </div>
 
-            <!-- CARTÃO PARA LOJISTAS -->
             <div class="rounded-3xl bg-[#1b1f29] border border-white/10 p-4 flex items-center justify-between gap-3">
                 <div class="min-w-0">
                     <div class="text-sm font-extrabold text-white">Tem comércio ou serviço?</div>
@@ -374,10 +368,10 @@
                 </div>
                 <button
                     type="button"
-                    onclick="openMerchantModal('offer')"
+                    onclick="openMerchantModal('store')"
                     class="shrink-0 py-3 px-4 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 text-white text-xs font-extrabold shadow-md active:scale-95 transition"
                 >
-                    Publicar Agora
+                    Cadastre sua loja
                 </button>
             </div>
 
@@ -415,7 +409,7 @@
         </div>
     </section>
 
-    <!-- BARRA INFERIOR DE ABAS DO APLICATIVO -->
+    <!-- BARRA INFERIOR DO APLICATIVO -->
     <nav class="mobile-bottom-bar fixed bottom-0 left-0 right-0 z-30 px-3 pt-2 bg-[#161920]/95 backdrop-blur-md border-t border-white/10 shadow-[0_-8px_24px_rgba(0,0,0,0.35)]">
         <div class="max-w-xl mx-auto grid grid-cols-4 gap-1.5 items-center">
             <button
@@ -453,12 +447,12 @@
 
             <button
                 type="button"
-                id="tabBtnPublish"
-                onclick="openMerchantModal('offer')"
+                id="tabBtnRegisterStore"
+                onclick="openMerchantModal('store')"
                 class="app-tab-btn py-2.5 px-1.5 rounded-2xl text-amber-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition"
             >
-                <i class="fa-solid fa-circle-plus text-sm"></i>
-                <span>Anunciar</span>
+                <i class="fa-solid fa-store text-sm"></i>
+                <span class="leading-tight text-center">Cadastre sua loja</span>
             </button>
         </div>
     </nav>
@@ -510,7 +504,7 @@
 
         <div class="p-3 border-t border-gray-100 bg-gray-50 flex items-center justify-between gap-2">
             <button type="button" onclick="openMerchantModal('store')" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">
-                + Cadastrar Loja
+                Cadastre sua loja
             </button>
             <button type="button" onclick="openAdminFromDrawer()" class="py-2.5 px-3.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-100 text-gray-800 text-sm font-bold transition" title="Gestão">
                 <i class="fa-solid fa-gear"></i>
@@ -902,7 +896,6 @@
                 return;
             }
 
-            // tabName === "map"
             if (typeof viewMode !== "undefined") viewMode = "map";
             showcaseEl.classList.add("hidden");
             listEl.classList.add("hidden");
