@@ -325,11 +325,15 @@
                     </div>
                 </div>
 
-                <div id="storePlanLimitBanner" class="rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-950 flex items-center justify-between gap-2">
+                <!-- Resumo de limite do plano e dias restantes (sem atalho + Nova loja) -->
+                <div id="storePlanLimitBanner" class="rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-950">
                     <span id="storeLimitText">Carregando regras da loja...</span>
-                    <button type="button" onclick="switchMerchantTab('store')" class="shrink-0 font-extrabold text-emerald-700 hover:underline">
-                        + Nova loja
-                    </button>
+                </div>
+
+                <!-- Aviso específico do plano gratuito: não permite excluir nem alterar preço após publicar -->
+                <div id="freePlanNoEditNotice" class="hidden rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 text-[11px] text-amber-950 leading-relaxed">
+                    <strong class="font-extrabold"><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i>Atenção (Plano Gratuito):</strong>
+                    Ofertas publicadas no plano gratuito <strong>não podem ser editadas ou excluídas</strong> caso o produto acabe ou o preço mude. Confira bem os dados antes de publicar. A alteração de preço e exclusão livre são exclusivas dos planos mensais.
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -409,7 +413,7 @@
                 </button>
             </form>
 
-            <!-- ABA 2: CADASTRAR LOJA NO MAPA (CNPJ OU CPF OBRIGATÓRIO) -->
+            <!-- ABA 2: CADASTRAR LOJA NO MAPA (CNPJ OU CPF OBRIGATÓRIO + SEM DUPLICIDADE) -->
             <form id="storeForm" onsubmit="handleCreateStore(event)" autocomplete="off" class="hidden p-5 space-y-3 overflow-y-auto">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -754,7 +758,7 @@
         };
 
         function loadCitiesFromStorage() {
-            const saved = localStorage.getItem('radar_ofertas_cities_v4');
+            const saved = localStorage.getItem('radar_ofertas_cities_v5');
             if (saved) {
                 try {
                     const parsed = JSON.parse(saved);
@@ -767,11 +771,11 @@
         }
 
         function saveCitiesToStorage() {
-            localStorage.setItem('radar_ofertas_cities_v4', JSON.stringify(citiesData));
+            localStorage.setItem('radar_ofertas_cities_v5', JSON.stringify(citiesData));
         }
 
         function loadStoresFromStorage() {
-            const saved = localStorage.getItem('radar_ofertas_stores_v4');
+            const saved = localStorage.getItem('radar_ofertas_stores_v5');
             if (saved) {
                 try {
                     storesData = JSON.parse(saved);
@@ -784,12 +788,12 @@
         }
 
         function saveStoresToStorage() {
-            localStorage.setItem('radar_ofertas_stores_v4', JSON.stringify(storesData));
+            localStorage.setItem('radar_ofertas_stores_v5', JSON.stringify(storesData));
         }
 
         function resetDemoData() {
-            localStorage.removeItem('radar_ofertas_stores_v4');
-            localStorage.removeItem('radar_ofertas_cities_v4');
+            localStorage.removeItem('radar_ofertas_stores_v5');
+            localStorage.removeItem('radar_ofertas_cities_v5');
             citiesData = [...INITIAL_CITIES];
             storesData = JSON.parse(JSON.stringify(INITIAL_STORES));
             activeCityId = citiesData[0].id;
@@ -892,7 +896,7 @@
         }
 
         // =========================================================================
-        // REGRAS DE PLANO, PRAZO DE 90 DIAS E LIMITES DE OFERTAS
+        // REGRAS DE PLANO, PRAZO DE 90 DIAS, LIMITES E EDIÇÃO/EXCLUSÃO
         // =========================================================================
         function hasPaidPlan(store) {
             const p = store.plan || 'free';
@@ -961,18 +965,32 @@
             const banner = document.getElementById('storePlanLimitBanner');
             const textEl = document.getElementById('storeLimitText');
             const submitBtn = document.getElementById('publishOfferSubmitBtn');
+            const freeNoticeEl = document.getElementById('freePlanNoEditNotice');
 
             textEl.textContent = info.message;
 
+            const showFreeNotice = Boolean(store && !hasPaidPlan(store));
+            freeNoticeEl.classList.toggle('hidden', !showFreeNotice);
+
             if (info.allowed) {
-                banner.className = 'rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-950 flex items-center justify-between gap-2';
+                banner.className = 'rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-950';
                 submitBtn.disabled = false;
                 submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
             } else {
-                banner.className = 'rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 font-semibold flex items-center justify-between gap-2';
+                banner.className = 'rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 font-semibold';
                 submitBtn.disabled = true;
                 submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
             }
+        }
+
+        function normalizeComparableName(name) {
+            return String(name || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-z0-9\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
         }
 
         function formatDocumentInput(raw) {
@@ -983,8 +1001,108 @@
             return digits.length === 11 || digits.length === 14;
         }
 
+        function findDuplicateStore(name, docDigits, cityId) {
+            const normName = normalizeComparableName(name);
+            return storesData.find(st => {
+                const sameDoc = st.document && formatDocumentInput(st.document) === docDigits;
+                const sameName = normName && normalizeComparableName(st.name) === normName && st.cityId === cityId;
+                return sameDoc || sameName;
+            });
+        }
+
         function isStoreHighlighted(store, mainOffer) {
             return hasPaidPlan(store) && (Boolean(store.featured) || Boolean(mainOffer && mainOffer.featured) || store.plan === 'master');
+        }
+
+        function isUuidString(val) {
+            return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(val || ''));
+        }
+
+        // =========================================================================
+        // EDITAR PREÇO E EXCLUIR OFERTA (APENAS PLANOS PAGOS)
+        // =========================================================================
+        async function editPaidOfferPrice(storeId, offerId) {
+            const store = storesData.find(s => String(s.id) === String(storeId));
+            if (!store || !hasPaidPlan(store)) {
+                showToast('Alterar preço é exclusivo dos planos pagos.');
+                return;
+            }
+            const offer = (store.offers || []).find(o => String(o.id) === String(offerId));
+            if (!offer) return;
+
+            const currentFormatted = Number(offer.price).toFixed(2).replace('.', ',');
+            const rawInput = window.prompt(`Novo preço para "${offer.product}" (ex: 24,90):`, currentFormatted);
+            if (rawInput === null) return;
+
+            const parsed = parseFloat(String(rawInput).replace(',', '.').replace(/[^\d.]/g, ''));
+            if (isNaN(parsed) || parsed <= 0) {
+                showToast('Informe um valor válido maior que zero.');
+                return;
+            }
+
+            if (!offer.oldPrice && parsed < offer.price) {
+                offer.oldPrice = offer.price;
+            }
+            offer.price = Number(parsed.toFixed(2));
+            saveStoresToStorage();
+
+            if (supabaseClient && isUuidString(offer.id)) {
+                try {
+                    const { error } = await supabaseClient
+                        .from('offers')
+                        .update({
+                            price: offer.price,
+                            old_price: offer.oldPrice
+                        })
+                        .eq('id', offer.id);
+                    if (error) console.error('Supabase offer price update error:', error);
+                } catch (err) {
+                    console.error('Erro ao atualizar preço no Supabase:', err);
+                }
+            }
+
+            updateAppUI();
+            if (!document.getElementById('storeBottomSheet').classList.contains('closed')) {
+                openStoreBottomSheet(store.id);
+            }
+            showToast('Preço atualizado!');
+        }
+
+        async function deletePaidOffer(storeId, offerId) {
+            const store = storesData.find(s => String(s.id) === String(storeId));
+            if (!store || !hasPaidPlan(store)) {
+                showToast('Excluir oferta é exclusivo dos planos pagos.');
+                return;
+            }
+            const offer = (store.offers || []).find(o => String(o.id) === String(offerId));
+            if (!offer) return;
+
+            const confirmed = window.confirm(`Excluir a oferta "${offer.product}" de ${store.name}?`);
+            if (!confirmed) return;
+
+            store.offers = (store.offers || []).filter(o => String(o.id) !== String(offerId));
+            saveStoresToStorage();
+
+            if (supabaseClient && isUuidString(offer.id)) {
+                try {
+                    const { error } = await supabaseClient
+                        .from('offers')
+                        .delete()
+                        .eq('id', offer.id);
+                    if (error) console.error('Supabase offer delete error:', error);
+                } catch (err) {
+                    console.error('Erro ao excluir oferta no Supabase:', err);
+                }
+            }
+
+            updateAppUI();
+            const remaining = getFilteredStores().find(s => String(s.id) === String(store.id));
+            if (remaining && remaining.filteredOffers && remaining.filteredOffers.length > 0) {
+                openStoreBottomSheet(store.id);
+            } else {
+                closeBottomSheet();
+            }
+            showToast('Oferta removida!');
         }
 
         // =========================================================================
@@ -1503,6 +1621,16 @@
                             <div class="mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-md">
                                 <i class="fa-regular fa-clock"></i> ${offer.validity}
                             </div>
+                            ${paid ? `
+                                <div class="mt-2.5 pt-2 border-t border-gray-200/70 flex items-center gap-1.5">
+                                    <button type="button" onclick="editPaidOfferPrice('${store.id}', '${offer.id}')" class="flex-1 py-1.5 px-2 rounded-lg bg-white hover:bg-gray-100 border border-gray-200 text-[11px] font-bold text-gray-700 flex items-center justify-center gap-1 transition" title="Alterar preço">
+                                        <i class="fa-solid fa-tag text-emerald-600"></i> Preço
+                                    </button>
+                                    <button type="button" onclick="deletePaidOffer('${store.id}', '${offer.id}')" class="py-1.5 px-2.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-[11px] font-bold text-red-700 flex items-center justify-center gap-1 transition" title="Excluir oferta">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </div>
+                            ` : ''}
                         </div>
                     </div>
                 `;
@@ -1812,6 +1940,12 @@
                 return;
             }
 
+            const duplicate = findDuplicateStore(name, rawDoc, cityId);
+            if (duplicate) {
+                showToast('Já existe uma loja cadastrada com este nome ou CPF/CNPJ.');
+                return;
+            }
+
             const createdAt = new Date().toISOString();
             const newStore = {
                 id: 'local-store-' + Date.now(),
@@ -1830,7 +1964,6 @@
                 offers: []
             };
 
-            // Deixa o banco gerar o uuid omitindo o campo `id` no insert
             if (supabaseClient) {
                 try {
                     const { data, error } = await supabaseClient
@@ -1918,9 +2051,7 @@
                 createdAt
             };
 
-            // Só envia para o Supabase se o store_id já for um uuid real (não local)
-            const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(targetStore.id));
-            if (supabaseClient && isUuid) {
+            if (supabaseClient && isUuidString(targetStore.id)) {
                 try {
                     const expiresAt = new Date(Date.now() + 72 * 3600 * 1000).toISOString();
                     const { data, error } = await supabaseClient
@@ -2045,8 +2176,7 @@
             }
             saveStoresToStorage();
 
-            const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(st.id));
-            if (supabaseClient && isUuid) {
+            if (supabaseClient && isUuidString(st.id)) {
                 try {
                     await supabaseClient.from('stores').update({
                         plan: newPlan,
