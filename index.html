@@ -1082,9 +1082,6 @@
                 const choice = await deferredPwaPrompt.userChoice;
                 deferredPwaPrompt = null;
                 dismissPwaInstallBanner(false);
-                if (choice && choice.outcome === "accepted" && typeof showToast === "function") {
-                    showToast("Instalando o OnTáBaratto...");
-                }
                 return;
             }
 
@@ -1092,17 +1089,11 @@
                 if (subtitle) {
                     subtitle.textContent = "Toque em Compartilhar (↑) e depois em 'Adicionar à Tela de Início'.";
                 }
-                if (typeof showToast === "function") {
-                    showToast("No Safari, toque em Compartilhar e 'Adicionar à Tela de Início'.");
-                }
                 return;
             }
 
             if (subtitle) {
                 subtitle.textContent = "Abra o menu do navegador (⋮) e toque em 'Instalar aplicativo'.";
-            }
-            if (typeof showToast === "function") {
-                showToast("Abra o menu do navegador (⋮) e toque em 'Instalar aplicativo' ou 'Adicionar à tela inicial'.");
             }
         }
 
@@ -1118,9 +1109,6 @@
         window.addEventListener("appinstalled", () => {
             deferredPwaPrompt = null;
             dismissPwaInstallBanner(true);
-            if (typeof showToast === "function") {
-                showToast("OnTáBaratto instalado com sucesso!");
-            }
         });
 
         window.addEventListener("load", () => {
@@ -1145,6 +1133,59 @@
     </script>
 </body>
 </html>
-```[cite: 2]
+```[cite: 2, 4, 5]
 
-Quer testar esse `index.html` agora ou também ajustar a posição do banner (por exemplo, logo abaixo do cabeçalho em vez de acima da barra inferior)?
+---
+
+### 2. `sw.js` completo
+
+```javascript
+const CACHE_NAME = "ontabaratto-v2";
+const STATIC_ASSETS = [
+  "./",
+  "./index.html",
+  "./supabase-stores.js",
+  "./manifest.json",
+  "./icone-atalho-180.jpeg",
+  "./icone-atalho-192.jpeg",
+  "./icone-atalho-512.jpeg",
+  "./icone-horizontal-branco-1200.jpeg"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => {})
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      )
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        const clone = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+        return response;
+      })
+      .catch(() => caches.match(event.request))
+  );
+});
+```[cite: 5]
