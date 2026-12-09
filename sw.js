@@ -1,4 +1,4 @@
-const CACHE_NAME = "ontabaratto-v1";
+const CACHE_NAME = "ontabaratto-v2";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -46,3 +46,4 @@ self.addEventListener("fetch", (event) => {
       .catch(() => caches.match(event.request))
   );
 });
+```[cite: 5]
