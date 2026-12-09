@@ -132,6 +132,8 @@ let searchQuery = "";
 let viewMode = "map";
 let selectedStoreId = null;
 let identifiedMerchantStoreId = null;
+let unlockedStoreIds = new Set();
+let pendingNewStoreAfterPin = null;
 let adminAuthenticated = false;
 let lastGeocodedQuery = "";
 
@@ -259,6 +261,7 @@ async function loadAllFromSupabase() {
                     name: s.name,
                     ownerName: s.owner_name || "",
                     document: s.document || "",
+                    storePin: String(s.store_pin || ""),
                     address: s.address || "",
                     lat: Number(s.lat),
                     lng: Number(s.lng),
@@ -290,6 +293,7 @@ async function resetDemoData() {
     storesData = [];
     activeCityId = "centenario";
     identifiedMerchantStoreId = null;
+    unlockedStoreIds.clear();
     populateCitySelects(activeCityId);
     updateAppUI();
     await loadAllFromSupabase();
@@ -348,8 +352,67 @@ function formatDocumentInput(raw) {
     return String(raw || "").replace(/\D/g, "");
 }
 
+function isValidCpfDigits(cpf) {
+    if (!/^\d{11}$/.test(cpf)) return false;
+    if (/^(\d)\1{10}$/.test(cpf)) return false;
+
+    let sum = 0;
+    for (let i = 0; i < 9; i++) {
+        sum += parseInt(cpf.charAt(i), 10) * (10 - i);
+    }
+    let rev = 11 - (sum % 11);
+    if (rev === 10 || rev === 11) rev = 0;
+    if (rev !== parseInt(cpf.charAt(9), 10)) return false;
+
+    sum = 0;
+    for (let i = 0; i < 10; i++) {
+        sum += parseInt(cpf.charAt(i), 10) * (11 - i);
+    }
+    rev = 11 - (sum % 11);
+    if (rev === 10 || rev === 11) rev = 0;
+    return rev === parseInt(cpf.charAt(10), 10);
+}
+
+function isValidCnpjDigits(cnpj) {
+    if (!/^\d{14}$/.test(cnpj)) return false;
+    if (/^(\d)\1{13}$/.test(cnpj)) return false;
+
+    const calc = (base, weights) => {
+        let sum = 0;
+        for (let i = 0; i < weights.length; i++) {
+            sum += parseInt(base.charAt(i), 10) * weights[i];
+        }
+        const mod = sum % 11;
+        return mod < 2 ? 0 : 11 - mod;
+    };
+
+    const w1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const w2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+
+    const d1 = calc(cnpj.slice(0, 12), w1);
+    if (d1 !== parseInt(cnpj.charAt(12), 10)) return false;
+
+    const d2 = calc(cnpj.slice(0, 13), w2);
+    return d2 === parseInt(cnpj.charAt(13), 10);
+}
+
 function isValidCpfOrCnpjDigits(digits) {
-    return digits.length === 11 || digits.length === 14;
+    if (digits.length === 11) return isValidCpfDigits(digits);
+    if (digits.length === 14) return isValidCnpjDigits(digits);
+    return false;
+}
+
+function generateFourDigitPin() {
+    return String(Math.floor(1000 + Math.random() * 9000));
+}
+
+function buildWhatsappPinUrl(phoneDigits, storeName, pin) {
+    const cleanPhone = String(phoneDigits || "").replace(/\D/g, "");
+    const targetPhone = cleanPhone.startsWith("55") ? cleanPhone : `55${cleanPhone}`;
+    const text = encodeURIComponent(
+        `🔐 *OnTáBaratto* — PIN de acesso da loja *${storeName}*:\n\nPIN: *${pin}*\n\nUse este PIN para publicar ofertas, alterar preços ou excluir ofertas da sua loja com segurança.`
+    );
+    return `https://wa.me/${targetPhone}?text=${text}`;
 }
 
 function findDuplicateStore(name, docDigits, cityId) {
@@ -402,12 +465,32 @@ function initMap() {
     });
 }
 
+function ensureStoreUnlockedWithPin(store, actionLabel = "gerenciar ofertas") {
+    if (!store) return false;
+    if (!store.storePin) {
+        return true;
+    }
+    if (unlockedStoreIds.has(String(store.id))) {
+        return true;
+    }
+    const typedPin = window.prompt(`Digite o PIN de 4 dígitos da loja "${store.name}" para ${actionLabel}:`);
+    if (typedPin === null) return false;
+    if (String(typedPin).trim() !== String(store.storePin).trim()) {
+        showToast("PIN incorreto para esta loja.");
+        return false;
+    }
+    unlockedStoreIds.add(String(store.id));
+    showToast(`Acesso liberado para ${store.name}.`);
+    return true;
+}
+
 async function identifyMerchantStoreByDoc() {
     const rawInput = document.getElementById("merchantDocLookupInput").value;
+    const pinInput = document.getElementById("merchantPinLookupInput").value.trim();
     const docDigits = formatDocumentInput(rawInput);
 
     if (!isValidCpfOrCnpjDigits(docDigits)) {
-        showToast("Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido.");
+        showToast("Informe um CPF ou CNPJ válido.");
         return;
     }
 
@@ -432,6 +515,7 @@ async function identifyMerchantStoreByDoc() {
                     name: data.name,
                     ownerName: data.owner_name || "",
                     document: data.document || docDigits,
+                    storePin: String(data.store_pin || ""),
                     address: data.address || "",
                     lat: Number(data.lat),
                     lng: Number(data.lng),
@@ -449,7 +533,7 @@ async function identifyMerchantStoreByDoc() {
             console.warn("Busca de loja por documento:", err);
         } finally {
             btn.disabled = false;
-            btn.textContent = "Identificar";
+            btn.textContent = "Entrar";
         }
     }
 
@@ -458,8 +542,14 @@ async function identifyMerchantStoreByDoc() {
         return;
     }
 
+    if (foundStore.storePin && pinInput !== String(foundStore.storePin).trim()) {
+        showToast("Informe o PIN correto da loja para entrar.");
+        return;
+    }
+
+    unlockedStoreIds.add(String(foundStore.id));
     setIdentifiedMerchantStore(foundStore);
-    showToast(`Loja identificada: ${foundStore.name}`);
+    showToast(`Loja autenticada: ${foundStore.name}`);
 }
 
 function setIdentifiedMerchantStore(store) {
@@ -482,6 +572,7 @@ function clearIdentifiedMerchant() {
     identifiedMerchantStoreId = null;
     document.getElementById("identifiedStoreId").value = "";
     document.getElementById("merchantDocLookupInput").value = "";
+    document.getElementById("merchantPinLookupInput").value = "";
     document.getElementById("identifiedStoreCard").classList.add("hidden");
     document.getElementById("merchantVerifyBox").classList.remove("hidden");
     updateStoreLimitBanner();
@@ -507,11 +598,11 @@ function countOffersPublishedToday(store) {
 }
 
 function evaluateOfferQuota(store) {
-    if (!store) {
+    if (!store || !unlockedStoreIds.has(String(store.id))) {
         return {
             allowed: false,
             pendingVerify: true,
-            message: "Informe o CPF ou CNPJ da sua empresa acima para liberar a publicação."
+            message: "Informe o CPF/CNPJ e o PIN da sua loja acima para liberar a publicação."
         };
     }
 
@@ -591,6 +682,8 @@ async function editPaidOfferPrice(storeId, offerId) {
         showToast("Alterar preço é exclusivo dos planos pagos.");
         return;
     }
+    if (!ensureStoreUnlockedWithPin(store, "alterar o preço")) return;
+
     const offer = (store.offers || []).find((o) => String(o.id) === String(offerId));
     if (!offer) return;
 
@@ -657,6 +750,8 @@ async function deletePaidOffer(storeId, offerId) {
         showToast("Excluir oferta é exclusivo dos planos pagos.");
         return;
     }
+    if (!ensureStoreUnlockedWithPin(store, "excluir esta oferta")) return;
+
     const offer = (store.offers || []).find((o) => String(o.id) === String(offerId));
     if (!offer) return;
 
@@ -1240,10 +1335,10 @@ function openStoreBottomSheet(storeId) {
                             paid
                                 ? `
                             <div class="mt-2.5 pt-2 border-t border-gray-200/70 flex items-center gap-1.5">
-                                <button type="button" onclick="editPaidOfferPrice('${store.id}', '${offer.id}')" class="flex-1 py-1.5 px-2 rounded-lg bg-white hover:bg-gray-100 border border-gray-200 text-[11px] font-bold text-gray-700 flex items-center justify-center gap-1 transition" title="Alterar preço">
-                                    <i class="fa-solid fa-tag text-emerald-600"></i> Preço
+                                <button type="button" onclick="editPaidOfferPrice('${store.id}', '${offer.id}')" class="flex-1 py-1.5 px-2 rounded-lg bg-white hover:bg-gray-100 border border-gray-200 text-[11px] font-bold text-gray-700 flex items-center justify-center gap-1 transition" title="Alterar preço (exige PIN da loja)">
+                                    <i class="fa-solid fa-lock text-amber-600 text-[10px]"></i> Preço
                                 </button>
-                                <button type="button" onclick="deletePaidOffer('${store.id}', '${offer.id}')" class="py-1.5 px-2.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-[11px] font-bold text-red-700 flex items-center justify-center gap-1 transition" title="Excluir oferta">
+                                <button type="button" onclick="deletePaidOffer('${store.id}', '${offer.id}')" class="py-1.5 px-2.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-[11px] font-bold text-red-700 flex items-center justify-center gap-1 transition" title="Excluir oferta (exige PIN da loja)">
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
                             </div>
@@ -1471,7 +1566,7 @@ function openMerchantModal(tab) {
     closeCategoryDrawer();
     populateCitySelects(activeCityId);
 
-    if (identifiedMerchantStoreId) {
+    if (identifiedMerchantStoreId && unlockedStoreIds.has(String(identifiedMerchantStoreId))) {
         const st = storesData.find((s) => String(s.id) === String(identifiedMerchantStoreId));
         if (st) {
             setIdentifiedMerchantStore(st);
@@ -1502,15 +1597,32 @@ function switchMerchantTab(tab) {
     tabStoreBtn.className = tab === "store" ? activeCls : idleCls;
 
     document.getElementById("offerForm").classList.toggle("hidden", tab !== "offer");
-    document.getElementById("storeForm").classList.toggle("hidden", tab !== "store");
+    const isStoreTab = tab === "store";
+    const hasPendingPinScreen = Boolean(pendingNewStoreAfterPin);
+    document.getElementById("storeForm").classList.toggle("hidden", !isStoreTab || hasPendingPinScreen);
+    document.getElementById("createdStorePinBox").classList.toggle("hidden", !isStoreTab || !hasPendingPinScreen);
 
     if (tab === "offer") {
         document.getElementById("merchantModalTitle").textContent = "Publicar Oferta no Mapa";
         updateStoreLimitBanner();
     } else {
         document.getElementById("merchantModalTitle").textContent = "Cadastrar Loja no Mapa";
-        initPickerMap();
+        if (!hasPendingPinScreen) {
+            initPickerMap();
+        }
     }
+}
+
+function continueToOfferAfterPin() {
+    if (!pendingNewStoreAfterPin) {
+        switchMerchantTab("offer");
+        return;
+    }
+    const store = pendingNewStoreAfterPin;
+    pendingNewStoreAfterPin = null;
+    unlockedStoreIds.add(String(store.id));
+    setIdentifiedMerchantStore(store);
+    switchMerchantTab("offer");
 }
 
 function initPickerMap() {
@@ -1660,11 +1772,17 @@ async function handleCreateStore(event) {
     const whatsapp = rawPhone ? (rawPhone.startsWith("55") ? rawPhone : "55" + rawPhone) : "";
     const lat = parseFloat(document.getElementById("newStoreLat").value);
     const lng = parseFloat(document.getElementById("newStoreLng").value);
-    const plan = document.getElementById("newStorePlan").value;
+    const selectedPlan = document.getElementById("newStorePlan").value;
+    const plan = selectedPlan === "master" ? "free" : selectedPlan;
     const accepted = document.getElementById("newStoreAcceptTerms").checked;
 
     if (!isValidCpfOrCnpjDigits(rawDoc)) {
-        showToast("Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido.");
+        showToast("CPF ou CNPJ inválido. Confira os números digitados.");
+        return;
+    }
+
+    if (rawPhone.length < 10) {
+        showToast("Informe um WhatsApp válido com DDD para receber seu PIN.");
         return;
     }
 
@@ -1689,7 +1807,9 @@ async function handleCreateStore(event) {
         return;
     }
 
+    const storePin = generateFourDigitPin();
     const createdAt = new Date().toISOString();
+
     const { data, error } = await supabaseClient
         .from("stores")
         .insert([
@@ -1698,8 +1818,9 @@ async function handleCreateStore(event) {
                 name,
                 owner_name: ownerName,
                 document: rawDoc,
+                store_pin: storePin,
                 address,
-                whatsapp: whatsapp || null,
+                whatsapp,
                 lat,
                 lng,
                 plan,
@@ -1715,17 +1836,19 @@ async function handleCreateStore(event) {
         return;
     }
 
+    const finalPlan = data.plan === "master" ? "free" : data.plan || plan;
     const newStore = {
         id: data.id,
         cityId: data.city_id || cityId,
         name: data.name,
         ownerName: data.owner_name || ownerName,
         document: data.document || rawDoc,
+        storePin: String(data.store_pin || storePin),
         address: data.address || address,
         lat: Number(data.lat),
         lng: Number(data.lng),
-        plan: data.plan || plan,
-        featured: (data.plan || plan) === "featured" || (data.plan || plan) === "master",
+        plan: finalPlan,
+        featured: finalPlan === "featured",
         whatsapp: data.whatsapp || whatsapp,
         distance: "",
         createdAt: data.created_at || createdAt,
@@ -1733,6 +1856,7 @@ async function handleCreateStore(event) {
     };
 
     storesData.unshift(newStore);
+    unlockedStoreIds.add(String(newStore.id));
     saveCacheToStorage();
     updateAppUI();
 
@@ -1745,9 +1869,18 @@ async function handleCreateStore(event) {
         pickerMarker = null;
     }
 
-    setIdentifiedMerchantStore(newStore);
-    switchMerchantTab("offer");
-    showToast("Loja cadastrada no Supabase! Agora publique sua oferta.");
+    pendingNewStoreAfterPin = newStore;
+    document.getElementById("createdStoreSummaryText").textContent =
+        `A loja "${newStore.name}" foi salva. Envie o PIN abaixo para o seu WhatsApp e use-o sempre que for publicar, alterar preço ou excluir oferta.`;
+    document.getElementById("createdStorePinValue").textContent = newStore.storePin;
+    document.getElementById("sendPinWhatsappLink").href = buildWhatsappPinUrl(
+        newStore.whatsapp,
+        newStore.name,
+        newStore.storePin
+    );
+
+    switchMerchantTab("store");
+    showToast("Loja cadastrada! Envie seu PIN no WhatsApp.");
 }
 
 async function handlePublishOffer(event) {
@@ -1755,8 +1888,8 @@ async function handlePublishOffer(event) {
 
     const storeId = document.getElementById("identifiedStoreId").value;
     const targetStore = storesData.find((s) => String(s.id) === String(storeId));
-    if (!targetStore) {
-        showToast("Identifique sua loja pelo CPF ou CNPJ antes de publicar.");
+    if (!targetStore || !unlockedStoreIds.has(String(targetStore.id))) {
+        showToast("Identifique sua loja com CPF/CNPJ e PIN antes de publicar.");
         return;
     }
 
@@ -1895,12 +2028,13 @@ function renderAdminStoresList() {
                         : "Grátis expirado (90d)"
                     : `Mensal (${(st.offers || []).length}/${PAID_MAX_ACTIVE_OFFERS})`;
             const maskedDoc = maskDocumentForDisplay(st.document);
+            const pinLabel = st.storePin ? ` • PIN: ${st.storePin}` : "";
 
             return `
                 <div class="py-2 flex items-center justify-between gap-2 text-xs">
                     <div class="min-w-0">
                         <div class="font-bold text-gray-900 truncate">${st.name}</div>
-                        <div class="text-[11px] text-gray-500 truncate">${statusLabel}${maskedDoc ? ` • Doc: ${maskedDoc}` : ""}</div>
+                        <div class="text-[11px] text-gray-500 truncate">${statusLabel}${maskedDoc ? ` • Doc: ${maskedDoc}` : ""}${pinLabel}</div>
                     </div>
                     <select onchange="changeStorePlan('${st.id}', this.value)" class="shrink-0 rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-bold">
                         <option value="free" ${plan === "free" ? "selected" : ""}>Grátis (90d)</option>
