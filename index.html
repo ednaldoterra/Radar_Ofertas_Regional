@@ -41,6 +41,11 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <style>
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
         html, body {
             height: 100%;
             margin: 0;
@@ -50,13 +55,6 @@
             -webkit-tap-highlight-color: transparent;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background-color: #e5e7eb;
-        }
-
-        @media (display-mode: standalone) {
-            body {
-                padding-top: env(safe-area-inset-top);
-                padding-bottom: env(safe-area-inset-bottom);
-            }
         }
 
         #map {
@@ -87,8 +85,8 @@
             background: #ffffff;
             border: 2px solid #10b981;
             border-radius: 9999px;
-            padding: 3px 9px 3px 4px;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+            padding: 4px 10px 4px 5px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
             transform: translate(-50%, -100%);
             white-space: nowrap;
             cursor: pointer;
@@ -109,6 +107,7 @@
 
         #storeBottomSheet {
             transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            padding-bottom: calc(1rem + var(--safe-bottom));
         }
         #storeBottomSheet.closed {
             transform: translateY(105%);
@@ -121,6 +120,8 @@
 
         #categoryDrawer {
             transition: transform 0.25s ease;
+            padding-top: var(--safe-top);
+            padding-bottom: var(--safe-bottom);
         }
         #categoryDrawer.closed {
             transform: translateX(-105%);
@@ -140,6 +141,10 @@
             transform: translateY(18px) scale(0.97);
             transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
         }
+
+        .mobile-bottom-bar {
+            padding-bottom: calc(0.5rem + var(--safe-bottom));
+        }
     </style>
 </head>
 <body class="select-none">
@@ -153,12 +158,10 @@
         class="opacity-0 pointer-events-none fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4 transition-opacity duration-200"
     >
         <div class="pwa-card bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-gray-100 overflow-hidden">
-            <div class="bg-gradient-to-r from-orange-600 to-amber-500 px-5 py-4 text-white flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="bg-white/20 text-white text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
-                        Aplicativo Oficial
-                    </span>
-                </div>
+            <div class="bg-gradient-to-r from-orange-600 to-amber-500 px-5 py-3.5 text-white flex items-center justify-between">
+                <span class="bg-white/20 text-white text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+                    Aplicativo Oficial
+                </span>
                 <button
                     type="button"
                     onclick="dismissPwaInstallModal(true)"
@@ -216,14 +219,14 @@
         </div>
     </div>
 
-    <!-- CABEÇALHO FLUTUANTE -->
-    <header class="fixed top-3 left-3 right-3 z-30 flex flex-col gap-2 pointer-events-none">
-        <div class="max-w-3xl w-full mx-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-gray-200/80 p-2 flex items-center gap-2 pointer-events-auto">
-            <div class="flex items-center gap-2 pl-1 shrink-0">
+    <!-- CABEÇALHO ESTILO APP MOBILE -->
+    <header style="padding-top: calc(0.65rem + var(--safe-top));" class="fixed top-0 left-3 right-3 z-30 flex flex-col gap-2 pointer-events-none">
+        <div class="max-w-xl w-full mx-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-gray-200/80 p-2 flex items-center gap-2 pointer-events-auto">
+            <div class="flex items-center pl-1 shrink-0">
                 <img
                     src="icone-horizontal-branco-1200.jpeg"
                     alt="OnTáBaratto — Onde tá barato • Centenário do Sul"
-                    class="h-7 sm:h-9 w-auto object-contain"
+                    class="h-6 sm:h-8 w-auto object-contain"
                 />
                 <span id="headerSubtitle" class="hidden">Onde tá barato • Centenário do Sul</span>
             </div>
@@ -240,13 +243,13 @@
                     spellcheck="false"
                     data-form-type="other"
                     data-lpignore="true"
-                    placeholder="Buscar produto ou loja (ex: carne, pizza, gás)..."
-                    class="w-full bg-gray-100/90 hover:bg-gray-100 focus:bg-white text-xs sm:text-sm text-gray-900 rounded-xl pl-8 pr-8 py-2 border border-transparent focus:border-emerald-500 focus:outline-none transition"
+                    placeholder="Buscar oferta ou loja..."
+                    class="w-full bg-gray-100/90 hover:bg-gray-100 focus:bg-white text-xs sm:text-sm text-gray-900 rounded-xl pl-8 pr-7 py-2 border border-transparent focus:border-emerald-500 focus:outline-none transition"
                 />
                 <button
                     type="button"
                     id="clearSearchBtn"
-                    class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 text-xs"
+                    class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 text-xs"
                     title="Limpar busca"
                 >
                     <i class="fa-solid fa-circle-xmark"></i>
@@ -256,18 +259,20 @@
             <button
                 type="button"
                 onclick="openMerchantModal('offer')"
-                class="shrink-0 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-extrabold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-sm flex items-center gap-1.5 transition"
+                class="shrink-0 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-extrabold text-xs px-3 py-2 rounded-xl shadow-sm flex items-center gap-1 transition"
+                title="Publicar Oferta"
             >
                 <i class="fa-solid fa-plus"></i>
-                <span>Publicar Oferta</span>
+                <span class="hidden sm:inline">Publicar Oferta</span>
+                <span class="sm:hidden">Oferta</span>
             </button>
         </div>
 
         <!-- ABAS DE CIDADES -->
-        <div id="cityTabsContainer" class="hidden max-w-3xl w-full mx-auto overflow-x-auto no-scrollbar gap-1.5 pb-0.5 pointer-events-auto"></div>
+        <div id="cityTabsContainer" class="hidden max-w-xl w-full mx-auto overflow-x-auto no-scrollbar gap-1.5 pb-0.5 pointer-events-auto"></div>
 
         <!-- BARRA RÁPIDA DE CATEGORIAS -->
-        <div id="topCategoryBar" class="max-w-3xl w-full mx-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 pointer-events-auto"></div>
+        <div id="topCategoryBar" class="max-w-xl w-full mx-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 pointer-events-auto"></div>
     </header>
 
     <!-- BOTÃO CENTRALIZAR CIDADE -->
@@ -275,26 +280,48 @@
         type="button"
         onclick="recenterCity()"
         title="Centralizar mapa na cidade"
-        class="fixed right-3 bottom-20 z-20 w-11 h-11 rounded-full bg-white shadow-lg border border-gray-200 text-gray-700 hover:text-emerald-600 flex items-center justify-center active:scale-95 transition"
+        style="bottom: calc(4.85rem + var(--safe-bottom));"
+        class="fixed right-3.5 z-20 w-11 h-11 rounded-full bg-white shadow-lg border border-gray-200 text-gray-700 hover:text-emerald-600 flex items-center justify-center active:scale-95 transition"
     >
         <i class="fa-solid fa-crosshairs text-base"></i>
     </button>
 
-    <!-- BOTÃO ALTERNAR MAPA / LISTA -->
-    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30">
-        <button
-            type="button"
-            onclick="toggleViewMode()"
-            class="bg-gray-900 hover:bg-gray-800 active:scale-95 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 border border-gray-700/80 transition"
-        >
-            <i id="toggleViewIcon" class="fa-solid fa-list-ul text-emerald-400"></i>
-            <span id="toggleViewText">Ver em Lista</span>
-            <span id="totalOffersBadge" class="bg-emerald-600 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-full">0</span>
-        </button>
-    </div>
+    <!-- BARRA INFERIOR DE NAVEGAÇÃO ESTILO APP -->
+    <nav class="mobile-bottom-bar fixed bottom-0 left-0 right-0 z-30 px-3 pt-2 bg-white/95 backdrop-blur-md border-t border-gray-200/90 shadow-[0_-6px_20px_rgba(0,0,0,0.08)]">
+        <div class="max-w-xl mx-auto grid grid-cols-3 gap-2 items-center">
+            <button
+                type="button"
+                id="navMapBtn"
+                onclick="ensureMapView()"
+                class="py-2 px-2 rounded-xl bg-emerald-50 text-emerald-700 font-extrabold text-xs flex items-center justify-center gap-1.5 transition"
+            >
+                <i class="fa-solid fa-map-location-dot"></i>
+                <span>Mapa</span>
+            </button>
+
+            <button
+                type="button"
+                onclick="toggleViewMode()"
+                class="py-2 px-2 rounded-xl bg-gray-900 hover:bg-gray-800 active:scale-95 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition"
+            >
+                <i id="toggleViewIcon" class="fa-solid fa-list-ul text-emerald-400"></i>
+                <span id="toggleViewText">Lista</span>
+                <span id="totalOffersBadge" class="bg-emerald-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+            </button>
+
+            <button
+                type="button"
+                onclick="openMerchantModal('offer')"
+                class="py-2 px-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition"
+            >
+                <i class="fa-solid fa-bullhorn"></i>
+                <span>Anunciar</span>
+            </button>
+        </div>
+    </nav>
 
     <!-- VISUALIZAÇÃO EM LISTA -->
-    <section id="listViewSection" class="hidden fixed inset-0 z-20 bg-gray-100 overflow-y-auto pt-32 pb-24 px-3 sm:px-6">
+    <section id="listViewSection" style="padding-top: calc(7.6rem + var(--safe-top)); padding-bottom: calc(5.5rem + var(--safe-bottom));" class="hidden fixed inset-0 z-20 bg-gray-100 overflow-y-auto px-3 sm:px-6">
         <div class="max-w-4xl mx-auto">
             <div class="flex items-center justify-between mb-3">
                 <h2 id="listViewTitle" class="text-base sm:text-lg font-extrabold text-gray-900">Ofertas em Centenário do Sul</h2>
@@ -311,6 +338,7 @@
 
     <!-- CARTÃO INFERIOR DA LOJA (BOTTOM SHEET) -->
     <div id="storeBottomSheet" class="closed fixed bottom-0 left-0 right-0 z-40 max-w-2xl mx-auto bg-white rounded-t-3xl shadow-2xl border-t border-gray-200 p-4 sm:p-5">
+        <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-3"></div>
         <div class="flex items-start justify-between gap-3 mb-3">
             <div id="sheetStoreHeader" class="min-w-0 flex-1"></div>
             <button type="button" onclick="closeBottomSheet()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center shrink-0">
@@ -684,7 +712,7 @@
     </div>
 
     <!-- TOAST DE NOTIFICAÇÃO -->
-    <div id="toastNotification" class="opacity-0 pointer-events-none fixed top-24 left-1/2 -translate-x-1/2 z-50 bg-gray-900/95 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl transition-opacity duration-300 max-w-[90vw] text-center">
+    <div id="toastNotification" style="top: calc(7.4rem + var(--safe-top));" class="opacity-0 pointer-events-none fixed left-1/2 -translate-x-1/2 z-50 bg-gray-900/95 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl transition-opacity duration-300 max-w-[90vw] text-center">
         <span id="toastMessage"></span>
     </div>
 
@@ -692,6 +720,12 @@
     <script>
         let deferredPwaPrompt = null;
         const PWA_DISMISSED_KEY = "ontabaratto_pwa_dismissed_v1";
+
+        function ensureMapView() {
+            if (typeof viewMode !== "undefined" && viewMode === "list" && typeof toggleViewMode === "function") {
+                toggleViewMode();
+            }
+        }
 
         function isAppAlreadyInstalled() {
             return (
