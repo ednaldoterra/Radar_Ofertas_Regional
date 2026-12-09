@@ -844,6 +844,7 @@
     <script>
         let currentPrimaryTab = "showcase";
         let deferredPwaPrompt = null;
+        let pwaModalShownOnVisit = false;
         const PWA_DISMISSED_KEY = "ontabaratto_pwa_dismissed_v1";
 
         function setTabButtonState(tabName) {
@@ -1063,8 +1064,19 @@
             return isIos && isSafari;
         }
 
-        function openPwaInstallModal() {
+        function hasDismissedPwaRecently() {
+            try {
+                const last = Number(localStorage.getItem(PWA_DISMISSED_KEY) || 0);
+                return Boolean(last && Date.now() - last < 24 * 3600 * 1000);
+            } catch (_) {
+                return false;
+            }
+        }
+
+        function openPwaInstallModal(forceShow) {
             if (isAppAlreadyInstalled()) return;
+            if (!forceShow && hasDismissedPwaRecently()) return;
+
             const modal = document.getElementById("pwaInstallModal");
             const iosTip = document.getElementById("iosInstallTip");
             const confirmBtn = document.getElementById("pwaInstallConfirmBtn");
@@ -1079,6 +1091,7 @@
                 confirmBtn.classList.remove("hidden");
             }
 
+            pwaModalShownOnVisit = true;
             modal.classList.add("show");
         }
 
@@ -1107,7 +1120,7 @@
             if (isIosSafari()) {
                 document.getElementById("iosInstallTip").classList.remove("hidden");
             } else if (typeof showToast === "function") {
-                showToast("Use o menu do navegador (⋮) e toque em 'Instalar aplicativo'.");
+                showToast("Abra o menu do navegador (⋮) e toque em 'Instalar aplicativo' ou 'Adicionar à tela inicial'.");
             }
         }
 
@@ -1115,16 +1128,8 @@
             e.preventDefault();
             deferredPwaPrompt = e;
 
-            let dismissedRecently = false;
-            try {
-                const last = Number(localStorage.getItem(PWA_DISMISSED_KEY) || 0);
-                if (last && Date.now() - last < 24 * 3600 * 1000) {
-                    dismissedRecently = true;
-                }
-            } catch (_) {}
-
-            if (!isAppAlreadyInstalled() && !dismissedRecently) {
-                setTimeout(() => openPwaInstallModal(), 900);
+            if (!isAppAlreadyInstalled() && !hasDismissedPwaRecently() && !pwaModalShownOnVisit) {
+                setTimeout(() => openPwaInstallModal(false), 600);
             }
         });
 
@@ -1147,8 +1152,12 @@
                 });
             }
 
-            if (!isAppAlreadyInstalled() && isIosSafari()) {
-                setTimeout(() => openPwaInstallModal(), 1200);
+            if (!isAppAlreadyInstalled() && !hasDismissedPwaRecently()) {
+                setTimeout(() => {
+                    if (!pwaModalShownOnVisit) {
+                        openPwaInstallModal(false);
+                    }
+                }, 800);
             }
         });
     </script>
