@@ -176,7 +176,6 @@ async function loadAllFromSupabase() {
     }
 
     try {
-        // Carrega cidades extras se existirem na tabela cities
         try {
             const { data: cityRows } = await supabaseClient
                 .from("cities")
