@@ -55,7 +55,7 @@
             -webkit-tap-highlight-color: transparent;
             font-size: 16px;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: #e5e7eb;
+            background-color: #111318;
         }
 
         #map {
@@ -87,7 +87,7 @@
             border: 2.5px solid #10b981;
             border-radius: 9999px;
             padding: 6px 12px 6px 6px;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
             transform: translate(-50%, -100%);
             white-space: nowrap;
             cursor: pointer;
@@ -97,7 +97,7 @@
         .offer-pin:hover,
         .offer-pin.active {
             transform: translate(-50%, -104%) scale(1.06);
-            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.3);
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.32);
             z-index: 999;
         }
 
@@ -108,7 +108,7 @@
 
         #storeBottomSheet {
             transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-            padding-bottom: calc(1.1rem + var(--safe-bottom));
+            padding-bottom: calc(5.2rem + var(--safe-bottom));
         }
         #storeBottomSheet.closed {
             transform: translateY(105%);
@@ -144,29 +144,35 @@
         }
 
         .mobile-bottom-bar {
-            padding-bottom: calc(0.65rem + var(--safe-bottom));
+            padding-bottom: calc(0.6rem + var(--safe-bottom));
+        }
+
+        .app-tab-btn.is-active {
+            background: linear-gradient(135deg, #ea580c, #f59e0b);
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(234, 88, 12, 0.35);
         }
     </style>
 </head>
 <body class="select-none text-gray-900">
 
-    <!-- MAPA PRINCIPAL -->
+    <!-- MAPA PRINCIPAL (VISÍVEL QUANDO A ABA MAPA ESTÁ ATIVA) -->
     <div id="map"></div>
 
     <!-- POP-UP DE INSTALAÇÃO PWA -->
     <div
         id="pwaInstallModal"
-        class="opacity-0 pointer-events-none fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-4 transition-opacity duration-200"
+        class="opacity-0 pointer-events-none fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4 transition-opacity duration-200"
     >
-        <div class="pwa-card bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-gray-100 overflow-hidden">
-            <div class="bg-gradient-to-r from-orange-600 to-amber-500 px-5 py-4 text-white flex items-center justify-between">
-                <span class="bg-white/20 text-white text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full">
+        <div class="pwa-card bg-[#181b22] text-white w-full max-w-sm rounded-3xl shadow-2xl border border-white/10 overflow-hidden">
+            <div class="bg-gradient-to-r from-orange-600 to-amber-500 px-5 py-3.5 text-white flex items-center justify-between">
+                <span class="bg-black/25 text-white text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full">
                     Aplicativo Oficial
                 </span>
                 <button
                     type="button"
                     onclick="dismissPwaInstallModal(true)"
-                    class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition"
+                    class="w-8 h-8 rounded-full bg-black/20 hover:bg-black/35 text-white flex items-center justify-center transition"
                     title="Fechar"
                 >
                     <i class="fa-solid fa-xmark text-sm"></i>
@@ -175,7 +181,7 @@
 
             <div class="p-5 text-center space-y-4">
                 <div class="flex justify-center">
-                    <div class="w-20 h-20 rounded-2xl bg-black p-1.5 shadow-lg border-2 border-orange-500">
+                    <div class="w-24 h-24 rounded-2xl bg-black p-1.5 shadow-xl border-2 border-amber-400">
                         <img
                             src="icone-atalho-192.jpeg"
                             alt="Ícone OnTáBaratto"
@@ -185,15 +191,15 @@
                 </div>
 
                 <div>
-                    <h2 class="text-xl font-black text-gray-900 leading-snug">
+                    <h2 class="text-xl font-black text-white leading-snug">
                         Pra economizar...É só instalar!
                     </h2>
-                    <p class="text-sm text-gray-600 mt-1.5 leading-relaxed">
-                        Tenha o <strong>OnTáBaratto</strong> na tela inicial do seu celular para ver ofertas e promoções de Centenário do Sul com um toque.
+                    <p class="text-sm text-gray-300 mt-1.5 leading-relaxed">
+                        Instale o <strong class="text-amber-400">OnTáBaratto</strong> na tela inicial e encontre ofertas baratas de Centenário do Sul num toque.
                     </p>
                 </div>
 
-                <div id="iosInstallTip" class="hidden text-left bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-950 leading-relaxed">
+                <div id="iosInstallTip" class="hidden text-left bg-amber-500/15 border border-amber-400/40 rounded-2xl p-3.5 text-xs text-amber-100 leading-relaxed">
                     No iPhone/iPad (Safari), toque em <strong>Compartilhar</strong> <i class="fa-solid fa-arrow-up-from-bracket mx-0.5"></i> e depois em <strong>Adicionar à Tela de Início</strong>.
                 </div>
 
@@ -202,7 +208,7 @@
                         type="button"
                         id="pwaInstallConfirmBtn"
                         onclick="triggerPwaInstall()"
-                        class="w-full py-3.5 px-4 rounded-2xl bg-orange-600 hover:bg-orange-700 active:scale-[0.99] text-white font-extrabold text-base shadow-md shadow-orange-600/25 flex items-center justify-center gap-2 transition"
+                        class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 hover:brightness-110 active:scale-[0.99] text-white font-extrabold text-base shadow-lg shadow-orange-600/30 flex items-center justify-center gap-2 transition"
                     >
                         <i class="fa-solid fa-download"></i>
                         <span>Instalar Aplicativo Agora</span>
@@ -211,7 +217,7 @@
                     <button
                         type="button"
                         onclick="dismissPwaInstallModal(false)"
-                        class="w-full py-2.5 px-3 rounded-xl text-sm font-bold text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition"
+                        class="w-full py-2.5 px-3 rounded-xl text-sm font-bold text-gray-300 hover:text-white hover:bg-white/10 transition"
                     >
                         Continuar no navegador
                     </button>
@@ -220,122 +226,242 @@
         </div>
     </div>
 
-    <!-- CABEÇALHO SUPERIOR DO APP -->
-    <header style="padding-top: calc(0.75rem + var(--safe-top));" class="fixed top-0 left-3 right-3 z-30 flex flex-col gap-2.5 pointer-events-none">
-        <div class="max-w-2xl w-full mx-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-gray-200/90 p-2.5 flex flex-col gap-2 pointer-events-auto">
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 pl-1 min-w-0">
-                    <img
-                        src="icone-horizontal-branco-1200.jpeg"
-                        alt="OnTáBaratto — Onde tá barato • Centenário do Sul"
-                        class="h-8 sm:h-9 w-auto object-contain"
-                    />
-                    <span id="headerSubtitle" class="hidden">Onde tá barato • Centenário do Sul</span>
-                </div>
+    <!-- CABEÇALHO SUPERIOR COMPACTO E CLARO -->
+    <header style="padding-top: calc(0.65rem + var(--safe-top));" class="fixed top-0 left-3 right-3 z-30 flex flex-col gap-2 pointer-events-none">
+        <div class="max-w-xl w-full mx-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-gray-200/90 px-3 py-2 flex items-center justify-between gap-2 pointer-events-auto">
+            <div class="flex items-center gap-2 min-w-0">
+                <img
+                    src="icone-horizontal-branco-1200.jpeg"
+                    alt="OnTáBaratto — Onde tá barato • Centenário do Sul"
+                    class="h-8 w-auto object-contain"
+                />
+                <span id="headerSubtitle" class="hidden">Onde tá barato • Centenário do Sul</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                    type="button"
+                    onclick="openCategoryDrawer()"
+                    class="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-extrabold flex items-center gap-1.5 transition"
+                    title="Todas as categorias"
+                >
+                    <i class="fa-solid fa-bars-staggered"></i>
+                    <span>Categorias</span>
+                </button>
 
                 <button
                     type="button"
                     onclick="openMerchantModal('offer')"
-                    class="shrink-0 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-extrabold text-sm px-3.5 py-2 rounded-xl shadow-sm flex items-center gap-1.5 transition"
+                    class="px-3 py-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:brightness-105 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1 shadow-sm transition"
                 >
                     <i class="fa-solid fa-plus"></i>
-                    <span>Oferta</span>
-                </button>
-            </div>
-
-            <div class="relative w-full">
-                <i class="fa-solid fa-magnifying-glass text-gray-400 text-sm absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                <input
-                    type="search"
-                    id="searchInput"
-                    name="ontabaratto_filter_query"
-                    autocomplete="off"
-                    autocorrect="off"
-                    autocapitalize="off"
-                    spellcheck="false"
-                    data-form-type="other"
-                    data-lpignore="true"
-                    placeholder="Buscar produto ou loja (ex: carne, gás)..."
-                    class="w-full bg-gray-100/95 hover:bg-gray-100 focus:bg-white text-sm sm:text-base text-gray-900 rounded-xl pl-10 pr-9 py-2.5 border border-gray-200/80 focus:border-emerald-500 focus:outline-none transition"
-                />
-                <button
-                    type="button"
-                    id="clearSearchBtn"
-                    class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800 text-base p-1"
-                    title="Limpar busca"
-                >
-                    <i class="fa-solid fa-circle-xmark"></i>
+                    <span>Anunciar</span>
                 </button>
             </div>
         </div>
 
-        <!-- ABAS DE CIDADES -->
-        <div id="cityTabsContainer" class="hidden max-w-2xl w-full mx-auto overflow-x-auto no-scrollbar gap-2 pb-0.5 pointer-events-auto"></div>
+        <!-- ABAS DE CIDADES (QUANDO HOUVER MAIS DE UMA) -->
+        <div id="cityTabsContainer" class="hidden max-w-xl w-full mx-auto overflow-x-auto no-scrollbar gap-2 pb-0.5 pointer-events-auto"></div>
 
-        <!-- BARRA RÁPIDA DE CATEGORIAS -->
-        <div id="topCategoryBar" class="max-w-2xl w-full mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 pointer-events-auto"></div>
+        <!-- BARRA RÁPIDA DE CATEGORIAS (VISÍVEL NO MAPA) -->
+        <div id="topCategoryBar" class="max-w-xl w-full mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 pointer-events-auto"></div>
     </header>
 
-    <!-- BOTÃO CENTRALIZAR CIDADE -->
+    <!-- TELA 1: VITRINE PRINCIPAL (ESTILO CARTÕES CENTRALIZADOS DE FÁCIL LEITURA) -->
+    <section
+        id="showcaseViewSection"
+        style="padding-top: calc(5.1rem + var(--safe-top)); padding-bottom: calc(5.4rem + var(--safe-bottom));"
+        class="fixed inset-0 z-20 bg-[#111318] text-white overflow-y-auto px-3.5"
+    >
+        <div class="max-w-xl mx-auto space-y-4">
+            <!-- CARTÃO HERO DO APP (INSPIRADO NA ORGANIZAÇÃO EM BLOCOS) -->
+            <div class="rounded-3xl bg-gradient-to-b from-[#1b1f29] to-[#14171f] border border-white/10 p-5 text-center shadow-2xl space-y-3.5">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/15 border border-orange-400/30 text-amber-300 text-xs font-extrabold tracking-wide">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>OFERTAS ATIVAS • CENTENÁRIO DO SUL</span>
+                </div>
+
+                <div class="flex justify-center">
+                    <div class="w-24 h-24 rounded-2xl bg-white p-2 shadow-lg border-2 border-amber-400 flex items-center justify-center">
+                        <img
+                            src="icone-atalho-192.jpeg"
+                            alt="OnTáBaratto"
+                            class="w-full h-full object-contain rounded-xl"
+                        />
+                    </div>
+                </div>
+
+                <div>
+                    <h1 class="text-2xl font-black text-white tracking-tight">OnTáBaratto</h1>
+                    <p class="text-sm text-gray-300 mt-0.5">Onde tá barato perto de você agora</p>
+                </div>
+
+                <!-- BUSCA GRANDE E DIRETA -->
+                <div class="relative w-full text-left">
+                    <i class="fa-solid fa-magnifying-glass text-gray-400 text-base absolute left-4 top-1/2 -translate-y-1/2"></i>
+                    <input
+                        type="search"
+                        id="searchInput"
+                        name="ontabaratto_filter_query"
+                        autocomplete="off"
+                        autocorrect="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        data-form-type="other"
+                        data-lpignore="true"
+                        placeholder="O que você procura hoje? (ex: carne, gás, pizza)"
+                        class="w-full bg-[#242936] focus:bg-[#2b3142] text-base text-white placeholder-gray-400 rounded-2xl pl-11 pr-10 py-3.5 border border-white/10 focus:border-amber-400 focus:outline-none transition"
+                    />
+                    <button
+                        type="button"
+                        id="clearSearchBtn"
+                        class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-lg p-1"
+                        title="Limpar busca"
+                    >
+                        <i class="fa-solid fa-circle-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- AÇÕES RÁPIDAS EM BLOCOS LARGOS -->
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button
+                        type="button"
+                        onclick="switchPrimaryTab('map')"
+                        class="py-3.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition"
+                    >
+                        <i class="fa-solid fa-map-location-dot text-base"></i>
+                        <span>Ver no Mapa</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onclick="switchPrimaryTab('list')"
+                        class="py-3.5 px-3 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-[0.99] text-white font-extrabold text-sm border border-white/10 flex items-center justify-center gap-2 transition"
+                    >
+                        <i class="fa-solid fa-list-ul text-amber-400 text-base"></i>
+                        <span>Ver Lista Completa</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- CATEGORIAS RÁPIDAS EM BLOCOS -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between px-1">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Categorias</span>
+                    <button type="button" onclick="openCategoryDrawer()" class="text-xs font-bold text-amber-400 hover:underline">
+                        Ver todas →
+                    </button>
+                </div>
+                <div id="showcaseCategoryGrid" class="grid grid-cols-3 gap-2"></div>
+            </div>
+
+            <!-- DESTAQUES DO DIA -->
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between px-1">
+                    <h2 class="text-base font-extrabold text-white">🔥 Ofertas em Destaque</h2>
+                    <span id="showcaseOffersCounter" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                        0 ofertas
+                    </span>
+                </div>
+                <div id="showcaseHighlightsList" class="space-y-3"></div>
+            </div>
+
+            <!-- CARTÃO PARA LOJISTAS -->
+            <div class="rounded-3xl bg-[#1b1f29] border border-white/10 p-4 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="text-sm font-extrabold text-white">Tem comércio ou serviço?</div>
+                    <div class="text-xs text-gray-400 mt-0.5">Cadastre sua loja e publique ofertas no mapa.</div>
+                </div>
+                <button
+                    type="button"
+                    onclick="openMerchantModal('offer')"
+                    class="shrink-0 py-3 px-4 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 text-white text-xs font-extrabold shadow-md active:scale-95 transition"
+                >
+                    Publicar Agora
+                </button>
+            </div>
+
+            <footer class="pt-3 pb-2 border-t border-white/10 text-center text-xs text-gray-400">
+                Desenvolvido por Ednaldo Terra - Todos os direitos reservados.
+            </footer>
+        </div>
+    </section>
+
+    <!-- BOTÃO CENTRALIZAR CIDADE (NO MAPA) -->
     <button
         type="button"
+        id="recenterMapBtn"
         onclick="recenterCity()"
         title="Centralizar mapa na cidade"
-        style="bottom: calc(5.25rem + var(--safe-bottom));"
-        class="fixed right-3.5 z-20 w-12 h-12 rounded-full bg-white shadow-lg border border-gray-200 text-gray-800 hover:text-emerald-600 flex items-center justify-center active:scale-95 transition"
+        style="bottom: calc(5.1rem + var(--safe-bottom));"
+        class="hidden fixed right-3.5 z-20 w-12 h-12 rounded-full bg-white shadow-xl border border-gray-200 text-gray-800 hover:text-emerald-600 items-center justify-center active:scale-95 transition"
     >
         <i class="fa-solid fa-crosshairs text-lg"></i>
     </button>
 
-    <!-- BARRA INFERIOR DO APLICATIVO -->
-    <nav class="mobile-bottom-bar fixed bottom-0 left-0 right-0 z-30 px-3 pt-2.5 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-[0_-6px_20px_rgba(0,0,0,0.08)]">
-        <div class="max-w-2xl mx-auto grid grid-cols-3 gap-2 items-center">
+    <!-- VISUALIZAÇÃO EM LISTA -->
+    <section id="listViewSection" style="padding-top: calc(5.2rem + var(--safe-top)); padding-bottom: calc(5.4rem + var(--safe-bottom));" class="hidden fixed inset-0 z-20 bg-[#111318] text-white overflow-y-auto px-3.5 sm:px-6">
+        <div class="max-w-4xl mx-auto">
+            <div class="flex items-center justify-between mb-3.5 bg-[#1b1f29] border border-white/10 rounded-2xl px-4 py-3">
+                <h2 id="listViewTitle" class="text-base sm:text-lg font-extrabold text-white">Ofertas em Centenário do Sul</h2>
+                <button type="button" onclick="resetDemoData()" class="text-xs sm:text-sm font-bold text-amber-400 hover:underline flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate"></i> Sincronizar
+                </button>
+            </div>
+            <div id="listViewCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+            <footer class="mt-8 pt-4 border-t border-white/10 text-center text-xs text-gray-400">
+                Desenvolvido por Ednaldo Terra - Todos os direitos reservados.
+            </footer>
+        </div>
+    </section>
+
+    <!-- BARRA INFERIOR DE ABAS DO APLICATIVO -->
+    <nav class="mobile-bottom-bar fixed bottom-0 left-0 right-0 z-30 px-3 pt-2 bg-[#161920]/95 backdrop-blur-md border-t border-white/10 shadow-[0_-8px_24px_rgba(0,0,0,0.35)]">
+        <div class="max-w-xl mx-auto grid grid-cols-4 gap-1.5 items-center">
             <button
                 type="button"
-                id="navMapBtn"
-                onclick="ensureMapView()"
-                class="py-2.5 px-2 rounded-xl bg-emerald-50 text-emerald-800 font-extrabold text-sm flex items-center justify-center gap-1.5 transition"
+                id="tabBtnShowcase"
+                onclick="switchPrimaryTab('showcase')"
+                class="app-tab-btn is-active py-2.5 px-1.5 rounded-2xl text-gray-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition"
             >
-                <i class="fa-solid fa-map-location-dot"></i>
+                <i class="fa-solid fa-fire-flame-curved text-sm"></i>
+                <span>Vitrine</span>
+            </button>
+
+            <button
+                type="button"
+                id="tabBtnMap"
+                onclick="switchPrimaryTab('map')"
+                class="app-tab-btn py-2.5 px-1.5 rounded-2xl text-gray-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition"
+            >
+                <i class="fa-solid fa-map-location-dot text-sm"></i>
                 <span>Mapa</span>
             </button>
 
             <button
                 type="button"
-                onclick="toggleViewMode()"
-                class="py-2.5 px-2 rounded-xl bg-gray-900 hover:bg-gray-800 active:scale-95 text-white font-bold text-sm flex items-center justify-center gap-1.5 shadow-sm transition"
+                id="tabBtnList"
+                onclick="switchPrimaryTab('list')"
+                class="app-tab-btn py-2.5 px-1.5 rounded-2xl text-gray-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition relative"
             >
-                <i id="toggleViewIcon" class="fa-solid fa-list-ul text-emerald-400"></i>
+                <span class="inline-flex items-center gap-1">
+                    <i id="toggleViewIcon" class="fa-solid fa-list-ul text-sm"></i>
+                    <span id="totalOffersBadge" class="bg-emerald-600 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full">0</span>
+                </span>
                 <span id="toggleViewText">Lista</span>
-                <span id="totalOffersBadge" class="bg-emerald-600 text-white text-xs font-extrabold px-2 py-0.5 rounded-full">0</span>
             </button>
 
             <button
                 type="button"
+                id="tabBtnPublish"
                 onclick="openMerchantModal('offer')"
-                class="py-2.5 px-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-extrabold text-sm flex items-center justify-center gap-1.5 shadow-sm transition"
+                class="app-tab-btn py-2.5 px-1.5 rounded-2xl text-amber-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition"
             >
-                <i class="fa-solid fa-bullhorn"></i>
+                <i class="fa-solid fa-circle-plus text-sm"></i>
                 <span>Anunciar</span>
             </button>
         </div>
     </nav>
-
-    <!-- VISUALIZAÇÃO EM LISTA -->
-    <section id="listViewSection" style="padding-top: calc(10.2rem + var(--safe-top)); padding-bottom: calc(5.8rem + var(--safe-bottom));" class="hidden fixed inset-0 z-20 bg-gray-100 overflow-y-auto px-3 sm:px-6">
-        <div class="max-w-4xl mx-auto">
-            <div class="flex items-center justify-between mb-3.5">
-                <h2 id="listViewTitle" class="text-lg font-extrabold text-gray-900">Ofertas em Centenário do Sul</h2>
-                <button type="button" onclick="resetDemoData()" class="text-sm font-bold text-emerald-700 hover:underline flex items-center gap-1.5">
-                    <i class="fa-solid fa-rotate"></i> Sincronizar
-                </button>
-            </div>
-            <div id="listViewCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
-            <footer class="mt-8 pt-4 border-t border-gray-200 text-center text-xs text-gray-600">
-                Desenvolvido por Ednaldo Terra - Todos os direitos reservados.
-            </footer>
-        </div>
-    </section>
 
     <!-- CARTÃO INFERIOR DA LOJA (BOTTOM SHEET) -->
     <div id="storeBottomSheet" class="closed fixed bottom-0 left-0 right-0 z-40 max-w-2xl mx-auto bg-white rounded-t-3xl shadow-2xl border-t border-gray-200 p-4 sm:p-5">
@@ -353,16 +479,16 @@
     </div>
 
     <!-- DRAWER LATERAL DE CATEGORIAS -->
-    <div id="categoryDrawerBackdrop" onclick="closeCategoryDrawer()" class="hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px]"></div>
+    <div id="categoryDrawerBackdrop" onclick="closeCategoryDrawer()" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px]"></div>
     <aside id="categoryDrawer" class="closed fixed top-0 bottom-0 left-0 z-50 w-80 max-w-[85vw] bg-white shadow-2xl flex flex-col">
         <div class="p-4 border-b border-gray-100 flex items-center justify-between">
             <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
+                <div class="w-9 h-9 rounded-xl bg-orange-600 text-white flex items-center justify-center">
                     <i class="fa-solid fa-tags text-sm"></i>
                 </div>
                 <div>
                     <div class="text-base font-extrabold text-gray-900">Categorias</div>
-                    <div class="text-xs text-gray-500">Filtrar ofertas no mapa</div>
+                    <div class="text-xs text-gray-500">Filtrar ofertas</div>
                 </div>
             </div>
             <button type="button" onclick="closeCategoryDrawer()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center">
@@ -397,12 +523,12 @@
     </aside>
 
     <!-- MODAL DO LOJISTA (PUBLICAR OFERTA / CADASTRAR LOJA) -->
-    <div id="merchantModal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="merchantModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
             <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
                 <h3 id="merchantModalTitle" class="text-lg font-extrabold text-gray-900">Publicar Oferta no Mapa</h3>
                 <button type="button" onclick="closeMerchantModal()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center">
-                    <i class="fa-solid fa-xmark"></i>
+                    <i class="fa-solid fa-xmark text-base"></i>
                 </button>
             </div>
 
@@ -570,11 +696,11 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-sm font-bold text-gray-700 mb-1">Responsável *</label>
-                            <input type="text" id="newStoreOwner" required placeholder="Seu nome" class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
+                            <input type="text" id="newStoreOwner" required placeholder="Seu nome" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
                         </div>
                         <div>
                             <label class="block text-sm font-bold text-gray-700 mb-1">CPF ou CNPJ válido *</label>
-                            <input type="text" id="newStoreDocument" required inputmode="numeric" placeholder="Apenas números" class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
+                            <input type="text" id="newStoreDocument" required inputmode="numeric" placeholder="Apenas números" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
                         </div>
                     </div>
 
@@ -588,7 +714,7 @@
                                 required
                                 onblur="geocodeStoreAddress(true)"
                                 placeholder="Ex: Av. Vanderlei Antunes de Moraes"
-                                class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                                class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
                             />
                         </div>
                         <div class="col-span-4">
@@ -599,7 +725,7 @@
                                 required
                                 onblur="geocodeStoreAddress(true)"
                                 placeholder="Ex: 540"
-                                class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                                class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
                             />
                         </div>
                     </div>
@@ -678,7 +804,7 @@
     </div>
 
     <!-- MODAL ADMINISTRATIVO -->
-    <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-5 space-y-4 max-h-[88vh] overflow-y-auto text-sm">
             <div class="flex items-center justify-between border-b border-gray-100 pb-3">
                 <h3 class="text-lg font-extrabold text-gray-900">Painel de Gestão</h3>
@@ -713,18 +839,220 @@
     </div>
 
     <!-- TOAST DE NOTIFICAÇÃO -->
-    <div id="toastNotification" style="top: calc(10rem + var(--safe-top));" class="opacity-0 pointer-events-none fixed left-1/2 -translate-x-1/2 z-50 bg-gray-900/95 text-white text-sm font-bold px-4 py-2.5 rounded-full shadow-xl transition-opacity duration-300 max-w-[92vw] text-center">
+    <div id="toastNotification" style="top: calc(5.6rem + var(--safe-top));" class="opacity-0 pointer-events-none fixed left-1/2 -translate-x-1/2 z-50 bg-gray-900/95 text-white text-sm font-bold px-4 py-2.5 rounded-full shadow-xl transition-opacity duration-300 max-w-[92vw] text-center">
         <span id="toastMessage"></span>
     </div>
 
-    <!-- PWA: SERVICE WORKER + POP-UP DE INSTALAÇÃO -->
+    <!-- SCRIPT PRINCIPAL -->
+    <script src="supabase-stores.js"></script>
+
+    <!-- ABAS, VITRINE, SERVICE WORKER E POP-UP DE INSTALAÇÃO -->
     <script>
+        let currentPrimaryTab = "showcase";
         let deferredPwaPrompt = null;
         const PWA_DISMISSED_KEY = "ontabaratto_pwa_dismissed_v1";
 
-        function ensureMapView() {
-            if (typeof viewMode !== "undefined" && viewMode === "list" && typeof toggleViewMode === "function") {
-                toggleViewMode();
+        function setTabButtonState(tabName) {
+            const showcaseBtn = document.getElementById("tabBtnShowcase");
+            const mapBtn = document.getElementById("tabBtnMap");
+            const listBtn = document.getElementById("tabBtnList");
+
+            [showcaseBtn, mapBtn, listBtn].forEach((b) => {
+                if (b) b.classList.remove("is-active");
+            });
+
+            if (tabName === "showcase" && showcaseBtn) showcaseBtn.classList.add("is-active");
+            if (tabName === "map" && mapBtn) mapBtn.classList.add("is-active");
+            if (tabName === "list" && listBtn) listBtn.classList.add("is-active");
+        }
+
+        function switchPrimaryTab(tabName) {
+            currentPrimaryTab = tabName;
+            const showcaseEl = document.getElementById("showcaseViewSection");
+            const listEl = document.getElementById("listViewSection");
+            const topCatBar = document.getElementById("topCategoryBar");
+            const recenterBtn = document.getElementById("recenterMapBtn");
+            const toggleText = document.getElementById("toggleViewText");
+
+            if (typeof closeBottomSheet === "function") closeBottomSheet();
+
+            if (tabName === "showcase") {
+                if (typeof viewMode !== "undefined") viewMode = "map";
+                showcaseEl.classList.remove("hidden");
+                listEl.classList.add("hidden");
+                topCatBar.classList.add("hidden");
+                recenterBtn.classList.add("hidden");
+                recenterBtn.classList.remove("flex");
+                if (toggleText) toggleText.textContent = "Lista";
+                setTabButtonState("showcase");
+                renderShowcaseTab();
+                return;
+            }
+
+            if (tabName === "list") {
+                if (typeof viewMode !== "undefined") viewMode = "list";
+                showcaseEl.classList.add("hidden");
+                listEl.classList.remove("hidden");
+                topCatBar.classList.add("hidden");
+                recenterBtn.classList.add("hidden");
+                recenterBtn.classList.remove("flex");
+                if (toggleText) toggleText.textContent = "Mapa";
+                setTabButtonState("list");
+                if (typeof updateAppUI === "function") updateAppUI();
+                return;
+            }
+
+            // tabName === "map"
+            if (typeof viewMode !== "undefined") viewMode = "map";
+            showcaseEl.classList.add("hidden");
+            listEl.classList.add("hidden");
+            topCatBar.classList.remove("hidden");
+            recenterBtn.classList.remove("hidden");
+            recenterBtn.classList.add("flex");
+            if (toggleText) toggleText.textContent = "Lista";
+            setTabButtonState("map");
+            if (typeof updateAppUI === "function") updateAppUI();
+            if (typeof map !== "undefined" && map) {
+                setTimeout(() => map.invalidateSize(), 160);
+            }
+        }
+
+        function renderShowcaseTab() {
+            const catGrid = document.getElementById("showcaseCategoryGrid");
+            const highlightsList = document.getElementById("showcaseHighlightsList");
+            const counterEl = document.getElementById("showcaseOffersCounter");
+
+            if (!catGrid || !highlightsList || typeof CATEGORIES === "undefined") return;
+
+            const quickCats = CATEGORIES.filter((c) => c.id !== "todas").slice(0, 6);
+            catGrid.innerHTML = quickCats
+                .map((cat) => {
+                    const isSelected = typeof activeCategory !== "undefined" && activeCategory === cat.id;
+                    return `
+                        <button
+                            type="button"
+                            onclick="selectCategory('${cat.id}')"
+                            class="py-3 px-2.5 rounded-2xl border text-left flex items-center gap-2 transition active:scale-[0.98] ${
+                                isSelected
+                                    ? "bg-amber-500 text-white border-amber-400 font-extrabold"
+                                    : "bg-[#1b1f29] hover:bg-[#232836] text-gray-100 border-white/10 font-bold"
+                            }"
+                        >
+                            <span class="text-xl shrink-0">${cat.icon}</span>
+                            <span class="text-xs leading-tight truncate">${cat.label}</span>
+                        </button>
+                    `;
+                })
+                .join("");
+
+            const filteredStores = typeof getFilteredStores === "function" ? getFilteredStores() : [];
+            const allOffers = [];
+            filteredStores.forEach((store) => {
+                (store.filteredOffers || []).forEach((offer) => {
+                    allOffers.push({ ...offer, store });
+                });
+            });
+
+            allOffers.sort((a, b) => {
+                const ha = typeof isStoreHighlighted === "function" && isStoreHighlighted(a.store, a);
+                const hb = typeof isStoreHighlighted === "function" && isStoreHighlighted(b.store, b);
+                if (ha !== hb) return ha ? -1 : 1;
+                return a.price - b.price;
+            });
+
+            if (counterEl) {
+                counterEl.textContent = `${allOffers.length} ${allOffers.length === 1 ? "oferta" : "ofertas"}`;
+            }
+
+            if (allOffers.length === 0) {
+                highlightsList.innerHTML = `
+                    <div class="rounded-3xl bg-[#1b1f29] border border-white/10 p-6 text-center space-y-2">
+                        <div class="text-3xl">🛒</div>
+                        <div class="text-base font-extrabold text-white">Nenhuma oferta encontrada no filtro atual</div>
+                        <p class="text-xs text-gray-400">Toque em "Todas" ou publique a primeira oferta do dia.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            highlightsList.innerHTML = allOffers
+                .slice(0, 8)
+                .map((item) => {
+                    const emoji = (typeof CATEGORY_EMOJI !== "undefined" && CATEGORY_EMOJI[item.category]) || "🏷️";
+                    const priceStr = typeof formatBRL === "function" ? formatBRL(item.price) : `R$ ${Number(item.price).toFixed(2)}`;
+                    const oldStr = item.oldPrice && typeof formatBRL === "function" ? formatBRL(item.oldPrice) : "";
+                    const paid = typeof hasPaidPlan === "function" && hasPaidPlan(item.store);
+                    const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${item.store.lat},${item.store.lng}`;
+
+                    return `
+                        <div class="rounded-3xl bg-[#1b1f29] border border-white/10 p-4 flex items-center justify-between gap-3 shadow-lg">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-14 h-14 rounded-2xl bg-[#252b3a] border border-white/10 flex items-center justify-center text-3xl shrink-0">
+                                    ${emoji}
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="text-base font-extrabold text-white truncate">${item.product}</div>
+                                    <div class="text-xs text-gray-400 truncate mt-0.5">
+                                        <i class="fa-solid fa-store mr-1 text-amber-400"></i>${item.store.name}
+                                    </div>
+                                    <div class="flex items-baseline gap-2 mt-1">
+                                        <span class="text-lg font-black text-emerald-400">${priceStr}</span>
+                                        <span class="text-xs text-gray-400">/ ${item.unit || "un"}</span>
+                                        ${oldStr ? `<span class="text-xs text-gray-500 line-through">${oldStr}</span>` : ""}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col gap-1.5 shrink-0">
+                                <button
+                                    type="button"
+                                    onclick="openStoreFromShowcase('${item.store.id}')"
+                                    class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs transition"
+                                >
+                                    No Mapa
+                                </button>
+                                ${
+                                    paid
+                                        ? `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs text-center transition">Rota</a>`
+                                        : ""
+                                }
+                            </div>
+                        </div>
+                    `;
+                })
+                .join("");
+        }
+
+        function openStoreFromShowcase(storeId) {
+            switchPrimaryTab("map");
+            setTimeout(() => {
+                if (typeof openStoreBottomSheet === "function") {
+                    openStoreBottomSheet(storeId);
+                }
+            }, 220);
+        }
+
+        function hookShowcaseIntoAppUpdates() {
+            if (typeof updateAppUI === "function" && !window._showcaseWrappedUpdateUI) {
+                const origUpdate = updateAppUI;
+                window._showcaseWrappedUpdateUI = true;
+                window.updateAppUI = function () {
+                    origUpdate();
+                    if (currentPrimaryTab === "showcase") {
+                        renderShowcaseTab();
+                    }
+                };
+            }
+
+            if (typeof toggleViewMode === "function" && !window._showcaseWrappedToggle) {
+                window._showcaseWrappedToggle = true;
+                window.toggleViewMode = function () {
+                    if (currentPrimaryTab === "list") {
+                        switchPrimaryTab("map");
+                    } else {
+                        switchPrimaryTab("list");
+                    }
+                };
             }
         }
 
@@ -816,6 +1144,10 @@
         });
 
         window.addEventListener("load", () => {
+            hookShowcaseIntoAppUpdates();
+            switchPrimaryTab("showcase");
+            renderShowcaseTab();
+
             if ("serviceWorker" in navigator) {
                 navigator.serviceWorker.register("./sw.js").catch((err) => {
                     console.warn("Falha ao registar Service Worker:", err);
@@ -827,8 +1159,5 @@
             }
         });
     </script>
-
-    <!-- SCRIPT PRINCIPAL -->
-    <script src="supabase-stores.js"></script>
 </body>
 </html>
