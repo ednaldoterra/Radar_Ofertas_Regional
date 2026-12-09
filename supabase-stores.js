@@ -1409,16 +1409,38 @@ function closeBottomSheet() {
     renderMapPins(getFilteredStores());
 }
 
-function shareStoreOffer(storeName, product, price, auditInfo) {
+async function shareStoreOffer(storeName, product, price, auditInfo) {
+    const appUrl = window.location.origin + window.location.pathname;
     const stampLine = auditInfo ? `\n🕒 ${auditInfo}` : "";
-    const shareText = `🔥 *OnTáBaratto* — Onde tá barato!\n*${product}* por apenas *${price}*\n📍 Local: ${storeName}${stampLine}`;
-    const tempInput = document.createElement("textarea");
-    tempInput.value = shareText;
-    document.body.appendChild(tempInput);
-    tempInput.select();
-    document.execCommand("copy");
-    document.body.removeChild(tempInput);
-    showToast("Oferta copiada com horário para compartilhar!");
+    const shareText =
+        `🔥 *OnTáBaratto* — Onde tá barato!\n` +
+        `*${product}* por apenas *${price}*\n` +
+        `📍 Local: ${storeName}${stampLine}\n` +
+        `${appUrl}`;
+
+    if (navigator.share && navigator.canShare) {
+        try {
+            const resp = await fetch("icone-horizontal-branco-1200.jpeg");
+            const blob = await resp.blob();
+            const file = new File([blob], "icone-horizontal-branco-1200.jpeg", {
+                type: blob.type || "image/jpeg"
+            });
+
+            if (navigator.canShare({ files: [file] })) {
+                await navigator.share({
+                    title: "OnTáBaratto",
+                    text: shareText,
+                    files: [file]
+                });
+                return;
+            }
+        } catch (err) {
+            if (err && err.name === "AbortError") return;
+        }
+    }
+
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+    window.open(waUrl, "_blank", "noopener,noreferrer");
 }
 
 function toggleViewMode() {
