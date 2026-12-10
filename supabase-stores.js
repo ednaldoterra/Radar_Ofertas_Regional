@@ -906,6 +906,14 @@ function evaluateOfferQuota(store) {
         };
     }
 
+    if (pending) {
+        return {
+            allowed: false,
+            pendingVerify: false,
+            message: `Ativação pendente para o plano ${reqCfg.shortLabel}. Faça o Pix, envie o comprovante no WhatsApp e aguarde a ativação pela gestão.`
+        };
+    }
+
     const remainingDays = getTrialRemainingDays(store);
     if (remainingDays <= 0) {
         return {
@@ -916,19 +924,18 @@ function evaluateOfferQuota(store) {
     }
 
     const todayCount = countOffersPublishedToday(store);
-    const pendingNote = pending ? ` • Aguardando ${reqCfg.shortLabel}` : "";
     if (todayCount >= FREE_DAILY_OFFER_LIMIT) {
         return {
             allowed: false,
             pendingVerify: false,
-            message: `Free (${remainingDays}d restantes${pendingNote}): limite de ${FREE_DAILY_OFFER_LIMIT} oferta/dia atingido hoje.`
+            message: `Free (${remainingDays}d restantes): limite de ${FREE_DAILY_OFFER_LIMIT} oferta/dia atingido hoje.`
         };
     }
 
     return {
         allowed: true,
         pendingVerify: false,
-        message: `Free (${remainingDays}d restantes${pendingNote}): ${todayCount}/${FREE_DAILY_OFFER_LIMIT} oferta hoje.`
+        message: `Free (${remainingDays}d restantes): ${todayCount}/${FREE_DAILY_OFFER_LIMIT} oferta hoje.`
     };
 }
 
