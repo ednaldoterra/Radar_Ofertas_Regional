@@ -760,9 +760,24 @@
                         <span>Loja cadastrada! Guarde seu PIN único</span>
                     </div>
                     <p id="createdStoreSummaryText" class="text-xs text-gray-700 leading-relaxed"></p>
-                    <div class="bg-white rounded-2xl border border-emerald-200 py-3 px-4">
-                        <div class="text-[11px] uppercase tracking-wider font-extrabold text-gray-500">PIN DA SUA LOJA</div>
-                        <div id="createdStorePinValue" class="text-3xl font-black tracking-widest text-emerald-700 mt-0.5"></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="bg-white rounded-2xl border border-emerald-200 py-3 px-4 flex flex-col items-center justify-center">
+                            <div class="text-[11px] uppercase tracking-wider font-extrabold text-gray-500">PIN DA SUA LOJA</div>
+                            <div id="createdStorePinValue" class="text-3xl font-black tracking-widest text-emerald-700 mt-0.5"></div>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-amber-300 py-3 px-3.5 flex flex-col items-center justify-center gap-1.5">
+                            <div class="text-[11px] uppercase tracking-wider font-extrabold text-amber-900">CHAVE PIX PAGAMENTO</div>
+                            <div id="createdStorePixDisplay" class="text-xs font-extrabold text-gray-800 break-all leading-tight"></div>
+                            <button
+                                type="button"
+                                id="copyPixKeyBtn"
+                                onclick="copyMerchantPixKey()"
+                                class="w-full py-1.5 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition"
+                            >
+                                <i class="fa-regular fa-copy"></i>
+                                <span id="copyPixKeyBtnText">Copiar Chave Pix</span>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- BLOCO DE ATIVAÇÃO PENDENTE -->
@@ -880,7 +895,7 @@
     </div>
 
     <!-- SCRIPT PRINCIPAL -->
-    <script src="supabase-stores.js?v=20261210"></script>
+    <script src="supabase-stores.js?v=20261210-pix"></script>
 
     <!-- ABAS, VITRINE, SERVICE WORKER E POP-UP DE INSTALAÇÃO -->
     <script>
