@@ -106,8 +106,8 @@ const PLAN_CONFIG = {
     },
     master_1: {
         id: "master_1",
-        label: "Master 1 (15 ofertas • R$ 89,90)",
-        shortLabel: "Master 1 (15 ofertas • R$ 89,90)",
+        label: "Master 1 (15 ofertas • R$ 89,90 mensais)",
+        shortLabel: "Master 1 (15 ofertas • R$ 89,90 mensais)",
         price: 89.9,
         maxActiveOffers: 15,
         dailyLimit: null,
@@ -116,8 +116,8 @@ const PLAN_CONFIG = {
     },
     master_2: {
         id: "master_2",
-        label: "Master 2 (10 ofertas • R$ 59,90)",
-        shortLabel: "Master 2 (10 ofertas • R$ 59,90)",
+        label: "Master 2 (10 ofertas • R$ 59,90 mensais)",
+        shortLabel: "Master 2 (10 ofertas • R$ 59,90 mensais)",
         price: 59.9,
         maxActiveOffers: 10,
         dailyLimit: null,
@@ -126,8 +126,8 @@ const PLAN_CONFIG = {
     },
     basico: {
         id: "basico",
-        label: "Básico (05 ofertas • R$ 39,90)",
-        shortLabel: "Básico (05 ofertas • R$ 39,90)",
+        label: "Básico (05 ofertas • R$ 39,90 mensais)",
+        shortLabel: "Básico (05 ofertas • R$ 39,90 mensais)",
         price: 39.9,
         maxActiveOffers: 5,
         dailyLimit: null,
@@ -308,9 +308,9 @@ function ensurePlanOptionsOrdered(selectEl, includeEmpty = false) {
     const options = [
         ...(includeEmpty ? [`<option value="">Escolha seu Plano *</option>`] : []),
         `<option value="free">Free (90d)</option>`,
-        `<option value="master_1">Master 1 (15 ofertas • R$ 89,90)</option>`,
-        `<option value="master_2">Master 2 (10 ofertas • R$ 59,90)</option>`,
-        `<option value="basico">Básico (05 ofertas • R$ 39,90)</option>`
+        `<option value="master_1">Master 1 (15 ofertas • R$ 89,90 mensais)</option>`,
+        `<option value="master_2">Master 2 (10 ofertas • R$ 59,90 mensais)</option>`,
+        `<option value="basico">Básico (05 ofertas • R$ 39,90 mensais)</option>`
     ];
     selectEl.innerHTML = options.join("");
     if (selectEl.querySelector(`option[value="${currentVal}"]`)) {
