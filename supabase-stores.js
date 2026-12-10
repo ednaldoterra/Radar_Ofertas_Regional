@@ -1,7 +1,7 @@
 const SUPABASE_URL = "https://lbmwslaxxlfwbfifnazj.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_aZDiAg1tWDfPPxOuK7m_Jw_uUHjbTOR";
 const ADMIN_PIN = "2026";
-const SUPPORT_WHATSAPP = "5543999999999";
+const SUPPORT_WHATSAPP = "5543999341218";
 
 const FREE_TRIAL_DAYS = 90;
 const FREE_DAILY_OFFER_LIMIT = 1;
@@ -215,76 +215,42 @@ function getEffectivePlanForStore(store) {
     return normalizePlanId(store.plan);
 }
 
+function ensurePlanOptionsOrdered(selectEl, includeEmpty = false) {
+    if (!selectEl) return;
+    const currentVal = normalizePlanId(selectEl.value || "free");
+    const options = [
+        ...(includeEmpty ? [`<option value="">Escolha seu Plano *</option>`] : []),
+        `<option value="free">Free (90d)</option>`,
+        `<option value="master_1">Master 1 (15 ofertas • R$ 89,90)</option>`,
+        `<option value="master_2">Master 2 (10 ofertas • R$ 59,90)</option>`,
+        `<option value="basico">Básico (05 ofertas • R$ 39,90)</option>`
+    ];
+    selectEl.innerHTML = options.join("");
+    if (selectEl.querySelector(`option[value="${currentVal}"]`)) {
+        selectEl.value = currentVal;
+    }
+}
+
 function ensureDomSupportElements() {
-    const storeForm = document.getElementById("storeForm");
-    if (storeForm && !document.getElementById("newStorePlan")) {
-        const planSelect = document.createElement("select");
-        planSelect.id = "newStorePlan";
-        planSelect.className = "hidden";
-        planSelect.innerHTML = `
-            <option value="free" selected>Free (90d)</option>
-            <option value="master_1">Master 1 (15 ofertas • R$ 89,90)</option>
-            <option value="master_2">Master 2 (10 ofertas • R$ 59,90)</option>
-            <option value="basico">Básico (05 ofertas • R$ 39,90)</option>
-        `;
-        storeForm.appendChild(planSelect);
-    }
+    ensurePlanOptionsOrdered(document.getElementById("newStorePlan"), false);
 
-    if (storeForm && !document.getElementById("createdStorePinBox")) {
-        const pinBox = document.createElement("div");
-        pinBox.id = "createdStorePinBox";
-        pinBox.className = "hidden rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-3";
-        pinBox.innerHTML = `
-            <div class="flex items-center gap-2 text-emerald-900 font-extrabold text-sm">
-                <span>🔑 Loja cadastrada! Guarde seu PIN único</span>
-            </div>
-            <p id="createdStoreSummaryText" class="text-xs text-gray-700 leading-relaxed"></p>
-            <div class="rounded-xl bg-white border border-emerald-200 p-3 text-center">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-gray-500">PIN da sua loja</div>
-                <div id="createdStorePinValue" class="text-2xl font-extrabold text-emerald-700 tracking-widest mt-0.5"></div>
-            </div>
-            <div id="createdStorePendingBox" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2">
-                <div id="createdStorePendingTitle" class="text-xs font-extrabold text-amber-950"></div>
-                <p class="text-[11px] text-amber-900 leading-snug">
-                    Para liberar suas publicações no mapa, envie a solicitação de ativação no WhatsApp do suporte e encaminhe o comprovante de pagamento em seguida.
-                </p>
-                <a id="requestActivationWhatsappLink" href="#" target="_blank" rel="noopener noreferrer"
-                   class="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-sm transition">
-                    <i class="fa-brands fa-whatsapp text-sm"></i>
-                    <span>Solicitar Ativação no WhatsApp</span>
-                </a>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                <a id="sendPinWhatsappLink" href="#" target="_blank" rel="noopener noreferrer"
-                   class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition">
-                    <i class="fa-brands fa-whatsapp text-sm"></i>
-                    <span>Salvar PIN no WhatsApp</span>
-                </a>
-                <button type="button" onclick="continueToOfferAfterPin()"
-                        class="py-2.5 px-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition">
-                    <span>Continuar</span>
-                </button>
-            </div>
-        `;
-        storeForm.parentNode.insertBefore(pinBox, storeForm.nextSibling);
-    }
-
+    const adminUnlockedBox = document.getElementById("adminUnlockedBox");
     const adminStoresList = document.getElementById("adminStoresList");
-    if (adminStoresList && !document.getElementById("adminPendingActivationBox")) {
+    if (adminUnlockedBox && adminStoresList && !document.getElementById("adminPendingActivationBox")) {
         const pendingWrap = document.createElement("div");
         pendingWrap.id = "adminPendingActivationBox";
-        pendingWrap.className = "hidden mb-4 rounded-2xl border border-amber-300 bg-amber-50/90 p-3 space-y-2";
+        pendingWrap.className = "hidden rounded-2xl border border-amber-300 bg-amber-50/90 p-3.5 space-y-2.5";
         pendingWrap.innerHTML = `
             <div class="flex items-center justify-between gap-2">
-                <div class="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
+                <div class="text-xs font-extrabold text-amber-950 uppercase tracking-wider flex items-center gap-1.5">
                     <i class="fa-solid fa-bell text-amber-600"></i>
-                    <span>SOLICITAÇÕES PENDENTES</span>
+                    <span>Solicitações Pendentes</span>
                 </div>
-                <span id="adminPendingCountBadge" class="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-extrabold">0</span>
+                <span id="adminPendingCountBadge" class="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[11px] font-extrabold">0</span>
             </div>
             <div id="adminPendingActivationList" class="space-y-2"></div>
         `;
-        adminStoresList.parentNode.insertBefore(pendingWrap, adminStoresList);
+        adminUnlockedBox.insertBefore(pendingWrap, adminStoresList.parentNode);
     }
 }
 
@@ -584,8 +550,8 @@ function buildWhatsappPinUrl(phoneDigits, storeName, pin) {
     return `https://wa.me/${targetPhone}?text=${text}`;
 }
 
-function buildActivationRequestWhatsappUrl(store) {
-    const reqPlan = getPlanConfig(store.requestedPlan || store.plan);
+function buildActivationRequestWhatsappUrl(store, planOverride = null) {
+    const reqPlan = getPlanConfig(planOverride || store.requestedPlan || store.plan);
     const maskedDoc = maskDocumentForDisplay(store.document);
     const text = encodeURIComponent(
         `Olá! Cadastrei a loja *${store.name}* no *OnTáBaratto* e solicito a ativação do plano *${reqPlan.shortLabel}*.\n` +
@@ -594,6 +560,27 @@ function buildActivationRequestWhatsappUrl(store) {
             `Vou encaminhar o comprovante de pagamento em seguida.`
     );
     return `https://wa.me/${SUPPORT_WHATSAPP}?text=${text}`;
+}
+
+function requestMasterPlanFromSupport(planId) {
+    const cfg = getPlanConfig(planId);
+    const store =
+        storesData.find((s) => String(s.id) === String(identifiedMerchantStoreId)) ||
+        storesData.find((s) => unlockedStoreIds.has(String(s.id))) ||
+        null;
+
+    if (store) {
+        const text = encodeURIComponent(
+            `Olá! Tenho interesse em ativar o *${cfg.shortLabel}* para a loja *${store.name}* no *OnTáBaratto* (PIN: *${store.storePin}*).`
+        );
+        window.open(`https://wa.me/${SUPPORT_WHATSAPP}?text=${text}`, "_blank", "noopener,noreferrer");
+        return;
+    }
+
+    const text = encodeURIComponent(
+        `Olá Sistema Terra! Gostaria de solicitar a ativação do *${cfg.shortLabel}* no aplicativo *OnTáBaratto*.`
+    );
+    window.open(`https://wa.me/${SUPPORT_WHATSAPP}?text=${text}`, "_blank", "noopener,noreferrer");
 }
 
 function buildAdminStoreWhatsappUrl(store) {
@@ -866,22 +853,34 @@ function updateStoreLimitBanner() {
     const textEl = document.getElementById("storeLimitText");
     const submitBtn = document.getElementById("publishOfferSubmitBtn");
     const freeNoticeEl = document.getElementById("freePlanNoEditNotice");
+    const pendingWaBtn = document.getElementById("pendingActivationWhatsappBtn");
 
     textEl.textContent = info.message;
+
+    if (pendingWaBtn) {
+        if (store && isActivationPending(store)) {
+            pendingWaBtn.href = buildActivationRequestWhatsappUrl(store);
+            pendingWaBtn.classList.remove("hidden");
+            pendingWaBtn.classList.add("flex");
+        } else {
+            pendingWaBtn.classList.add("hidden");
+            pendingWaBtn.classList.remove("flex");
+        }
+    }
 
     const showFreeNotice = Boolean(store && !hasPaidPlan(store));
     freeNoticeEl.classList.toggle("hidden", !showFreeNotice);
 
     if (info.pendingVerify) {
-        banner.className = "rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-xs text-gray-700";
+        banner.className = "rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-xs text-gray-700 space-y-2";
         submitBtn.disabled = true;
         submitBtn.classList.add("opacity-50", "cursor-not-allowed");
     } else if (info.allowed) {
-        banner.className = "rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-950";
+        banner.className = "rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-950 space-y-2";
         submitBtn.disabled = false;
         submitBtn.classList.remove("opacity-50", "cursor-not-allowed");
     } else {
-        banner.className = "rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 font-semibold";
+        banner.className = "rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 font-semibold space-y-2";
         submitBtn.disabled = true;
         submitBtn.classList.add("opacity-50", "cursor-not-allowed");
     }
@@ -1832,27 +1831,40 @@ function switchMerchantTab(tab) {
     ensureDomSupportElements();
     const tabOfferBtn = document.getElementById("tabOfferBtn");
     const tabStoreBtn = document.getElementById("tabStoreBtn");
+    const tabSupportBtn = document.getElementById("tabSupportBtn");
 
-    const activeCls = "py-2 rounded-lg text-xs font-extrabold bg-white text-emerald-700 shadow-sm transition";
-    const idleCls = "py-2 rounded-lg text-xs font-bold text-gray-600 hover:text-gray-900 transition";
+    const activeCls = "py-2.5 rounded-lg text-xs font-extrabold bg-white text-emerald-700 shadow-sm transition";
+    const idleCls = "py-2.5 rounded-lg text-xs font-bold text-gray-600 hover:text-gray-900 transition";
 
-    tabOfferBtn.className = tab === "offer" ? activeCls : idleCls;
-    tabStoreBtn.className = tab === "store" ? activeCls : idleCls;
+    if (tabOfferBtn) tabOfferBtn.className = tab === "offer" ? activeCls : idleCls;
+    if (tabStoreBtn) tabStoreBtn.className = tab === "store" ? activeCls : idleCls;
+    if (tabSupportBtn) tabSupportBtn.className = tab === "support" ? activeCls : idleCls;
 
-    document.getElementById("offerForm").classList.toggle("hidden", tab !== "offer");
+    const offerFormEl = document.getElementById("offerForm");
+    const storeFormEl = document.getElementById("storeForm");
+    const pinBoxEl = document.getElementById("createdStorePinBox");
+    const supportBoxEl = document.getElementById("supportTabBox");
+
+    if (offerFormEl) offerFormEl.classList.toggle("hidden", tab !== "offer");
+    if (supportBoxEl) supportBoxEl.classList.toggle("hidden", tab !== "support");
+
     const isStoreTab = tab === "store";
     const hasPendingPinScreen = Boolean(pendingNewStoreAfterPin);
-    document.getElementById("storeForm").classList.toggle("hidden", !isStoreTab || hasPendingPinScreen);
-    document.getElementById("createdStorePinBox").classList.toggle("hidden", !isStoreTab || !hasPendingPinScreen);
+    if (storeFormEl) storeFormEl.classList.toggle("hidden", !isStoreTab || hasPendingPinScreen);
+    if (pinBoxEl) pinBoxEl.classList.toggle("hidden", !isStoreTab || !hasPendingPinScreen);
 
     if (tab === "offer") {
         document.getElementById("merchantModalTitle").textContent = "Publicar Oferta no Mapa";
         updateStoreLimitBanner();
-    } else {
-        document.getElementById("merchantModalTitle").textContent = "Cadastrar Loja no Mapa";
+    } else if (tab === "store") {
+        document.getElementById("merchantModalTitle").textContent = hasPendingPinScreen
+            ? "PIN e Ativação da Loja"
+            : "Cadastrar Loja no Mapa";
         if (!hasPendingPinScreen) {
             initPickerMap();
         }
+    } else if (tab === "support") {
+        document.getElementById("merchantModalTitle").textContent = "Suporte & Planos";
     }
 }
 
@@ -2018,7 +2030,12 @@ async function handleCreateStore(event) {
     const lat = parseFloat(document.getElementById("newStoreLat").value);
     const lng = parseFloat(document.getElementById("newStoreLng").value);
     const planSelectEl = document.getElementById("newStorePlan");
-    const chosenPlan = normalizePlanId(planSelectEl ? planSelectEl.value : "free");
+    const rawPlanValue = planSelectEl ? planSelectEl.value : "free";
+    if (!rawPlanValue) {
+        showToast("Escolha um plano antes de salvar a loja.");
+        return;
+    }
+    const chosenPlan = normalizePlanId(rawPlanValue);
     const accepted = document.getElementById("newStoreAcceptTerms").checked;
 
     if (!isValidCpfOrCnpjDigits(rawDoc)) {
@@ -2162,15 +2179,23 @@ async function handleCreateStore(event) {
         newStore.storePin
     );
 
-    const pendingBoxEl = document.getElementById("createdStorePendingBox");
-    if (pendingActivation) {
-        const reqCfg = getPlanConfig(newStore.requestedPlan);
-        document.getElementById("createdStorePendingTitle").textContent =
-            `👑 Ativação Pendente • Plano ${reqCfg.shortLabel}`;
-        document.getElementById("requestActivationWhatsappLink").href = buildActivationRequestWhatsappUrl(newStore);
-        pendingBoxEl.classList.remove("hidden");
-    } else {
-        pendingBoxEl.classList.add("hidden");
+    const masterBoxEl = document.getElementById("createdStoreMasterActivationBox");
+    const masterTitleEl = document.getElementById("createdStoreMasterTitle");
+    const masterWaLinkEl = document.getElementById("requestMasterWhatsappLink");
+
+    if (masterBoxEl) {
+        if (pendingActivation) {
+            const reqCfg = getPlanConfig(newStore.requestedPlan);
+            if (masterTitleEl) {
+                masterTitleEl.textContent = `Ativação Pendente • Plano ${reqCfg.shortLabel}`;
+            }
+            if (masterWaLinkEl) {
+                masterWaLinkEl.href = buildActivationRequestWhatsappUrl(newStore);
+            }
+            masterBoxEl.classList.remove("hidden");
+        } else {
+            masterBoxEl.classList.add("hidden");
+        }
     }
 
     switchMerchantTab("store");
@@ -2322,6 +2347,9 @@ function renderAdminStoresList() {
     const pendingList = document.getElementById("adminPendingActivationList");
     const pendingBadge = document.getElementById("adminPendingCountBadge");
 
+    const legacyMasterSection = document.getElementById("adminPendingMasterSection");
+    if (legacyMasterSection) legacyMasterSection.classList.add("hidden");
+
     if (pendingBox && pendingList && pendingBadge) {
         pendingBadge.textContent = String(pendingStores.length);
         pendingBox.classList.toggle("hidden", pendingStores.length === 0);
@@ -2385,7 +2413,7 @@ function renderAdminStoresList() {
                         <div class="font-bold text-gray-900 truncate">${st.name}</div>
                         <div class="text-[11px] ${pending ? "text-amber-800 font-semibold" : "text-gray-500"} truncate">${statusLabel}${maskedDoc ? ` • Doc: ${maskedDoc}` : ""}${pinLabel}</div>
                     </div>
-                    <select onchange="changeStorePlan('${st.id}', this.value)" class="shrink-0 rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-bold">
+                    <select onchange="changeStorePlan('${st.id}', this.value)" class="shrink-0 rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-bold max-w-[175px]">
                         <option value="free" ${selectedOptionValue === "free" ? "selected" : ""}>Free (90d)</option>
                         <option value="master_1" ${selectedOptionValue === "master_1" ? "selected" : ""}>Master 1 (15 ofertas • R$ 89,90)</option>
                         <option value="master_2" ${selectedOptionValue === "master_2" ? "selected" : ""}>Master 2 (10 ofertas • R$ 59,90)</option>
