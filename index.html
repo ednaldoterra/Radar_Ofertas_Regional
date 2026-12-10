@@ -131,15 +131,6 @@
             transform: translateX(0);
         }
 
-        #pwaInstallBanner {
-            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
-        }
-        #pwaInstallBanner.is-hidden {
-            transform: translateY(24px);
-            opacity: 0;
-            pointer-events: none;
-        }
-
         .mobile-bottom-bar {
             padding-bottom: calc(0.6rem + var(--safe-bottom));
         }
@@ -156,44 +147,43 @@
     <!-- MAPA PRINCIPAL -->
     <div id="map"></div>
 
-    <!-- BANNER DISCRETO DE INSTALAÇÃO PWA -->
+    <!-- POP-UP DE INSTALAÇÃO PWA (APENAS QUANDO HÁ INSTALADOR NATIVO) -->
     <div
-        id="pwaInstallBanner"
-        style="bottom: calc(4.8rem + var(--safe-bottom));"
-        class="is-hidden fixed left-3 right-3 z-40 max-w-xl mx-auto rounded-2xl bg-[#1b1f29]/95 backdrop-blur-md text-white border border-amber-400/35 shadow-2xl p-3"
+        id="pwaInstallModal"
+        class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
     >
-        <div class="flex items-center justify-between gap-2.5">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <img
-                    src="icone-atalho-192.jpeg"
-                    alt="OnTáBaratto"
-                    class="w-10 h-10 rounded-xl object-contain bg-black p-0.5 border border-amber-400/50 shrink-0"
-                />
-                <div class="min-w-0">
-                    <div class="text-xs font-black text-amber-300 truncate">Instalar OnTáBaratto</div>
-                    <div id="pwaBannerSubtitle" class="text-[11px] text-gray-300 leading-tight">
-                        Adicionar à tela inicial
-                    </div>
+        <div class="bg-[#1b1f29] text-white w-full max-w-sm rounded-3xl border border-amber-400/35 shadow-2xl p-5 text-center space-y-4">
+            <div class="flex justify-center">
+                <div class="w-16 h-16 rounded-2xl bg-white p-1.5 shadow-lg border-2 border-amber-400 flex items-center justify-center">
+                    <img
+                        src="icone-atalho-192.jpeg"
+                        alt="OnTáBaratto"
+                        class="w-full h-full object-contain rounded-xl"
+                    />
                 </div>
             </div>
 
-            <div class="flex items-center gap-1.5 shrink-0">
+            <div class="space-y-1">
+                <h3 class="text-lg font-black text-white">Instalar OnTáBaratto</h3>
+                <p class="text-xs text-gray-300">Acesse as ofertas da cidade direto da tela inicial.</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                    type="button"
+                    onclick="dismissPwaInstallModal(true)"
+                    class="py-3 px-3 rounded-2xl bg-white/10 hover:bg-white/15 text-gray-200 font-bold text-xs transition"
+                >
+                    Agora não
+                </button>
                 <button
                     type="button"
                     id="pwaInstallConfirmBtn"
                     onclick="triggerPwaInstall()"
-                    class="px-3 py-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:brightness-110 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition"
+                    class="py-3 px-3 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 hover:brightness-110 active:scale-95 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md transition"
                 >
                     <i class="fa-solid fa-download"></i>
                     <span>Instalar</span>
-                </button>
-                <button
-                    type="button"
-                    onclick="dismissPwaInstallBanner(true)"
-                    class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center transition"
-                    title="Fechar"
-                >
-                    <i class="fa-solid fa-xmark text-xs"></i>
                 </button>
             </div>
         </div>
@@ -813,11 +803,11 @@
     <!-- SCRIPT PRINCIPAL -->
     <script src="supabase-stores.js"></script>
 
-    <!-- ABAS, VITRINE, SERVICE WORKER E BANNER DE INSTALAÇÃO -->
+    <!-- ABAS, VITRINE, SERVICE WORKER E POP-UP DE INSTALAÇÃO -->
     <script>
         let currentPrimaryTab = "showcase";
         let deferredPwaPrompt = null;
-        let pwaBannerShownOnVisit = false;
+        let pwaModalShownOnVisit = false;
         const PWA_DISMISSED_KEY = "ontabaratto_pwa_dismissed_v1";
 
         function setTabButtonState(tabName) {
@@ -1039,17 +1029,17 @@
             }
         }
 
-        function openPwaInstallBanner() {
+        function openPwaInstallModal() {
             if (isAppAlreadyInstalled() || hasDismissedPwaRecently() || !deferredPwaPrompt) return;
-            const banner = document.getElementById("pwaInstallBanner");
-            if (!banner) return;
-            pwaBannerShownOnVisit = true;
-            banner.classList.remove("is-hidden");
+            const modal = document.getElementById("pwaInstallModal");
+            if (!modal) return;
+            pwaModalShownOnVisit = true;
+            modal.classList.remove("hidden");
         }
 
-        function dismissPwaInstallBanner(permanent) {
-            const banner = document.getElementById("pwaInstallBanner");
-            if (banner) banner.classList.add("is-hidden");
+        function dismissPwaInstallModal(permanent) {
+            const modal = document.getElementById("pwaInstallModal");
+            if (modal) modal.classList.add("hidden");
             if (permanent) {
                 try {
                     localStorage.setItem(PWA_DISMISSED_KEY, String(Date.now()));
@@ -1059,31 +1049,31 @@
 
         async function triggerPwaInstall() {
             if (!deferredPwaPrompt) {
-                dismissPwaInstallBanner(false);
+                dismissPwaInstallModal(false);
                 return;
             }
 
             const promptEvent = deferredPwaPrompt;
             deferredPwaPrompt = null;
+            dismissPwaInstallModal(false);
             promptEvent.prompt();
             try {
                 await promptEvent.userChoice;
             } catch (_) {}
-            dismissPwaInstallBanner(false);
         }
 
         window.addEventListener("beforeinstallprompt", (e) => {
             e.preventDefault();
             deferredPwaPrompt = e;
 
-            if (!isAppAlreadyInstalled() && !hasDismissedPwaRecently() && !pwaBannerShownOnVisit) {
-                setTimeout(() => openPwaInstallBanner(), 400);
+            if (!isAppAlreadyInstalled() && !hasDismissedPwaRecently() && !pwaModalShownOnVisit) {
+                setTimeout(() => openPwaInstallModal(), 400);
             }
         });
 
         window.addEventListener("appinstalled", () => {
             deferredPwaPrompt = null;
-            dismissPwaInstallBanner(true);
+            dismissPwaInstallModal(true);
         });
 
         window.addEventListener("load", () => {
@@ -1100,4 +1090,3 @@
     </script>
 </body>
 </html>
-```[cite: 2]
