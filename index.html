@@ -1,69 +1,108 @@
-<!DOCTYPE html>
+"""<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>OnTáBaratto — Onde tá barato • Centenário do Sul</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0b0f17">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>OnTáBaratto — Ofertas Reais no Mapa</title>
 
-    <!-- Open Graph / WhatsApp Link Preview -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://ednaldoterra.github.io/Radar_Ofertas_Regional/" />
-    <meta property="og:title" content="OnTáBaratto — Onde tá barato • Centenário do Sul" />
-    <meta property="og:description" content="Ofertas locais no mapa em tempo real em Centenário do Sul." />
-    <meta property="og:image" content="https://ednaldoterra.github.io/Radar_Ofertas_Regional/icone-horizontal-branco-1200.jpeg" />
-    <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="400" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://ednaldoterra.github.io/Radar_Ofertas_Regional/icone-horizontal-branco-1200.jpeg" />
-
-    <!-- Ícones e PWA -->
-    <link rel="icon" href="icone-atalho-192.jpeg" type="image/jpeg" />
-    <link rel="apple-touch-icon" sizes="180x180" href="icone-atalho-180.jpeg" />
-    <link rel="manifest" href="manifest.json" />
-    <meta name="theme-color" content="#ea580c" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="OnTáBaratto" />
-
-    <!-- Tailwind CSS -->
-    <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=4XK1Oo5heBpx5NwLuVH_RSFScYjbHv8crYpJUPz1xeZgHCXlE8xZ6AVIn4JZnjcizhzKZH7MJeTH8_OAkvZ_yI70_-k57_2F6773ssEyWYsPT35lJBE6fk37g3-dO_xUtEn8u1AAokn30I-V_dKyIFQfsEigS9jTyOmcoaH762VkgHOnua2YEX5jcljM2y8q2mwCArHgAsdBAT-_v3clMi4KM0UN6ZKBGP1vTYNQkb8d373Co2HpTMZa4XFI6EgIVcyES1QRiJ8fDVjj9RZTe4rwWwlUURSXrS2TSaZPkzcne-lVFaIIpMzBSyP_giXW" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-
-    <!-- Leaflet CSS & JS -->
+    <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-    <!-- Supabase JS v2 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <style>
-        :root {
-            --safe-top: env(safe-area-inset-top, 0px);
-            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+        * {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
         }
 
         html, body {
-            height: 100%;
             margin: 0;
             padding: 0;
+            height: 100%;
+            width: 100%;
             overflow: hidden;
-            overscroll-behavior: none;
-            -webkit-tap-highlight-color: transparent;
-            font-size: 16px;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: #111318;
+            background: #0b0f17;
+            color: #f8fafc;
         }
 
         #map {
-            position: fixed;
-            inset: 0;
-            width: 100%;
             height: 100%;
+            width: 100%;
             z-index: 1;
+            background: #141923;
+        }
+
+        .leaflet-tile-pane {
+            filter: brightness(0.88) contrast(1.06) saturate(0.95);
+        }
+
+        /* Proteção estrita contra preenchimento automático do navegador / gestor de senhas */
+        .no-autofill-input {
+            background-color: #242936 !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            caret-color: #ffffff !important;
+        }
+
+        .no-autofill-input::placeholder {
+            color: #9ca3af !important;
+            -webkit-text-fill-color: #9ca3af !important;
+            opacity: 1;
+        }
+
+        .no-autofill-input:-webkit-autofill,
+        .no-autofill-input:-webkit-autofill:hover,
+        .no-autofill-input:-webkit-autofill:focus,
+        .no-autofill-input:-webkit-autofill:active {
+            -webkit-box-shadow: 0 0 0 1000px #242936 inset !important;
+            box-shadow: 0 0 0 1000px #242936 inset !important;
+            -webkit-text-fill-color: #ffffff !important;
+            caret-color: #ffffff !important;
+            transition: background-color 99999s ease-in-out 0s;
+        }
+
+        .no-autofill-input::-ms-reveal,
+        .no-autofill-input::-ms-clear,
+        .no-autofill-input::-webkit-search-cancel-button,
+        .no-autofill-input::-webkit-search-decoration,
+        .no-autofill-input::-webkit-search-results-button,
+        .no-autofill-input::-webkit-search-results-decoration {
+            display: none !important;
+            -webkit-appearance: none !important;
+        }
+
+        .offer-pin {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 11px;
+            border-radius: 999px;
+            background: #ffffff;
+            border: 2.5px solid #16a34a;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+            transform: translate(-50%, -100%);
+            white-space: nowrap;
+            cursor: pointer;
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .offer-pin:hover {
+            transform: translate(-50%, -106%) scale(1.05);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.34);
+        }
+
+        .offer-pin.featured {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border-color: #d97706;
+            box-shadow: 0 10px 24px rgba(217, 119, 6, 0.35);
         }
 
         .no-scrollbar::-webkit-scrollbar {
@@ -74,1154 +113,657 @@
             scrollbar-width: none;
         }
 
-        .custom-pin-wrapper {
-            background: transparent !important;
-            border: none !important;
-        }
-
-        .offer-pin {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: #ffffff;
-            border: 2.5px solid #10b981;
-            border-radius: 9999px;
-            padding: 6px 12px 6px 6px;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
-            transform: translate(-50%, -100%);
-            white-space: nowrap;
-            cursor: pointer;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
-        }
-
-        .offer-pin:hover,
-        .offer-pin.active {
-            transform: translate(-50%, -104%) scale(1.06);
-            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.32);
-            z-index: 999;
-        }
-
-        .offer-pin.featured {
-            border-color: #f59e0b;
-            background: #fffbeb;
-        }
-
-        #storeBottomSheet {
+        .bottom-sheet {
             transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-            padding-bottom: calc(5.2rem + var(--safe-bottom));
         }
-        #storeBottomSheet.closed {
+        .bottom-sheet.closed {
             transform: translateY(105%);
-            pointer-events: none;
         }
-        #storeBottomSheet.open {
+        .bottom-sheet.open {
             transform: translateY(0);
-            pointer-events: auto;
         }
 
-        #categoryDrawer {
-            transition: transform 0.25s ease;
-            padding-top: var(--safe-top);
-            padding-bottom: var(--safe-bottom);
+        .drawer-panel {
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
         }
-        #categoryDrawer.closed {
-            transform: translateX(-105%);
+        .drawer-panel.closed {
+            transform: translateX(-100%);
         }
-        #categoryDrawer.open {
+        .drawer-panel.open {
             transform: translateX(0);
         }
 
-        .mobile-bottom-bar {
-            padding-bottom: calc(0.6rem + var(--safe-bottom));
-        }
-
-        .app-tab-btn.is-active {
-            background: linear-gradient(135deg, #ea580c, #f59e0b);
-            color: #ffffff;
-            box-shadow: 0 6px 16px rgba(234, 88, 12, 0.35);
+        #pickerMap {
+            height: 210px;
+            width: 100%;
+            border-radius: 14px;
+            z-index: 1;
         }
     </style>
 </head>
-<body class="select-none text-gray-900">
+<body>
+    <div id="appShell" class="relative w-full h-full overflow-hidden select-none bg-[#0b0f17]">
+        <div id="map"></div>
 
-    <!-- MAPA PRINCIPAL -->
-    <div id="map"></div>
-
-    <!-- POP-UP DE INSTALAÇÃO PWA -->
-    <div
-        id="pwaInstallModal"
-        class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
-    >
-        <div class="bg-[#1b1f29] text-white w-full max-w-sm rounded-3xl border border-amber-400/35 shadow-2xl p-5 text-center space-y-4">
-            <div class="flex justify-center">
-                <div class="w-16 h-16 rounded-2xl bg-white p-1.5 shadow-lg border-2 border-amber-400 flex items-center justify-center">
-                    <img
-                        src="icone-atalho-192.jpeg"
-                        alt="OnTáBaratto"
-                        class="w-full h-full object-contain rounded-xl"
-                    />
-                </div>
-            </div>
-
-            <div class="space-y-1">
-                <h3 class="text-lg font-black text-white">Instalar OnTáBaratto</h3>
-                <p class="text-xs text-gray-300">Acesse as ofertas da cidade direto da tela inicial.</p>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2.5 pt-1">
-                <button
-                    type="button"
-                    onclick="dismissPwaInstallModal(false)"
-                    class="py-3 px-3 rounded-2xl bg-white/10 hover:bg-white/15 text-gray-200 font-bold text-xs transition"
-                >
-                    Agora não
-                </button>
-                <button
-                    type="button"
-                    id="pwaInstallConfirmBtn"
-                    onclick="triggerPwaInstall()"
-                    class="py-3 px-3 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 hover:brightness-110 active:scale-95 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md transition"
-                >
-                    <i class="fa-solid fa-download"></i>
-                    <span>Instalar</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- CABEÇALHO SUPERIOR COMPACTO E CLARO -->
-    <header style="padding-top: calc(0.65rem + var(--safe-top));" class="fixed top-0 left-3 right-3 z-30 flex flex-col gap-2 pointer-events-none">
-        <div class="max-w-xl w-full mx-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-gray-200/90 px-2.5 py-2 flex items-center justify-between gap-2 pointer-events-auto">
-            <div class="flex items-center gap-1.5 min-w-0">
-                <img
-                    src="icone-horizontal-branco-1200.jpeg"
-                    alt="OnTáBaratto — Onde tá barato • Centenário do Sul"
-                    class="h-7 sm:h-8 w-auto object-contain"
-                />
-                <span id="headerSubtitle" class="hidden">Onde tá barato • Centenário do Sul</span>
-            </div>
-
-            <div class="flex items-center gap-1.5 shrink-0">
-                <button
-                    type="button"
-                    onclick="openCategoryDrawer()"
-                    class="px-2.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-extrabold flex items-center gap-1 transition"
-                    title="Todas as categorias"
-                >
-                    <i class="fa-solid fa-bars-staggered"></i>
-                    <span>Categorias</span>
-                </button>
-
-                <button
-                    type="button"
-                    onclick="openMerchantModal('offer')"
-                    class="px-3 py-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:brightness-105 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1 shadow-sm transition"
-                >
-                    <i class="fa-solid fa-plus"></i>
-                    <span>Postar Oferta</span>
-                </button>
-            </div>
-        </div>
-
-        <!-- ABAS DE CIDADES -->
-        <div id="cityTabsContainer" class="hidden max-w-xl w-full mx-auto overflow-x-auto no-scrollbar gap-2 pb-0.5 pointer-events-auto"></div>
-
-        <!-- BARRA RÁPIDA DE CATEGORIAS (VISÍVEL NO MAPA) -->
-        <div id="topCategoryBar" class="max-w-xl w-full mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 pointer-events-auto"></div>
-    </header>
-
-    <!-- TELA 1: VITRINE PRINCIPAL -->
-    <section
-        id="showcaseViewSection"
-        style="padding-top: calc(5.1rem + var(--safe-top)); padding-bottom: calc(5.4rem + var(--safe-bottom));"
-        class="fixed inset-0 z-20 bg-[#111318] text-white overflow-y-auto px-3.5"
-    >
-        <div class="max-w-xl mx-auto space-y-4">
-            <div class="rounded-3xl bg-gradient-to-b from-[#1b1f29] to-[#14171f] border border-white/10 p-5 text-center shadow-2xl space-y-3.5">
-                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/15 border border-orange-400/30 text-amber-300 text-xs font-extrabold tracking-wide">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>OFERTAS ATIVAS • CENTENÁRIO DO SUL</span>
-                </div>
-
-                <div class="flex justify-center">
-                    <div class="w-24 h-24 rounded-2xl bg-white p-2 shadow-lg border-2 border-amber-400 flex items-center justify-center">
-                        <img
-                            src="icone-atalho-192.jpeg"
-                            alt="OnTáBaratto"
-                            class="w-full h-full object-contain rounded-xl"
-                        />
-                    </div>
-                </div>
-
-                <div>
-                    <h1 class="text-2xl font-black text-white tracking-tight">OnTáBaratto</h1>
-                    <p class="text-sm text-gray-300 mt-0.5">Onde tá barato perto de você agora</p>
-                </div>
-
-                <div class="relative w-full text-left">
-                    <i class="fa-solid fa-magnifying-glass text-gray-400 text-base absolute left-4 top-1/2 -translate-y-1/2"></i>
-                    <input
-                        type="search"
-                        id="searchInput"
-                        name="ontabaratto_filter_query"
-                        autocomplete="off"
-                        autocorrect="off"
-                        autocapitalize="off"
-                        spellcheck="false"
-                        data-form-type="other"
-                        data-lpignore="true"
-                        placeholder="O que você procura hoje? (ex: carne, gás, pizza)"
-                        class="w-full bg-[#242936] focus:bg-[#2b3142] text-base text-white placeholder-gray-400 rounded-2xl pl-11 pr-10 py-3.5 border border-white/10 focus:border-amber-400 focus:outline-none transition"
-                    />
+        <!-- Barra superior da vitrine com proteção contra preenchimento automático -->
+        <div id="topFloatingBar" class="fixed top-0 left-0 right-0 z-20 px-3 pt-3 pb-2 pointer-events-none">
+            <div class="max-w-3xl mx-auto space-y-2 pointer-events-auto">
+                <div class="flex items-center gap-2">
                     <button
                         type="button"
-                        id="clearSearchBtn"
-                        class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-lg p-1"
-                        title="Limpar busca"
+                        onclick="openCategoryDrawer()"
+                        aria-label="Abrir menu de categorias"
+                        class="w-11 h-11 rounded-2xl bg-[#1b1f29]/95 backdrop-blur-md shadow-lg border border-white/10 flex items-center justify-center text-gray-100 hover:bg-[#242936] active:scale-95 transition shrink-0"
                     >
-                        <i class="fa-solid fa-circle-xmark"></i>
-                    </button>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2.5 pt-1">
-                    <button
-                        type="button"
-                        onclick="switchPrimaryTab('map')"
-                        class="py-3.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition"
-                    >
-                        <i class="fa-solid fa-map-location-dot text-base"></i>
-                        <span>Ver no Mapa</span>
+                        <i class="fa-solid fa-bars text-base"></i>
                     </button>
 
-                    <button
-                        type="button"
-                        onclick="switchPrimaryTab('list')"
-                        class="py-3.5 px-3 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-[0.99] text-white font-extrabold text-sm border border-white/10 flex items-center justify-center gap-2 transition"
-                    >
-                        <i class="fa-solid fa-list-ul text-amber-400 text-base"></i>
-                        <span>Ver Lista Completa</span>
-                    </button>
-                </div>
-
-                <button
-                    type="button"
-                    onclick="openPwaInstallModal(true)"
-                    class="w-full py-3 px-4 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 font-extrabold text-xs flex items-center justify-center gap-2 transition"
-                >
-                    <i class="fa-solid fa-download"></i>
-                    <span>Instalar aplicativo</span>
-                </button>
-            </div>
-
-            <div class="space-y-2">
-                <div class="flex items-center justify-between px-1">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Categorias</span>
-                    <button type="button" onclick="openCategoryDrawer()" class="text-xs font-bold text-amber-400 hover:underline">
-                        Ver todas →
-                    </button>
-                </div>
-                <div id="showcaseCategoryGrid" class="grid grid-cols-3 gap-2"></div>
-            </div>
-
-            <div class="space-y-2.5">
-                <div class="flex items-center justify-between px-1">
-                    <h2 class="text-base font-extrabold text-white">🔥 Ofertas em Destaque</h2>
-                    <span id="showcaseOffersCounter" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">
-                        0 ofertas
-                    </span>
-                </div>
-                <div id="showcaseHighlightsList" class="space-y-3"></div>
-            </div>
-
-            <div class="rounded-3xl bg-[#1b1f29] border border-white/10 p-4 flex items-center justify-between gap-3">
-                <div class="min-w-0">
-                    <div class="text-sm font-extrabold text-white">Tem comércio ou serviço?</div>
-                    <div class="text-xs text-gray-400 mt-0.5">Cadastre sua loja e publique ofertas no mapa.</div>
-                </div>
-                <button
-                    type="button"
-                    onclick="openMerchantModal('store')"
-                    class="shrink-0 py-3 px-4 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 text-white text-xs font-extrabold shadow-md active:scale-95 transition"
-                >
-                    Cadastre sua loja
-                </button>
-            </div>
-
-            <footer class="pt-3 pb-2 border-t border-white/10 text-center text-xs text-gray-400">
-                Desenvolvido por Sistema Terra - Todos os direitos reservados.
-            </footer>
-        </div>
-    </section>
-
-    <!-- BOTÃO CENTRALIZAR CIDADE (NO MAPA) -->
-    <button
-        type="button"
-        id="recenterMapBtn"
-        onclick="recenterCity()"
-        title="Centralizar mapa na cidade"
-        style="bottom: calc(5.1rem + var(--safe-bottom));"
-        class="hidden fixed right-3.5 z-20 w-12 h-12 rounded-full bg-white shadow-xl border border-gray-200 text-gray-800 hover:text-emerald-600 items-center justify-center active:scale-95 transition"
-    >
-        <i class="fa-solid fa-crosshairs text-lg"></i>
-    </button>
-
-    <!-- VISUALIZAÇÃO EM LISTA -->
-    <section id="listViewSection" style="padding-top: calc(5.2rem + var(--safe-top)); padding-bottom: calc(5.4rem + var(--safe-bottom));" class="hidden fixed inset-0 z-20 bg-[#111318] text-white overflow-y-auto px-3.5 sm:px-6">
-        <div class="max-w-4xl mx-auto">
-            <div class="flex items-center justify-between mb-3.5 bg-[#1b1f29] border border-white/10 rounded-2xl px-4 py-3">
-                <h2 id="listViewTitle" class="text-base sm:text-lg font-extrabold text-white">Ofertas em Centenário do Sul</h2>
-                <button type="button" onclick="resetDemoData()" class="text-xs sm:text-sm font-bold text-amber-400 hover:underline flex items-center gap-1.5">
-                    <i class="fa-solid fa-rotate"></i> Sincronizar
-                </button>
-            </div>
-            <div id="listViewCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
-            <footer class="mt-8 pt-4 border-t border-white/10 text-center text-xs text-gray-400">
-                Desenvolvido por Sistema Terra - Todos os direitos reservados.
-            </footer>
-        </div>
-    </section>
-
-    <!-- BARRA INFERIOR DO APLICATIVO -->
-    <nav class="mobile-bottom-bar fixed bottom-0 left-0 right-0 z-30 px-3 pt-2 bg-[#161920]/95 backdrop-blur-md border-t border-white/10 shadow-[0_-8px_24px_rgba(0,0,0,0.35)]">
-        <div class="max-w-xl mx-auto grid grid-cols-4 gap-1.5 items-center">
-            <button
-                type="button"
-                id="tabBtnShowcase"
-                onclick="switchPrimaryTab('showcase')"
-                class="app-tab-btn is-active py-2.5 px-1.5 rounded-2xl text-gray-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition"
-            >
-                <i class="fa-solid fa-fire-flame-curved text-sm"></i>
-                <span>Vitrine</span>
-            </button>
-
-            <button
-                type="button"
-                id="tabBtnMap"
-                onclick="switchPrimaryTab('map')"
-                class="app-tab-btn py-2.5 px-1.5 rounded-2xl text-gray-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition"
-            >
-                <i class="fa-solid fa-map-location-dot text-sm"></i>
-                <span>Mapa</span>
-            </button>
-
-            <button
-                type="button"
-                id="tabBtnList"
-                onclick="switchPrimaryTab('list')"
-                class="app-tab-btn py-2.5 px-1.5 rounded-2xl text-gray-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition relative"
-            >
-                <span class="inline-flex items-center gap-1">
-                    <i id="toggleViewIcon" class="fa-solid fa-list-ul text-sm"></i>
-                    <span id="totalOffersBadge" class="bg-emerald-600 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full">0</span>
-                </span>
-                <span id="toggleViewText">Lista</span>
-            </button>
-
-            <button
-                type="button"
-                id="tabBtnRegisterStore"
-                onclick="openMerchantModal('store')"
-                class="app-tab-btn py-2.5 px-1.5 rounded-2xl text-amber-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition"
-            >
-                <i class="fa-solid fa-store text-sm"></i>
-                <span class="leading-tight text-center">Cadastre sua loja</span>
-            </button>
-        </div>
-    </nav>
-
-    <!-- CARTÃO INFERIOR DA LOJA (BOTTOM SHEET) -->
-    <div id="storeBottomSheet" class="closed fixed bottom-0 left-0 right-0 z-40 max-w-2xl mx-auto bg-white rounded-t-3xl shadow-2xl border-t border-gray-200 p-4 sm:p-5">
-        <div class="w-11 h-1.5 bg-gray-300 rounded-full mx-auto mb-3"></div>
-        <div class="flex items-start justify-between gap-3 mb-3">
-            <div id="sheetStoreHeader" class="min-w-0 flex-1"></div>
-            <button type="button" onclick="closeBottomSheet()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center shrink-0">
-                <i class="fa-solid fa-xmark text-base"></i>
-            </button>
-        </div>
-
-        <div id="sheetOffersCarousel" class="flex gap-3 overflow-x-auto no-scrollbar pb-2"></div>
-
-        <div id="sheetActionButtons" class="mt-3 pt-3 border-t border-gray-100"></div>
-    </div>
-
-    <!-- DRAWER LATERAL DE CATEGORIAS -->
-    <div id="categoryDrawerBackdrop" onclick="closeCategoryDrawer()" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px]"></div>
-    <aside id="categoryDrawer" class="closed fixed top-0 bottom-0 left-0 z-50 w-80 max-w-[85vw] bg-white shadow-2xl flex flex-col">
-        <div class="p-4 border-b border-gray-100 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-orange-600 text-white flex items-center justify-center">
-                    <i class="fa-solid fa-tags text-sm"></i>
-                </div>
-                <div>
-                    <div class="text-base font-extrabold text-gray-900">Categorias</div>
-                    <div class="text-xs text-gray-500">Filtrar ofertas</div>
-                </div>
-            </div>
-            <button type="button" onclick="closeCategoryDrawer()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        </div>
-
-        <div class="p-3 border-b border-gray-100">
-            <button
-                type="button"
-                onclick="selectCategoryFromDrawer('todas')"
-                class="w-full py-3 px-3.5 rounded-xl bg-gray-900 text-white text-sm font-extrabold flex items-center justify-center gap-2 hover:bg-gray-800 transition"
-            >
-                <span>🔥 Mostrar Todas as Ofertas</span>
-            </button>
-        </div>
-
-        <div id="drawerCategoriesList" class="flex-1 overflow-y-auto p-3 space-y-1.5"></div>
-
-        <div class="p-3 border-t border-gray-100 bg-gray-50 flex items-center justify-between gap-2">
-            <button type="button" onclick="openMerchantModal('store')" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">
-                Cadastre sua loja
-            </button>
-            <button type="button" onclick="openAdminFromDrawer()" class="py-2.5 px-3.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-100 text-gray-800 text-sm font-bold transition" title="Gestão">
-                <i class="fa-solid fa-gear"></i>
-            </button>
-        </div>
-
-        <div class="px-3 py-2.5 bg-gray-100/80 border-t border-gray-200/70 text-center text-xs text-gray-600">
-            Desenvolvido por Sistema Terra - Todos os direitos reservados.
-        </div>
-    </aside>
-
-    <!-- MODAL DO LOJISTA (PUBLICAR OFERTA / CADASTRAR LOJA / SUPORTE) -->
-    <div id="merchantModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
-            <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-                <h3 id="merchantModalTitle" class="text-lg font-extrabold text-gray-900">Publicar Oferta no Mapa</h3>
-                <button type="button" onclick="closeMerchantModal()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center">
-                    <i class="fa-solid fa-xmark text-base"></i>
-                </button>
-            </div>
-
-            <div class="px-5 pt-3">
-                <div class="grid grid-cols-3 gap-1.5 bg-gray-100 p-1 rounded-xl">
-                    <button type="button" id="tabOfferBtn" onclick="switchMerchantTab('offer')" class="py-2.5 rounded-lg text-xs font-extrabold bg-white text-emerald-700 shadow-sm transition">
-                        1. Oferta
-                    </button>
-                    <button type="button" id="tabStoreBtn" onclick="switchMerchantTab('store')" class="py-2.5 rounded-lg text-xs font-bold text-gray-600 hover:text-gray-900 transition">
-                        2. Cadastrar Loja
-                    </button>
-                    <button type="button" id="tabSupportBtn" onclick="switchMerchantTab('support')" class="py-2.5 rounded-lg text-xs font-bold text-gray-600 hover:text-gray-900 transition">
-                        3. Suporte & Planos
-                    </button>
-                </div>
-            </div>
-
-            <div class="p-5 overflow-y-auto space-y-4 text-sm">
-                <!-- FORMULÁRIO 1: PUBLICAR OFERTA -->
-                <form id="offerForm" onsubmit="handlePublishOffer(event)" class="space-y-3.5">
-                    <input type="hidden" id="identifiedStoreId" />
-
-                    <!-- IDENTIFICAÇÃO POR CPF/CNPJ + PIN DA LOJA -->
-                    <div id="merchantVerifyBox" class="rounded-2xl border border-gray-200 bg-gray-50 p-3.5 space-y-2.5">
-                        <label class="block text-sm font-extrabold text-gray-800">Identifique sua loja (CPF/CNPJ + PIN)</label>
-                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                            <input
-                                type="text"
-                                id="merchantDocLookupInput"
-                                inputmode="numeric"
-                                placeholder="CPF ou CNPJ (só números)"
-                                class="sm:col-span-6 rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                            />
-                            <input
-                                type="password"
-                                id="merchantPinLookupInput"
-                                inputmode="numeric"
-                                maxlength="6"
-                                placeholder="PIN da loja"
-                                class="sm:col-span-3 rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                            />
-                            <button
-                                type="button"
-                                id="identifyStoreBtn"
-                                onclick="identifyMerchantStoreByDoc()"
-                                class="sm:col-span-3 shrink-0 px-3 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-bold transition"
-                            >
-                                Entrar
-                            </button>
-                        </div>
-                        <p class="text-xs text-gray-600">Ainda não cadastrou sua empresa? Clique na aba <strong>2. Cadastrar Loja</strong> acima (o PIN será enviado ao seu WhatsApp).</p>
+                    <!-- Campos isca ocultos para absorver autofill do navegador/gestor de senhas -->
+                    <div aria-hidden="true" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;">
+                        <input type="text" name="username" autocomplete="username" tabindex="-1" />
+                        <input type="email" name="email" autocomplete="email" tabindex="-1" />
+                        <input type="password" name="password" autocomplete="current-password" tabindex="-1" />
                     </div>
 
-                    <!-- LOJA IDENTIFICADA -->
-                    <div id="identifiedStoreCard" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Loja autenticada por PIN</div>
-                            <div id="identifiedStoreNameDisplay" class="text-base font-extrabold text-gray-900 truncate"></div>
-                            <div id="identifiedStoreMetaDisplay" class="text-xs text-gray-600 truncate"></div>
-                        </div>
-                        <button type="button" onclick="clearIdentifiedMerchant()" class="shrink-0 text-xs font-bold text-gray-700 hover:text-red-600 px-3 py-2 rounded-lg bg-white border border-gray-200">
-                            Sair / Trocar
-                        </button>
-                    </div>
-
-                    <!-- BANNER DE LIMITE DO PLANO / PENDÊNCIA DE ATIVAÇÃO -->
-                    <div id="storePlanLimitBanner" class="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-xs sm:text-sm text-gray-700 space-y-2">
-                        <div id="storeLimitText">Informe o CPF/CNPJ e o PIN da sua loja acima para liberar a publicação.</div>
-                        <a
-                            id="pendingActivationWhatsappBtn"
-                            href="#"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="hidden w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold items-center justify-center gap-1.5 shadow-sm transition"
-                        >
-                            <i class="fa-brands fa-whatsapp text-base"></i>
-                            <span>Solicitar Ativação e Enviar Comprovante</span>
-                        </a>
-                    </div>
-
-                    <div id="freePlanNoEditNotice" class="hidden text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5">
-                        Plano Free (90 dias): permite 1 oferta/dia sem edição posterior de preço. Para publicar até 5, 10 ou 15 ofertas simultâneas com destaque, acesse a aba <strong>3. Suporte & Planos</strong>.
-                    </div>
-
-                    <!-- PRODUTO COM AUTOCOMPLETE -->
-                    <div id="productAutocompleteBox" class="relative">
-                        <label class="block text-sm font-bold text-gray-700 mb-1">Produto ou Serviço em Oferta *</label>
+                    <div class="relative flex-1 flex items-center rounded-2xl shadow-xl border border-white/10 overflow-hidden bg-[#242936]">
+                        <i class="fa-solid fa-magnifying-glass text-gray-300 text-sm ml-3.5 pointer-events-none shrink-0"></i>
                         <input
+                            id="searchInput"
+                            name="search_query_field"
                             type="text"
-                            id="formProduct"
-                            required
+                            readonly
                             autocomplete="off"
-                            onfocus="handleProductInput(this.value)"
-                            oninput="handleProductInput(this.value)"
-                            placeholder="Ex: Picanha Bovina, Pizza Grande, Gás P13..."
-                            class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                            autocorrect="off"
+                            autocapitalize="off"
+                            spellcheck="false"
+                            inputmode="search"
+                            role="searchbox"
+                            data-lpignore="true"
+                            data-1p-ignore="true"
+                            data-form-type="other"
+                            onfocus="activateSearchInput(this)"
+                            onclick="activateSearchInput(this)"
+                            placeholder="Buscar oferta ou loja... (ex: picanha, arroz, gás)"
+                            class="no-autofill-input w-full pl-2.5 pr-9 py-3 text-sm font-semibold focus:outline-none"
                         />
-                        <div id="productSuggestionsDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-gray-200 rounded-2xl shadow-xl max-h-52 overflow-y-auto divide-y divide-gray-100 z-30"></div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Categoria *</label>
-                            <select id="formCategory" onchange="refreshProductSuggestions()" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"></select>
-                        </div>
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Unidade *</label>
-                            <select id="formUnit" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none">
-                                <option value="un">Unidade (un)</option>
-                                <option value="kg">Quilo (kg)</option>
-                                <option value="pct">Pacote (pct)</option>
-                                <option value="cx">Caixa / Fardo (cx)</option>
-                                <option value="L">Litro (L)</option>
-                                <option value="dz">Dúzia (dz)</option>
-                                <option value="serv">Serviço (serv)</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Preço Anterior (opcional)</label>
-                            <input type="number" step="0.01" min="0" id="formOldPrice" placeholder="Ex: 49.90" class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-                        </div>
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Preço Oferta (R$) *</label>
-                            <input type="number" step="0.01" min="0.01" required id="formPrice" placeholder="Ex: 39.90" class="w-full rounded-xl border border-emerald-500 bg-emerald-50/40 font-extrabold px-3 py-2.5 text-sm focus:outline-none" />
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Validade</label>
-                            <select id="formValidity" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm">
-                                <option value="Só hoje!">Só hoje!</option>
-                                <option value="Enquanto durar o estoque">Enquanto durar o estoque</option>
-                                <option value="Fim de semana">Fim de semana</option>
-                                <option value="Válido por 72h">Válido por 72h</option>
-                            </select>
-                        </div>
-                        <label class="flex items-center gap-2 sm:pt-5 cursor-pointer text-sm font-semibold text-gray-700">
-                            <input type="checkbox" id="formFeatured" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-500" />
-                            <span>Destacar oferta (planos pagos)</span>
-                        </label>
-                    </div>
-
-                    <button
-                        type="submit"
-                        id="publishOfferSubmitBtn"
-                        class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-md transition"
-                    >
-                        Publicar Oferta Agora
-                    </button>
-                </form>
-
-                <!-- FORMULÁRIO 2: CADASTRAR LOJA -->
-                <form id="storeForm" onsubmit="handleCreateStore(event)" class="hidden space-y-3.5">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div id="newStoreCityWrapper">
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Cidade *</label>
-                            <select id="newStoreCity" onchange="centerPickerOnSelectedCity()" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm"></select>
-                        </div>
-                        <div id="newStorePlanWrapper">
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Escolha seu Plano *</label>
-                            <select id="newStorePlan" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm font-bold">
-                                <option value="free">Plano Free (1 oferta/dia — 90 dias • Grátis)</option>
-                                <option value="basic">Plano Básico (até 5 ofertas ativas — R$ 39,90/mês)</option>
-                                <option value="master_2">Plano Master 2 (até 10 ofertas ativas — R$ 59,90/mês)</option>
-                                <option value="master_1">Plano Master 1 (até 15 ofertas ativas — R$ 89,90/mês)</option>
-                            </select>
-                            <p class="text-xs text-amber-800 mt-1">Nos planos <strong>Básico (R$ 39,90/mês)</strong>, <strong>Master 2 (R$ 59,90/mês)</strong> e <strong>Master 1 (R$ 89,90/mês)</strong>, você será direcionado ao WhatsApp para solicitar a ativação e enviar o comprovante.</p>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-bold text-gray-700 mb-1">Nome da Loja / Comércio *</label>
-                        <input type="text" id="newStoreName" required placeholder="Ex: Supermercado Central" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Responsável *</label>
-                            <input type="text" id="newStoreOwner" required placeholder="Seu nome" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-                        </div>
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">CPF ou CNPJ válido *</label>
-                            <input type="text" id="newStoreDocument" required inputmode="numeric" placeholder="Apenas números" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-                        </div>
-                    </div>
-
-                    <!-- ENDEREÇO + NÚMERO COM BUSCA AUTOMÁTICA NO MAPA -->
-                    <div class="grid grid-cols-12 gap-2.5">
-                        <div class="col-span-8">
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Rua / Avenida *</label>
-                            <input
-                                type="text"
-                                id="newStoreAddress"
-                                required
-                                onblur="geocodeStoreAddress(true)"
-                                placeholder="Ex: Av. Vanderlei Antunes de Moraes"
-                                class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                            />
-                        </div>
-                        <div class="col-span-4">
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Número *</label>
-                            <input
-                                type="text"
-                                id="newStoreNumber"
-                                required
-                                onblur="geocodeStoreAddress(true)"
-                                placeholder="Ex: 540"
-                                class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                            />
-                        </div>
-                    </div>
-
-                    <div class="flex items-center justify-between gap-2">
                         <button
+                            id="clearSearchBtn"
                             type="button"
-                            id="geocodeAddressBtn"
-                            onclick="geocodeStoreAddress(false)"
-                            class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold flex items-center justify-center gap-1.5 transition"
+                            aria-label="Limpar busca"
+                            class="hidden absolute right-2.5 w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 text-gray-200 text-xs flex items-center justify-center"
                         >
-                            <i class="fa-solid fa-magnifying-glass-location"></i>
-                            <span>Achar endereço no mapa</span>
-                        </button>
-                        <button
-                            type="button"
-                            onclick="useGpsInPicker()"
-                            class="shrink-0 py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-sm font-bold flex items-center gap-1 transition"
-                        >
-                            <i class="fa-solid fa-location-crosshairs"></i>
-                            <span>Meu GPS</span>
-                        </button>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-bold text-gray-700 mb-1">WhatsApp da Loja (para receber seu PIN) *</label>
-                        <input type="tel" id="newStoreWhatsapp" required placeholder="Ex: 43999998888" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-                    </div>
-
-                    <!-- MAPINHA DE LOCALIZAÇÃO -->
-                    <div>
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="text-sm font-bold text-gray-700">Localização no Mapa *</span>
-                            <span class="text-xs text-gray-500">Arraste o pino ou clique</span>
-                        </div>
-                        <div id="pickerMap" class="w-full h-48 rounded-2xl border border-gray-300 z-10"></div>
-                        <div class="grid grid-cols-2 gap-2 mt-1.5">
-                            <input type="text" id="newStoreLat" readonly placeholder="Latitude" class="rounded-lg bg-gray-100 border border-gray-200 px-2.5 py-1.5 text-xs text-gray-600" />
-                            <input type="text" id="newStoreLng" readonly placeholder="Longitude" class="rounded-lg bg-gray-100 border border-gray-200 px-2.5 py-1.5 text-xs text-gray-600" />
-                        </div>
-                    </div>
-
-                    <label class="flex items-start gap-2.5 text-xs text-gray-700 cursor-pointer">
-                        <input type="checkbox" id="newStoreAcceptTerms" required class="mt-0.5 w-4 h-4 rounded text-emerald-600" />
-                        <span>Declaro que os dados, CPF/CNPJ e preços informados são reais e de responsabilidade do estabelecimento.</span>
-                    </label>
-
-                    <button type="submit" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-md transition">
-                        Salvar Loja e Gerar PIN
-                    </button>
-                </form>
-
-                <!-- TELA DE CONFIRMAÇÃO DO PIN APÓS CADASTRO -->
-                <div id="createdStorePinBox" class="hidden rounded-2xl border border-emerald-300 bg-emerald-50 p-4 space-y-3">
-                    <div class="flex items-center gap-2 text-emerald-800 font-extrabold text-base">
-                        <i class="fa-solid fa-key"></i>
-                        <span>Loja cadastrada! Guarde seu PIN único</span>
-                    </div>
-                    <p id="createdStoreSummaryText" class="text-sm text-gray-700"></p>
-                    <div class="bg-white rounded-xl border border-emerald-200 p-3 text-center">
-                        <div class="text-xs uppercase tracking-wider font-bold text-gray-500">PIN da sua loja</div>
-                        <div id="createdStorePinValue" class="text-2xl font-black tracking-widest text-emerald-700 mt-0.5"></div>
-                    </div>
-
-                    <!-- BLOCO EXTRA QUANDO OPTOU POR PLANO PAGO -->
-                    <div id="createdStoreMasterActivationBox" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3.5 space-y-2.5">
-                        <div class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
-                            <i class="fa-solid fa-crown text-amber-600"></i>
-                            <span id="createdStoreMasterTitle">Ativação do Plano Pendente</span>
-                        </div>
-                        <p class="text-xs text-amber-900 leading-relaxed">
-                            Para liberar suas publicações no mapa, envie a solicitação de ativação no WhatsApp do suporte e encaminhe o comprovante de pagamento em seguida.
-                        </p>
-                        <a
-                            id="requestMasterWhatsappLink"
-                            href="#"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="w-full py-3 px-3 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:brightness-105 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-md transition"
-                        >
-                            <i class="fa-brands fa-whatsapp text-base"></i>
-                            <span>Solicitar Ativação no WhatsApp</span>
-                        </a>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <a id="sendPinWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold flex items-center justify-center gap-1.5 transition">
-                            <i class="fa-brands fa-whatsapp text-base"></i>
-                            <span>Salvar PIN no WhatsApp</span>
-                        </a>
-                        <button type="button" onclick="continueToOfferAfterPin()" class="py-2.5 px-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-extrabold transition">
-                            Continuar
+                            <i class="fa-solid fa-xmark"></i>
                         </button>
                     </div>
                 </div>
 
-                <!-- ABA 3: SUPORTE & PLANOS -->
-                <div id="supportTabBox" class="hidden space-y-3.5">
-                    <div class="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 space-y-1.5">
-                        <div class="flex items-center gap-2 text-amber-900 font-extrabold text-base">
-                            <i class="fa-solid fa-headset text-amber-600"></i>
-                            <span>Suporte OnTáBaratto • Sistema Terra</span>
-                        </div>
-                        <p class="text-xs text-amber-950 leading-relaxed">
-                            Precisa de ajuda com seu cadastro, recuperação de PIN, ajuste de localização no mapa ou ativação de plano? Fale direto com nosso suporte no WhatsApp.
-                        </p>
-                    </div>
-
-                    <!-- COMPARATIVO RÁPIDO DOS PLANOS -->
-                    <div class="space-y-2">
-                        <div class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Modalidades Disponíveis</div>
-
-                        <div class="rounded-2xl border border-gray-200 bg-gray-50 p-3 flex items-start justify-between gap-2">
-                            <div>
-                                <div class="font-extrabold text-gray-900 text-sm">Plano Free (Teste 90 dias • Grátis)</div>
-                                <div class="text-xs text-gray-600 mt-0.5">1 oferta por dia • Ativação imediata • Vitrine básica.</div>
-                            </div>
-                            <span class="shrink-0 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-gray-200 text-gray-700">1 oferta/dia • Grátis</span>
-                        </div>
-
-                        <div class="rounded-2xl border border-emerald-300 bg-emerald-50/40 p-3 space-y-2">
-                            <div class="flex items-start justify-between gap-2">
-                                <div>
-                                    <div class="font-extrabold text-gray-900 text-sm flex items-center gap-1.5">
-                                        <i class="fa-solid fa-store text-emerald-600"></i>
-                                        <span>Plano Básico — R$ 39,90/mês</span>
-                                    </div>
-                                    <div class="text-xs text-gray-600 mt-0.5">Até 5 ofertas ativas simultâneas • Destaque no mapa • Botão Rota e WhatsApp direto.</div>
-                                </div>
-                                <span class="shrink-0 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">5 ofertas • R$ 39,90</span>
-                            </div>
-                            <button
-                                type="button"
-                                onclick="requestMasterPlanFromSupport('basic')"
-                                class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition"
-                            >
-                                <i class="fa-brands fa-whatsapp text-sm"></i>
-                                <span>Solicitar Ativação Básico — 5 ofertas (R$ 39,90/mês)</span>
-                            </button>
-                        </div>
-
-                        <div class="rounded-2xl border border-amber-300 bg-amber-50/40 p-3 space-y-2">
-                            <div class="flex items-start justify-between gap-2">
-                                <div>
-                                    <div class="font-extrabold text-gray-900 text-sm flex items-center gap-1.5">
-                                        <i class="fa-solid fa-star text-amber-500"></i>
-                                        <span>Plano Master 2 — R$ 59,90/mês</span>
-                                    </div>
-                                    <div class="text-xs text-gray-600 mt-0.5">Até 10 ofertas ativas simultâneas • Destaque no mapa • Botão Rota e WhatsApp direto.</div>
-                                </div>
-                                <span class="shrink-0 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">10 ofertas • R$ 59,90</span>
-                            </div>
-                            <button
-                                type="button"
-                                onclick="requestMasterPlanFromSupport('master_2')"
-                                class="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition"
-                            >
-                                <i class="fa-brands fa-whatsapp text-sm"></i>
-                                <span>Solicitar Ativação Master 2 — 10 ofertas (R$ 59,90/mês)</span>
-                            </button>
-                        </div>
-
-                        <div class="rounded-2xl border border-orange-300 bg-orange-50/50 p-3 space-y-2">
-                            <div class="flex items-start justify-between gap-2">
-                                <div>
-                                    <div class="font-extrabold text-gray-900 text-sm flex items-center gap-1.5">
-                                        <i class="fa-solid fa-crown text-orange-600"></i>
-                                        <span>Plano Master 1 — R$ 89,90/mês</span>
-                                    </div>
-                                    <div class="text-xs text-gray-600 mt-0.5">Até 15 ofertas ativas simultâneas • Destaque máximo no mapa • Botão Rota e WhatsApp direto.</div>
-                                </div>
-                                <span class="shrink-0 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-300">15 ofertas • R$ 89,90</span>
-                            </div>
-                            <button
-                                type="button"
-                                onclick="requestMasterPlanFromSupport('master_1')"
-                                class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:brightness-105 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition"
-                            >
-                                <i class="fa-brands fa-whatsapp text-sm"></i>
-                                <span>Solicitar Ativação Master 1 — 15 ofertas (R$ 89,90/mês)</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="pt-1 border-t border-gray-100 space-y-2">
-                        <a
-                            id="supportDirectWhatsappBtn"
-                            href="https://wa.me/5543999341218?text=Ol%C3%A1%20Sistema%20Terra!%20Preciso%20de%20suporte%20no%20aplicativo%20OnT%C3%A1Baratto."
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition"
-                        >
-                            <i class="fa-brands fa-whatsapp text-lg"></i>
-                            <span>Falar com Suporte • (43) 99934-1218</span>
-                        </a>
-                        <p class="text-[11px] text-center text-gray-500">
-                            Atendimento comercial e técnico — Sistema Terra.
-                        </p>
-                    </div>
-                </div>
+                <div id="topCategoryBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
             </div>
         </div>
-    </div>
 
-    <!-- MODAL ADMINISTRATIVO -->
-    <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-5 space-y-4 max-h-[88vh] overflow-y-auto text-sm">
-            <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-                <h3 class="text-lg font-extrabold text-gray-900">Painel de Gestão</h3>
-                <button type="button" onclick="closeAdminModal()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center">
+        <button
+            id="recenterBtn"
+            type="button"
+            onclick="recenterCity()"
+            title="Centralizar na cidade"
+            aria-label="Centralizar na cidade"
+            class="fixed right-3.5 bottom-24 z-20 w-11 h-11 rounded-full bg-[#1b1f29]/95 backdrop-blur-md shadow-xl border border-white/15 flex items-center justify-center text-gray-100 hover:bg-[#242936] active:scale-95 transition"
+        >
+            <i class="fa-solid fa-crosshairs text-base text-emerald-400"></i>
+        </button>
+
+        <div id="categoryDrawerBackdrop" onclick="closeCategoryDrawer()" class="hidden fixed inset-0 z-30 bg-black/50 backdrop-blur-[1px]"></div>
+        <aside id="categoryDrawer" class="drawer-panel closed fixed top-0 left-0 bottom-0 z-40 w-80 max-w-[85vw] bg-white text-gray-900 shadow-2xl flex flex-col">
+            <div class="p-4 bg-gradient-to-r from-emerald-600 to-green-600 text-white flex items-center justify-between">
+                <div>
+                    <div class="text-base font-extrabold tracking-tight">OnTáBaratto</div>
+                    <div class="text-[11px] text-emerald-100">Ofertas reais por categoria e cidade</div>
+                </div>
+                <button type="button" onclick="closeCategoryDrawer()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <div id="adminLoginBox" class="space-y-3">
-                <label class="block text-sm font-bold text-gray-700">Digite o PIN Administrativo</label>
-                <input type="password" id="adminPinInput" inputmode="numeric" placeholder="••••" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-base" />
-                <button type="button" onclick="unlockAdminPanel()" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-bold">Entrar</button>
+            <div class="p-3 border-b border-gray-100 grid grid-cols-2 gap-2">
+                <button type="button" onclick="closeCategoryDrawer(); openMerchantModal('offer');" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-tag"></i>
+                    <span>Publicar Oferta</span>
+                </button>
+                <button type="button" onclick="closeCategoryDrawer(); openMerchantModal('store');" class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-gray-950 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-store"></i>
+                    <span>Cadastrar Loja</span>
+                </button>
             </div>
 
-            <div id="adminUnlockedBox" class="hidden space-y-4">
-                <!-- ALERTA DE SOLICITAÇÕES MASTER PENDENTES -->
-                <div id="adminPendingMasterSection" class="hidden rounded-2xl border border-amber-300 bg-amber-50 p-3.5 space-y-2.5">
+            <div class="flex-1 overflow-y-auto p-3 space-y-1">
+                <div class="px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-gray-400">Categorias</div>
+                <div id="drawerCategoriesList" class="space-y-1"></div>
+            </div>
+
+            <div class="p-3 border-t border-gray-100 bg-gray-50 space-y-2">
+                <button type="button" onclick="openAdminFromDrawer()" class="w-full py-2.5 px-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-amber-400"></i>
+                    <span>Painel Administrativo / Cidades</span>
+                </button>
+                <div class="text-[11px] text-center text-gray-400">Desenvolvido por Sistema Terra - Todos os direitos reservados.</div>
+            </div>
+        </aside>
+
+        <div id="listViewContainer" class="hidden fixed inset-0 z-10 bg-[#0b0f17] overflow-y-auto pt-28 pb-24 px-3.5">
+            <div class="max-w-3xl mx-auto space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 id="listViewTitle" class="text-base font-extrabold text-white">Ofertas em Centenário do Sul</h2>
+                    <button type="button" onclick="switchViewMode('map')" class="text-xs font-bold text-emerald-400 hover:underline">Ver no Mapa</button>
+                </div>
+                <div id="listViewCards" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+        </div>
+
+        <div id="showcaseViewContainer" class="hidden fixed inset-0 z-10 bg-[#0b0f17] overflow-y-auto pt-24 pb-24 px-3.5">
+            <div class="max-w-5xl mx-auto space-y-5">
+                <div class="rounded-2xl bg-gradient-to-r from-[#171c26] via-[#1c2230] to-[#171c26] border border-white/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xl">
+                    <div class="space-y-1">
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-[11px] font-bold">
+                            <i class="fa-solid fa-crown text-[10px]"></i>
+                            <span>Vitrine Comercial • Lojas & Ofertas</span>
+                        </div>
+                        <h1 class="text-lg sm:text-xl font-extrabold text-white tracking-tight">Onde tá barato perto de você agora</h1>
+                        <p class="text-xs text-gray-300 max-w-2xl">Compare ofertas ativas, conheça os comércios participantes e abra qualquer loja direto no mapa ou no WhatsApp.</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="openMerchantModal('store')" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-extrabold transition flex items-center gap-1.5 shadow">
+                            <i class="fa-solid fa-store"></i>
+                            <span>Cadastrar Loja</span>
+                        </button>
+                        <button type="button" onclick="openMerchantModal('offer')" class="px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-extrabold transition flex items-center gap-1.5 shadow">
+                            <i class="fa-solid fa-tag"></i>
+                            <span>Publicar Oferta</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="space-y-2.5">
                     <div class="flex items-center justify-between">
-                        <h4 class="text-xs font-extrabold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
-                            <i class="fa-solid fa-bell text-amber-600"></i>
-                            <span>Solicitações de Planos Pendentes</span>
-                        </h4>
-                        <span id="adminPendingMasterCount" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-600 text-white">0</span>
+                        <h2 class="text-sm font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-2">
+                            <i class="fa-solid fa-bolt"></i>
+                            <span>Ofertas em Destaque</span>
+                        </h2>
+                        <span id="showcaseFeaturedCount" class="text-xs text-gray-400"></span>
                     </div>
-                    <div id="adminPendingMasterList" class="space-y-2"></div>
+                    <div id="showcaseFeaturedGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
                 </div>
 
-                <div>
-                    <h4 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider mb-2">Lojas Cadastradas, PINs & Planos</h4>
-                    <div id="adminStoresList" class="divide-y divide-gray-100 max-h-64 overflow-y-auto"></div>
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-extrabold uppercase tracking-wider text-gray-200 flex items-center gap-2">
+                            <i class="fa-solid fa-shop text-emerald-400"></i>
+                            <span>Lojas Participantes</span>
+                        </h2>
+                        <span id="showcaseStoresCount" class="text-xs text-gray-400"></span>
+                    </div>
+                    <div id="showcaseStoresGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
                 </div>
 
-                <form onsubmit="handleAddCity(event)" class="pt-3 border-t border-gray-100 space-y-2.5">
-                    <h4 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider">Adicionar Cidade</h4>
-                    <input type="text" id="newCityName" placeholder="Nome da cidade" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" />
-                    <div class="grid grid-cols-2 gap-2">
-                        <input type="text" id="newCityLat" placeholder="Latitude (ex: -22.82)" class="rounded-xl border border-gray-300 px-3 py-2 text-sm" />
-                        <input type="text" id="newCityLng" placeholder="Longitude (ex: -51.59)" class="rounded-xl border border-gray-300 px-3 py-2 text-sm" />
+                <div class="rounded-2xl bg-[#141923] border border-white/10 p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm sm:text-base font-extrabold text-white">Planos para Lojistas</h3>
+                            <p class="text-xs text-gray-400">Comece grátis ou amplie o volume de ofertas ativas e destaques na cidade.</p>
+                        </div>
+                        <span class="text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full font-semibold self-start sm:self-auto">Ativação rápida via WhatsApp</span>
                     </div>
-                    <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Adicionar Cidade</button>
-                </form>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div class="rounded-xl bg-[#1b2130] border border-white/10 p-3.5 flex flex-col justify-between gap-3">
+                            <div class="space-y-1">
+                                <div class="text-xs font-bold text-gray-300">Plano Free</div>
+                                <div class="text-lg font-extrabold text-white">Grátis</div>
+                                <p class="text-[11px] text-gray-400">1 oferta ativa por dia durante 90 dias para testar no mapa.</p>
+                            </div>
+                            <button type="button" onclick="openMerchantModal('store')" class="w-full py-2 rounded-lg bg-white/10 hover:bg-white/15 text-white text-xs font-bold transition">Começar Grátis</button>
+                        </div>
+                        <div class="rounded-xl bg-[#1b2130] border border-emerald-500/30 p-3.5 flex flex-col justify-between gap-3">
+                            <div class="space-y-1">
+                                <div class="text-xs font-bold text-emerald-300">Plano Básico</div>
+                                <div class="text-lg font-extrabold text-white">R$ 39,90<span class="text-xs font-normal text-gray-400">/mês</span></div>
+                                <p class="text-[11px] text-gray-300">Até 5 ofertas ativas simultâneas com presença reforçada no mapa.</p>
+                            </div>
+                            <button type="button" onclick="requestMasterPlanFromSupport('basic')" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-extrabold transition">Assinar Básico</button>
+                        </div>
+                        <div class="rounded-xl bg-[#1b2130] border border-amber-400/40 p-3.5 flex flex-col justify-between gap-3">
+                            <div class="space-y-1">
+                                <div class="text-xs font-bold text-amber-300">Plano Master 2</div>
+                                <div class="text-lg font-extrabold text-white">R$ 59,90<span class="text-xs font-normal text-gray-400">/mês</span></div>
+                                <p class="text-[11px] text-gray-300">Até 10 ofertas ativas com destaque visual e maior giro diário.</p>
+                            </div>
+                            <button type="button" onclick="requestMasterPlanFromSupport('master_2')" class="w-full py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-xs font-extrabold transition">Assinar Master 2</button>
+                        </div>
+                        <div class="rounded-xl bg-[#1b2130] border border-amber-500/50 p-3.5 flex flex-col justify-between gap-3">
+                            <div class="space-y-1">
+                                <div class="text-xs font-bold text-amber-400">Plano Master 1</div>
+                                <div class="text-lg font-extrabold text-white">R$ 89,90<span class="text-xs font-normal text-gray-400">/mês</span></div>
+                                <p class="text-[11px] text-gray-300">Até 15 ofertas ativas com destaque máximo para mercados e grandes lojas.</p>
+                            </div>
+                            <button type="button" onclick="requestMasterPlanFromSupport('master_1')" class="w-full py-2 rounded-lg bg-gradient-to-r from-amber-400 to-yellow-500 hover:brightness-105 text-black text-xs font-extrabold transition">Assinar Master 1</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <nav id="bottomNavBar" class="fixed bottom-3 left-3 right-3 z-20 pointer-events-none">
+            <div class="max-w-md mx-auto pointer-events-auto rounded-2xl bg-[#1b1f29]/95 backdrop-blur-md shadow-2xl border border-white/10 px-2 py-1.5 grid grid-cols-3 gap-1">
+                <button id="navMapBtn" type="button" onclick="switchViewMode('map')" class="py-2 px-2 rounded-xl bg-emerald-500/15 text-emerald-400 font-extrabold text-xs flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-solid fa-map-location-dot"></i>
+                    <span>Mapa</span>
+                </button>
+                <button id="navListBtn" type="button" onclick="switchViewMode('list')" class="py-2 px-2 rounded-xl text-gray-300 hover:bg-white/5 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-solid fa-list-ul"></i>
+                    <span>Lista</span>
+                    <span id="totalOffersBadge" class="px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold">0</span>
+                </button>
+                <button id="navShowcaseBtn" type="button" onclick="switchViewMode('showcase')" class="py-2 px-2 rounded-xl text-gray-300 hover:bg-white/5 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-solid fa-store"></i>
+                    <span>Vitrine</span>
+                </button>
+            </div>
+        </nav>
+
+        <div id="storeBottomSheet" class="bottom-sheet closed fixed left-0 right-0 bottom-0 z-30 bg-white text-gray-900 rounded-t-3xl shadow-2xl border-t border-gray-100 max-h-[78vh] flex flex-col">
+            <div class="pt-2.5 pb-1 flex justify-center shrink-0" onclick="closeBottomSheet()">
+                <div class="w-11 h-1.5 rounded-full bg-gray-300"></div>
+            </div>
+            <div id="sheetStoreHeader" class="px-4 pb-2.5 border-b border-gray-100 flex items-center justify-between gap-2 shrink-0"></div>
+            <div id="sheetOffersCarousel" class="px-4 py-3 flex gap-3 overflow-x-auto no-scrollbar shrink-0"></div>
+            <div id="sheetActionButtons" class="px-4 pb-5 pt-2 border-t border-gray-100 bg-gray-50/70 shrink-0"></div>
+        </div>
+
+        <div id="merchantModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white text-gray-900 w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+                <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+                    <div>
+                        <h3 id="merchantModalTitle" class="text-base font-extrabold text-gray-900">Publicar Oferta no Mapa</h3>
+                        <p class="text-[11px] text-gray-500">Rápido, simples e direto para clientes da cidade</p>
+                    </div>
+                    <button type="button" onclick="closeMerchantModal()" class="w-8 h-8 rounded-full bg-gray-200/80 hover:bg-gray-300 flex items-center justify-center text-gray-700">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="px-5 pt-3">
+                    <div class="grid grid-cols-3 bg-gray-100 p-1 rounded-xl text-xs font-bold">
+                        <button id="tabOfferBtn" type="button" onclick="switchMerchantTab('offer')" class="py-2.5 rounded-lg bg-white text-emerald-700 shadow-sm transition">Publicar Oferta</button>
+                        <button id="tabStoreBtn" type="button" onclick="switchMerchantTab('store')" class="py-2.5 rounded-lg text-gray-600 hover:text-gray-900 transition">Cadastrar Loja</button>
+                        <button id="tabSupportBtn" type="button" onclick="switchMerchantTab('support')" class="py-2.5 rounded-lg text-gray-600 hover:text-gray-900 transition">Suporte & Planos</button>
+                    </div>
+                </div>
+
+                <div class="p-5 overflow-y-auto space-y-4">
+                    <form id="offerForm" onsubmit="handlePublishOffer(event)" class="space-y-3.5">
+                        <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <label class="block text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">1. Identificação da Loja (CPF/CNPJ + PIN)</label>
+                                <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Obrigatório</span>
+                            </div>
+
+                            <div id="merchantVerifyBox" class="space-y-2">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <input id="merchantDocLookupInput" type="text" inputmode="numeric" placeholder="CPF ou CNPJ da loja" class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-emerald-200 bg-white text-xs font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                                    <input id="merchantPinLookupInput" type="password" inputmode="numeric" maxlength="6" placeholder="PIN (4 dígitos)" class="px-3 py-2.5 rounded-xl border border-emerald-200 bg-white text-xs font-bold text-gray-900 tracking-widest text-center focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                                </div>
+                                <button type="button" onclick="identifyMerchantStoreByDoc()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs">
+                                    <i class="fa-solid fa-key"></i>
+                                    <span>Validar Loja e Liberar Publicação</span>
+                                </button>
+                            </div>
+
+                            <div id="identifiedStoreCard" class="hidden rounded-xl bg-white border border-emerald-300 p-2.5 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div id="identifiedStoreNameDisplay" class="text-xs font-extrabold text-gray-900 truncate"></div>
+                                    <div id="identifiedStoreMetaDisplay" class="text-[11px] text-emerald-700 font-semibold truncate"></div>
+                                </div>
+                                <button type="button" onclick="clearIdentifiedMerchant()" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-[11px] font-bold">Trocar</button>
+                            </div>
+                            <input type="hidden" id="identifiedStoreId" />
+                        </div>
+
+                        <div id="storeLimitBanner" class="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex flex-col gap-2">
+                            <span id="storeLimitText">Informe o CPF/CNPJ e o PIN da sua loja acima para liberar a publicação.</span>
+                            <a id="pendingActivationWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs">
+                                <i class="fa-brands fa-whatsapp text-sm"></i>
+                                <span>Solicitar Ativação do Plano no WhatsApp</span>
+                            </a>
+                        </div>
+
+                        <div id="freePlanNoEditNotice" class="hidden px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-[11px] text-slate-700">
+                            <strong>Plano Free (90 dias):</strong> permite 1 oferta ativa por dia, sem edição após publicar. Para publicar várias ofertas e editar quando quiser, assine o <strong>Básico</strong>, <strong>Master 2</strong> ou <strong>Master 1</strong>.
+                        </div>
+
+                        <div class="relative">
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Produto em oferta *</label>
+                            <input id="formProduct" type="text" required autocomplete="off" oninput="handleProductInput(this.value)" onfocus="handleProductInput(this.value)" placeholder="Ex: Picanha Bovina, Arroz 5kg, Gás P13..." class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-gray-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                            <div id="productSuggestionsDropdown" class="hidden mt-1 rounded-xl border border-gray-200 bg-white shadow-lg max-h-44 overflow-y-auto divide-y divide-gray-100"></div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Categoria *</label>
+                                <select id="formCategory" onchange="refreshProductSuggestions()" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-gray-900 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Unidade</label>
+                                <select id="formUnit" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-gray-900 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <option value="kg">kg</option>
+                                    <option value="un">un</option>
+                                    <option value="pct">pct</option>
+                                    <option value="cx">cx</option>
+                                    <option value="lt">lt</option>
+                                    <option value="dz">dz</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 mb-1">Preço normal (opcional)</label>
+                                <input id="formOldPrice" type="number" step="0.01" min="0" placeholder="Ex: 59.90" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-emerald-700 mb-1">Preço da oferta (R$) *</label>
+                                <input id="formPrice" type="number" step="0.01" min="0.01" required placeholder="Ex: 44.90" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-emerald-500 text-gray-900 text-sm font-extrabold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Validade</label>
+                                <select id="formValidity" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-gray-900 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <option value="Só hoje!">Só hoje!</option>
+                                    <option value="Fim de semana">Fim de semana</option>
+                                    <option value="Até durar o estoque">Até durar o estoque</option>
+                                    <option value="Válido por 3 dias">Válido por 3 dias</option>
+                                </select>
+                            </div>
+                            <label class="flex items-center gap-2 pt-5 cursor-pointer">
+                                <input id="formFeatured" type="checkbox" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-500" />
+                                <span class="text-xs font-bold text-gray-700">Destacar pino no mapa</span>
+                            </label>
+                        </div>
+
+                        <button id="publishOfferSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-extrabold shadow-md transition">Publicar Oferta Agora</button>
+                    </form>
+
+                    <form id="storeForm" onsubmit="handleCreateStore(event)" class="hidden space-y-3.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Cidade *</label>
+                                <select id="newStoreCity" onchange="centerPickerOnSelectedCity()" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-gray-900 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Plano da loja *</label>
+                                <select id="newStorePlan" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-gray-900 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Nome da loja / estabelecimento *</label>
+                            <input id="newStoreName" type="text" required placeholder="Ex: Mercado Central, Açougue do Gaúcho..." class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-gray-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Nome do responsável *</label>
+                                <input id="newStoreOwner" type="text" required placeholder="Ex: João da Silva" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-gray-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">CPF ou CNPJ *</label>
+                                <input id="newStoreDocument" type="text" inputmode="numeric" required placeholder="Somente números ou formatado" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-gray-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <div class="col-span-2">
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Rua / Avenida *</label>
+                                <input id="newStoreAddress" type="text" required onblur="geocodeStoreAddress(true)" placeholder="Ex: Av. Paraná" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Número *</label>
+                                <input id="newStoreNumber" type="text" required onblur="geocodeStoreAddress(true)" placeholder="123" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">WhatsApp da loja (com DDD) *</label>
+                            <input id="newStoreWhatsapp" type="tel" required placeholder="Ex: 43999999999" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                        </div>
+
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="block text-xs font-bold text-gray-700">Localização exata no mapa</label>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="geocodeStoreAddress(false)" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-bold flex items-center gap-1">
+                                        <i class="fa-solid fa-magnifying-glass-location"></i>
+                                        <span>Buscar Endereço</span>
+                                    </button>
+                                    <button type="button" onclick="useGpsInPicker()" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold flex items-center gap-1">
+                                        <i class="fa-solid fa-location-crosshairs"></i>
+                                        <span>Usar meu GPS</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="pickerMap"></div>
+                            <div class="grid grid-cols-2 gap-2 text-[11px] text-gray-500">
+                                <div>Lat: <input id="newStoreLat" type="text" readonly class="inline-block w-24 bg-gray-100 px-1.5 py-0.5 rounded text-gray-700 font-mono" /></div>
+                                <div>Lng: <input id="newStoreLng" type="text" readonly class="inline-block w-24 bg-gray-100 px-1.5 py-0.5 rounded text-gray-700 font-mono" /></div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-gray-950 text-sm font-extrabold shadow-md transition">Salvar Loja no Mapa</button>
+                    </form>
+
+                    <div id="createdStorePinBox" class="hidden rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4 space-y-3">
+                        <div class="flex items-center gap-2 text-emerald-800 font-extrabold text-sm">
+                            <i class="fa-solid fa-circle-check text-lg"></i>
+                            <span>Loja cadastrada com sucesso!</span>
+                        </div>
+                        <p id="createdStoreSummaryText" class="text-xs text-gray-700"></p>
+                        <div class="bg-white rounded-xl p-3 border border-emerald-200 text-center">
+                            <div class="text-[11px] uppercase font-bold text-gray-500">Seu PIN de acesso da loja</div>
+                            <div id="createdStorePinValue" class="text-2xl font-black tracking-widest text-emerald-700 mt-0.5">----</div>
+                        </div>
+                        <a id="sendPinWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-2">
+                            <i class="fa-brands fa-whatsapp text-base"></i>
+                            <span>Salvar meu PIN no meu WhatsApp</span>
+                        </a>
+                        <div id="createdStoreMasterActivationBox" class="hidden rounded-xl bg-amber-50 border border-amber-300 p-3 space-y-2">
+                            <div id="createdStoreMasterTitle" class="text-xs font-extrabold text-amber-950">Ativação do Plano Pendente</div>
+                            <p class="text-[11px] text-amber-900">Envie a solicitação no WhatsApp com os dados preenchidos e mande o comprovante de pagamento na conversa para liberar as publicações do plano.</p>
+                            <a id="requestMasterWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-gray-950 text-xs font-extrabold flex items-center justify-center gap-2">
+                                <i class="fa-brands fa-whatsapp text-base"></i>
+                                <span>Solicitar Ativação no WhatsApp</span>
+                            </a>
+                        </div>
+                        <button type="button" onclick="continueToOfferAfterPin()" class="w-full py-2.5 rounded-xl bg-gray-900 text-white text-xs font-bold">Continuar para Publicar Oferta</button>
+                    </div>
+
+                    <div id="supportTabBox" class="hidden space-y-3">
+                        <div class="rounded-2xl bg-gray-50 border border-gray-200 p-4 space-y-2">
+                            <div class="text-sm font-extrabold text-gray-900">Como funciona o OnTáBaratto</div>
+                            <p class="text-xs text-gray-600 leading-relaxed">Cadastre sua loja, valide com <strong>CPF/CNPJ + PIN</strong> e publique ofertas rápidas direto no mapa da cidade para clientes próximos encontrarem na hora.</p>
+                        </div>
+                        <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-2">
+                            <div class="text-xs font-extrabold text-emerald-900 uppercase">Planos Disponíveis</div>
+                            <ul class="text-xs text-emerald-950 space-y-1">
+                                <li>• <strong>Plano Free (90 dias):</strong> 1 oferta ativa por dia (Grátis).</li>
+                                <li>• <strong>Plano Básico:</strong> até 5 ofertas ativas — <strong>R$ 39,90/mês</strong>.</li>
+                                <li>• <strong>Plano Master 2:</strong> até 10 ofertas ativas — <strong>R$ 59,90/mês</strong>.</li>
+                                <li>• <strong>Plano Master 1:</strong> até 15 ofertas ativas — <strong>R$ 89,90/mês</strong>.</li>
+                            </ul>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button type="button" onclick="requestMasterPlanFromSupport('basic')" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5">
+                                <i class="fa-brands fa-whatsapp text-sm"></i>
+                                <span>Plano Básico (R$ 39,90)</span>
+                            </button>
+                            <button type="button" onclick="requestMasterPlanFromSupport('master_2')" class="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-gray-950 text-xs font-extrabold flex items-center justify-center gap-1.5">
+                                <i class="fa-brands fa-whatsapp text-sm"></i>
+                                <span>Plano Master 2 (R$ 59,90)</span>
+                            </button>
+                        </div>
+                        <button type="button" onclick="requestMasterPlanFromSupport('master_1')" class="w-full py-3 px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-extrabold flex items-center justify-center gap-2">
+                            <i class="fa-brands fa-whatsapp text-base text-emerald-400"></i>
+                            <span>Solicitar Plano Master 1 (R$ 89,90/mês) no WhatsApp</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white text-gray-900 w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+                <div class="px-5 py-4 bg-gray-900 text-white flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved text-amber-400"></i>
+                        <h3 class="text-sm font-extrabold">Painel Administrativo — OnTáBaratto</h3>
+                    </div>
+                    <button type="button" onclick="closeAdminModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div id="adminLoginBox" class="p-5 space-y-3">
+                    <p class="text-xs text-gray-600">Digite o PIN administrativo para gerenciar cidades, aprovar planos pagos e visualizar lojas.</p>
+                    <input id="adminPinInput" type="password" inputmode="numeric" placeholder="PIN administrativo" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-gray-900 text-sm font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-gray-900" />
+                    <button type="button" onclick="unlockAdminPanel()" class="w-full py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-extrabold">Entrar no Painel</button>
+                </div>
+
+                <div id="adminUnlockedBox" class="hidden p-5 overflow-y-auto space-y-5">
+                    <div id="adminPendingMasterSection" class="hidden rounded-2xl border-2 border-amber-300 bg-amber-50 p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-amber-950 uppercase">Solicitações de Planos Pendentes</span>
+                            <span id="adminPendingMasterCount" class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold">0</span>
+                        </div>
+                        <div id="adminPendingMasterList" class="space-y-2"></div>
+                    </div>
+
+                    <form onsubmit="handleAddCity(event)" class="rounded-2xl border border-gray-200 p-3.5 space-y-2.5 bg-gray-50">
+                        <div class="text-xs font-extrabold text-gray-800 uppercase">Cadastrar Nova Cidade</div>
+                        <input id="newCityName" type="text" required placeholder="Nome da cidade (ex: Colorado)" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-gray-900 text-xs bg-white" />
+                        <div class="grid grid-cols-2 gap-2">
+                            <input id="newCityLat" type="number" step="any" required placeholder="Latitude (ex: -22.8389)" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-gray-900 text-xs bg-white" />
+                            <input id="newCityLng" type="number" step="any" required placeholder="Longitude (ex: -51.9767)" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-gray-900 text-xs bg-white" />
+                        </div>
+                        <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">Adicionar Cidade</button>
+                    </form>
+
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-gray-800 uppercase">Lojas Cadastradas</span>
+                            <button type="button" onclick="resetDemoData()" class="text-[11px] font-bold text-red-600 hover:underline">Sincronizar / Resetar Demo</button>
+                        </div>
+                        <div id="adminStoresList" class="divide-y divide-gray-100 border border-gray-200 rounded-2xl px-3 bg-white max-h-48 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="toastNotification" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+            <div class="px-4 py-2.5 rounded-full bg-gray-900 text-white text-xs font-bold shadow-xl flex items-center gap-2">
+                <i class="fa-solid fa-circle-info text-emerald-400"></i>
+                <span id="toastMessage">Pronto</span>
             </div>
         </div>
     </div>
 
-    <!-- TOAST DE NOTIFICAÇÃO -->
-    <div id="toastNotification" style="top: calc(5.6rem + var(--safe-top));" class="opacity-0 pointer-events-none fixed left-1/2 -translate-x-1/2 z-50 bg-gray-900/95 text-white text-sm font-bold px-4 py-2.5 rounded-full shadow-xl transition-opacity duration-300 max-w-[92vw] text-center">
-        <span id="toastMessage"></span>
-    </div>
-
-    <!-- SCRIPT PRINCIPAL -->
-    <script src="supabase-stores.js"></script>
-
-    <!-- ABAS, VITRINE, SERVICE WORKER E POP-UP DE INSTALAÇÃO -->
     <script>
-        let currentPrimaryTab = "showcase";
-        let deferredPwaPrompt = null;
+        function clearSearchAutofillState() {
+            const input = document.getElementById("searchInput");
+            const clearBtn = document.getElementById("clearSearchBtn");
+            if (!input) return;
 
-        function setTabButtonState(tabName) {
-            const showcaseBtn = document.getElementById("tabBtnShowcase");
-            const mapBtn = document.getElementById("tabBtnMap");
-            const listBtn = document.getElementById("tabBtnList");
-
-            [showcaseBtn, mapBtn, listBtn].forEach((b) => {
-                if (b) b.classList.remove("is-active");
-            });
-
-            if (tabName === "showcase" && showcaseBtn) showcaseBtn.classList.add("is-active");
-            if (tabName === "map" && mapBtn) mapBtn.classList.add("is-active");
-            if (tabName === "list" && listBtn) listBtn.classList.add("is-active");
-        }
-
-        function switchPrimaryTab(tabName) {
-            currentPrimaryTab = tabName;
-            const showcaseEl = document.getElementById("showcaseViewSection");
-            const listEl = document.getElementById("listViewSection");
-            const topCatBar = document.getElementById("topCategoryBar");
-            const recenterBtn = document.getElementById("recenterMapBtn");
-            const toggleText = document.getElementById("toggleViewText");
-
-            if (typeof closeBottomSheet === "function") closeBottomSheet();
-
-            if (tabName === "showcase") {
-                if (typeof viewMode !== "undefined") viewMode = "map";
-                showcaseEl.classList.remove("hidden");
-                listEl.classList.add("hidden");
-                topCatBar.classList.add("hidden");
-                recenterBtn.classList.add("hidden");
-                recenterBtn.classList.remove("flex");
-                if (toggleText) toggleText.textContent = "Lista";
-                setTabButtonState("showcase");
-                renderShowcaseTab();
-                return;
+            input.value = "";
+            if (typeof window.searchQuery !== "undefined") {
+                window.searchQuery = "";
             }
-
-            if (tabName === "list") {
-                if (typeof viewMode !== "undefined") viewMode = "list";
-                showcaseEl.classList.add("hidden");
-                listEl.classList.remove("hidden");
-                topCatBar.classList.add("hidden");
-                recenterBtn.classList.add("hidden");
-                recenterBtn.classList.remove("flex");
-                if (toggleText) toggleText.textContent = "Mapa";
-                setTabButtonState("list");
-                if (typeof updateAppUI === "function") updateAppUI();
-                return;
+            if (clearBtn) {
+                clearBtn.classList.add("hidden");
             }
-
-            if (typeof viewMode !== "undefined") viewMode = "map";
-            showcaseEl.classList.add("hidden");
-            listEl.classList.add("hidden");
-            topCatBar.classList.remove("hidden");
-            recenterBtn.classList.remove("hidden");
-            recenterBtn.classList.add("flex");
-            if (toggleText) toggleText.textContent = "Lista";
-            setTabButtonState("map");
-            if (typeof updateAppUI === "function") updateAppUI();
-            if (typeof map !== "undefined" && map) {
-                setTimeout(() => map.invalidateSize(), 160);
+            if (typeof window.updateAppUI === "function") {
+                window.updateAppUI();
             }
         }
 
-        function renderShowcaseTab() {
-            const catGrid = document.getElementById("showcaseCategoryGrid");
-            const highlightsList = document.getElementById("showcaseHighlightsList");
-            const counterEl = document.getElementById("showcaseOffersCounter");
-
-            if (!catGrid || !highlightsList || typeof CATEGORIES === "undefined") return;
-
-            const quickCats = CATEGORIES.filter((c) => c.id !== "todas").slice(0, 6);
-            catGrid.innerHTML = quickCats
-                .map((cat) => {
-                    const isSelected = typeof activeCategory !== "undefined" && activeCategory === cat.id;
-                    return `
-                        <button
-                            type="button"
-                            onclick="selectCategory('${cat.id}')"
-                            class="py-3 px-2.5 rounded-2xl border text-left flex items-center gap-2 transition active:scale-[0.98] ${
-                                isSelected
-                                    ? "bg-amber-500 text-white border-amber-400 font-extrabold"
-                                    : "bg-[#1b1f29] hover:bg-[#232836] text-gray-100 border-white/10 font-bold"
-                            }"
-                        >
-                            <span class="text-xl shrink-0">${cat.icon}</span>
-                            <span class="text-xs leading-tight truncate">${cat.label}</span>
-                        </button>
-                    `;
-                })
-                .join("");
-
-            const filteredStores = typeof getFilteredStores === "function" ? getFilteredStores() : [];
-            const allOffers = [];
-            filteredStores.forEach((store) => {
-                (store.filteredOffers || []).forEach((offer) => {
-                    allOffers.push({ ...offer, store });
-                });
-            });
-
-            allOffers.sort((a, b) => {
-                const ha = typeof isStoreHighlighted === "function" && isStoreHighlighted(a.store, a);
-                const hb = typeof isStoreHighlighted === "function" && isStoreHighlighted(b.store, b);
-                if (ha !== hb) return ha ? -1 : 1;
-                return a.price - b.price;
-            });
-
-            if (counterEl) {
-                counterEl.textContent = `${allOffers.length} ${allOffers.length === 1 ? "oferta" : "ofertas"}`;
-            }
-
-            if (allOffers.length === 0) {
-                highlightsList.innerHTML = `
-                    <div class="rounded-3xl bg-[#1b1f29] border border-white/10 p-6 text-center space-y-2">
-                        <div class="text-3xl">🛒</div>
-                        <div class="text-base font-extrabold text-white">Nenhuma oferta encontrada no filtro atual</div>
-                        <p class="text-xs text-gray-400">Toque em "Todas" ou publique a primeira oferta do dia.</p>
-                    </div>
-                `;
-                return;
-            }
-
-            highlightsList.innerHTML = allOffers
-                .slice(0, 8)
-                .map((item) => {
-                    const emoji = (typeof CATEGORY_EMOJI !== "undefined" && CATEGORY_EMOJI[item.category]) || "🏷️";
-                    const priceStr = typeof formatBRL === "function" ? formatBRL(item.price) : `R$ ${Number(item.price).toFixed(2)}`;
-                    const oldStr = item.oldPrice && typeof formatBRL === "function" ? formatBRL(item.oldPrice) : "";
-                    const paid = typeof hasPaidPlan === "function" && hasPaidPlan(item.store);
-                    const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${item.store.lat},${item.store.lng}`;
-
-                    return `
-                        <div class="rounded-3xl bg-[#1b1f29] border border-white/10 p-4 flex items-center justify-between gap-3 shadow-lg">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-14 h-14 rounded-2xl bg-[#252b3a] border border-white/10 flex items-center justify-center text-3xl shrink-0">
-                                    ${emoji}
-                                </div>
-                                <div class="min-w-0">
-                                    <div class="text-base font-extrabold text-white truncate">${item.product}</div>
-                                    <div class="text-xs text-gray-400 truncate mt-0.5">
-                                        <i class="fa-solid fa-store mr-1 text-amber-400"></i>${item.store.name}
-                                    </div>
-                                    <div class="flex items-baseline gap-2 mt-1">
-                                        <span class="text-lg font-black text-emerald-400">${priceStr}</span>
-                                        <span class="text-xs text-gray-400">/ ${item.unit || "un"}</span>
-                                        ${oldStr ? `<span class="text-xs text-gray-500 line-through">${oldStr}</span>` : ""}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="flex flex-col gap-1.5 shrink-0">
-                                <button
-                                    type="button"
-                                    onclick="openStoreFromShowcase('${item.store.id}')"
-                                    class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs transition"
-                                >
-                                    No Mapa
-                                </button>
-                                ${
-                                    paid
-                                        ? `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs text-center transition">Rota</a>`
-                                        : ""
-                                }
-                            </div>
-                        </div>
-                    `;
-                })
-                .join("");
-        }
-
-        function openStoreFromShowcase(storeId) {
-            switchPrimaryTab("map");
-            setTimeout(() => {
-                if (typeof openStoreBottomSheet === "function") {
-                    openStoreBottomSheet(storeId);
+        function activateSearchInput(input) {
+            if (!input) return;
+            input.removeAttribute("readonly");
+            input.readOnly = false;
+            if (input.value === "joaoterraparana@gmail.com") {
+                input.value = "";
+                if (typeof window.searchQuery !== "undefined") {
+                    window.searchQuery = "";
                 }
-            }, 220);
-        }
-
-        function hookShowcaseIntoAppUpdates() {
-            if (typeof updateAppUI === "function" && !window._showcaseWrappedUpdateUI) {
-                const origUpdate = updateAppUI;
-                window._showcaseWrappedUpdateUI = true;
-                window.updateAppUI = function () {
-                    origUpdate();
-                    if (currentPrimaryTab === "showcase") {
-                        renderShowcaseTab();
-                    }
-                };
-            }
-
-            if (typeof toggleViewMode === "function" && !window._showcaseWrappedToggle) {
-                window._showcaseWrappedToggle = true;
-                window.toggleViewMode = function () {
-                    if (currentPrimaryTab === "list") {
-                        switchPrimaryTab("map");
-                    } else {
-                        switchPrimaryTab("list");
-                    }
-                };
             }
         }
 
-        function openPwaInstallModal(forceOpen) {
-            const modal = document.getElementById("pwaInstallModal");
-            if (!modal) return;
-            if (!forceOpen && !deferredPwaPrompt) return;
-            modal.classList.remove("hidden");
-        }
-
-        function dismissPwaInstallModal() {
-            const modal = document.getElementById("pwaInstallModal");
-            if (modal) modal.classList.add("hidden");
-        }
-
-        async function triggerPwaInstall() {
-            if (!deferredPwaPrompt) {
-                dismissPwaInstallModal();
-                return;
-            }
-
-            const promptEvent = deferredPwaPrompt;
-            deferredPwaPrompt = null;
-            dismissPwaInstallModal();
-            promptEvent.prompt();
-            try {
-                await promptEvent.userChoice;
-            } catch (_) {}
-        }
-
-        window.addEventListener("beforeinstallprompt", (e) => {
-            e.preventDefault();
-            deferredPwaPrompt = e;
-        });
-
-        window.addEventListener("appinstalled", () => {
-            deferredPwaPrompt = null;
-            dismissPwaInstallModal();
+        window.addEventListener("DOMContentLoaded", () => {
+            clearSearchAutofillState();
+            setTimeout(clearSearchAutofillState, 120);
+            setTimeout(clearSearchAutofillState, 600);
         });
 
         window.addEventListener("load", () => {
-            hookShowcaseIntoAppUpdates();
-            switchPrimaryTab("showcase");
-            renderShowcaseTab();
+            clearSearchAutofillState();
+            setTimeout(clearSearchAutofillState, 200);
+        });
 
-            if ("serviceWorker" in navigator) {
-                navigator.serviceWorker.register("./sw.js").catch((err) => {
-                    console.warn("Falha ao registar Service Worker:", err);
-                });
-            }
+        window.addEventListener("pageshow", () => {
+            clearSearchAutofillState();
         });
     </script>
+    <script src="supabase-stores.js"></script>
 </body>
 </html>
+"""
+
+with open("index.html", "w", encoding="utf-8") as f:
+    f.write(html_code)
+
+print("index.html written successfully. Size:", len(html_code))
+
+Saída de código
+index.html written successfully. Size: 50636
+
+O seu ficheiro HTML está pronto
+
+
+index
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0b0f17">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>OnTáBaratto — Ofertas Reais no Mapa</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+        * {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
