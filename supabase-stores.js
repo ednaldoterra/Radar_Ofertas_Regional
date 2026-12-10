@@ -1,13 +1,15 @@
 const SUPABASE_URL = "https://lbmwslaxxlfwbfifnazj.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_aZDiAg1tWDfPPxOuK7m_Jw_uUHjbTOR";
 const ADMIN_PIN = "2026";
+const SUPPORT_WHATSAPP = "5543999341218";
 
 const FREE_TRIAL_DAYS = 90;
 const FREE_DAILY_OFFER_LIMIT = 1;
-const PAID_MAX_ACTIVE_OFFERS = 20;
+const MASTER_2_MAX_ACTIVE_OFFERS = 10;
+const MASTER_1_MAX_ACTIVE_OFFERS = 20;
 
-const STORAGE_STORES_KEY = "ontabaratto_stores_cache_v1";
-const STORAGE_CITIES_KEY = "ontabaratto_cities_cache_v1";
+const STORAGE_STORES_KEY = "ontabaratto_stores_cache_v2";
+const STORAGE_CITIES_KEY = "ontabaratto_cities_cache_v2";
 
 let supabaseClient = null;
 try {
@@ -142,6 +144,45 @@ let markersLayer = null;
 let pickerMap = null;
 let pickerMarker = null;
 
+function isMasterPlan(plan) {
+    return plan === "master_1" || plan === "master_2" || plan === "master" || plan === "featured";
+}
+
+function isStorePendingActivation(store) {
+    if (!store) return false;
+    return isMasterPlan(store.plan) && store.planStatus === "pending";
+}
+
+function getPlanDisplayName(plan) {
+    if (plan === "master_1") return "Plano Master 1 (20 ofertas)";
+    if (plan === "master_2") return "Plano Master 2 (10 ofertas)";
+    if (plan === "master") return "Plano Master 1 (20 ofertas)";
+    if (plan === "featured") return "Plano Master 2 (10 ofertas)";
+    return "Plano Free (1 oferta/dia)";
+}
+
+function getMaxOffersForPlan(plan) {
+    if (plan === "master_1" || plan === "master") return MASTER_1_MAX_ACTIVE_OFFERS;
+    if (plan === "master_2" || plan === "featured") return MASTER_2_MAX_ACTIVE_OFFERS;
+    return FREE_DAILY_OFFER_LIMIT;
+}
+
+function buildSupportActivationUrl(store, targetPlan) {
+    const chosenPlan = targetPlan || (store && store.plan) || "master_2";
+    const planLabel = getPlanDisplayName(chosenPlan);
+    if (store) {
+        const cleanDoc = formatDocumentInput(store.document);
+        const msg =
+            `Olá Sistema Terra! Cadastrei a loja *${store.name}*` +
+            `${cleanDoc ? ` (CPF/CNPJ: ${cleanDoc})` : ""} no *OnTáBaratto* e optei pelo *${planLabel}*.\n\n` +
+            `Solicito a ativação da loja e estou enviando o comprovante de pagamento em seguida!`;
+        return `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(msg)}`;
+    }
+    const genericMsg =
+        `Olá Sistema Terra! Gostaria de solicitar a ativação do *${planLabel}* no aplicativo *OnTáBaratto* e enviar o comprovante de pagamento.`;
+    return `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(genericMsg)}`;
+}
+
 function loadCacheFromStorage() {
     try {
         const savedCities = localStorage.getItem(STORAGE_CITIES_KEY);
@@ -255,6 +296,9 @@ async function loadAllFromSupabase() {
                     }));
 
                 const plan = s.plan || "free";
+                const planStatus = s.plan_status || "active";
+                const activeMaster = isMasterPlan(plan) && planStatus === "active";
+
                 return {
                     id: s.id,
                     cityId: s.city_id || "centenario",
@@ -266,7 +310,8 @@ async function loadAllFromSupabase() {
                     lat: Number(s.lat),
                     lng: Number(s.lng),
                     plan,
-                    featured: plan === "featured" || plan === "master",
+                    planStatus,
+                    featured: activeMaster,
                     whatsapp: s.whatsapp || "",
                     distance: "",
                     createdAt: s.created_at || new Date().toISOString(),
@@ -287,8 +332,8 @@ async function loadAllFromSupabase() {
 async function resetDemoData() {
     localStorage.removeItem(STORAGE_STORES_KEY);
     localStorage.removeItem(STORAGE_CITIES_KEY);
-    localStorage.removeItem("radar_ofertas_stores_v7");
-    localStorage.removeItem("radar_ofertas_cities_v7");
+    localStorage.removeItem("ontabaratto_stores_cache_v1");
+    localStorage.removeItem("ontabaratto_cities_cache_v1");
     citiesData = [...INITIAL_CITIES];
     storesData = [];
     activeCityId = "centenario";
@@ -427,7 +472,7 @@ function findDuplicateStore(name, docDigits, cityId) {
 function isStoreHighlighted(store, mainOffer) {
     return (
         hasPaidPlan(store) &&
-        (Boolean(store.featured) || Boolean(mainOffer && mainOffer.featured) || store.plan === "master")
+        (Boolean(store.featured) || Boolean(mainOffer && mainOffer.featured) || isMasterPlan(store.plan))
     );
 }
 
@@ -509,6 +554,7 @@ async function identifyMerchantStoreByDoc() {
 
             if (!error && data && data.id) {
                 const plan = data.plan || "free";
+                const planStatus = data.plan_status || "active";
                 foundStore = {
                     id: data.id,
                     cityId: data.city_id || activeCityId,
@@ -520,7 +566,8 @@ async function identifyMerchantStoreByDoc() {
                     lat: Number(data.lat),
                     lng: Number(data.lng),
                     plan,
-                    featured: plan === "featured" || plan === "master",
+                    planStatus,
+                    featured: isMasterPlan(plan) && planStatus === "active",
                     whatsapp: data.whatsapp || "",
                     distance: "",
                     createdAt: data.created_at || new Date().toISOString(),
@@ -560,12 +607,13 @@ function setIdentifiedMerchantStore(store) {
     const maskedDoc = maskDocumentForDisplay(store.document);
     document.getElementById("identifiedStoreNameDisplay").textContent = store.name;
     document.getElementById("identifiedStoreMetaDisplay").textContent =
-        `${cityObj ? cityObj.name : ""}${maskedDoc ? ` • Doc: ${maskedDoc}` : ""}`;
+        `${cityObj ? cityObj.name : ""} • ${getPlanDisplayName(store.plan)}${maskedDoc ? ` • Doc: ${maskedDoc}` : ""}`;
 
     document.getElementById("merchantVerifyBox").classList.add("hidden");
     document.getElementById("identifiedStoreCard").classList.remove("hidden");
 
     updateStoreLimitBanner();
+    syncSupportTabContext();
 }
 
 function clearIdentifiedMerchant() {
@@ -576,11 +624,12 @@ function clearIdentifiedMerchant() {
     document.getElementById("identifiedStoreCard").classList.add("hidden");
     document.getElementById("merchantVerifyBox").classList.remove("hidden");
     updateStoreLimitBanner();
+    syncSupportTabContext();
 }
 
 function hasPaidPlan(store) {
-    const p = store.plan || "free";
-    return p === "featured" || p === "master";
+    if (!store) return false;
+    return isMasterPlan(store.plan) && store.planStatus !== "pending";
 }
 
 function getTrialRemainingDays(store) {
@@ -602,23 +651,36 @@ function evaluateOfferQuota(store) {
         return {
             allowed: false,
             pendingVerify: true,
+            pendingActivation: false,
             message: "Informe o CPF/CNPJ e o PIN da sua loja acima para liberar a publicação."
         };
     }
 
+    if (isStorePendingActivation(store)) {
+        return {
+            allowed: false,
+            pendingVerify: false,
+            pendingActivation: true,
+            message: `Seu ${getPlanDisplayName(store.plan)} está aguardando ativação. Envie a solicitação e o comprovante no WhatsApp para liberar as publicações.`
+        };
+    }
+
     if (hasPaidPlan(store)) {
+        const maxOffers = getMaxOffersForPlan(store.plan);
         const activeCount = (store.offers || []).length;
-        if (activeCount >= PAID_MAX_ACTIVE_OFFERS) {
+        if (activeCount >= maxOffers) {
             return {
                 allowed: false,
                 pendingVerify: false,
-                message: `Limite do plano mensal atingido (${activeCount}/${PAID_MAX_ACTIVE_OFFERS} ofertas ativas).`
+                pendingActivation: false,
+                message: `Limite do ${getPlanDisplayName(store.plan)} atingido (${activeCount}/${maxOffers} ofertas ativas).`
             };
         }
         return {
             allowed: true,
             pendingVerify: false,
-            message: `Plano mensal ativo: ${activeCount}/${PAID_MAX_ACTIVE_OFFERS} ofertas ativas.`
+            pendingActivation: false,
+            message: `${getPlanDisplayName(store.plan)} ativo: ${activeCount}/${maxOffers} ofertas ativas.`
         };
     }
 
@@ -627,7 +689,8 @@ function evaluateOfferQuota(store) {
         return {
             allowed: false,
             pendingVerify: false,
-            message: `Prazo gratuito de ${FREE_TRIAL_DAYS} dias encerrado. Solicite a ativação do plano mensal.`
+            pendingActivation: false,
+            message: `Prazo gratuito de ${FREE_TRIAL_DAYS} dias encerrado. Solicite a ativação do Plano Master na aba Suporte & Planos.`
         };
     }
 
@@ -636,14 +699,16 @@ function evaluateOfferQuota(store) {
         return {
             allowed: false,
             pendingVerify: false,
-            message: `Gratuito (${remainingDays}d restantes): limite de ${FREE_DAILY_OFFER_LIMIT} oferta/dia atingido hoje.`
+            pendingActivation: false,
+            message: `Plano Free (${remainingDays}d restantes): limite de ${FREE_DAILY_OFFER_LIMIT} oferta/dia atingido hoje.`
         };
     }
 
     return {
         allowed: true,
         pendingVerify: false,
-        message: `Gratuito (${remainingDays}d restantes): ${todayCount}/${FREE_DAILY_OFFER_LIMIT} oferta hoje.`
+        pendingActivation: false,
+        message: `Plano Free (${remainingDays}d restantes): ${todayCount}/${FREE_DAILY_OFFER_LIMIT} oferta hoje.`
     };
 }
 
@@ -655,22 +720,34 @@ function updateStoreLimitBanner() {
     const textEl = document.getElementById("storeLimitText");
     const submitBtn = document.getElementById("publishOfferSubmitBtn");
     const freeNoticeEl = document.getElementById("freePlanNoEditNotice");
+    const pendingWaBtn = document.getElementById("pendingActivationWhatsappBtn");
 
     textEl.textContent = info.message;
 
-    const showFreeNotice = Boolean(store && !hasPaidPlan(store));
+    const showFreeNotice = Boolean(store && !hasPaidPlan(store) && !isStorePendingActivation(store));
     freeNoticeEl.classList.toggle("hidden", !showFreeNotice);
 
+    if (pendingWaBtn) {
+        if (info.pendingActivation && store) {
+            pendingWaBtn.href = buildSupportActivationUrl(store, store.plan);
+            pendingWaBtn.classList.remove("hidden");
+            pendingWaBtn.classList.add("flex");
+        } else {
+            pendingWaBtn.classList.add("hidden");
+            pendingWaBtn.classList.remove("flex");
+        }
+    }
+
     if (info.pendingVerify) {
-        banner.className = "rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-xs text-gray-700";
+        banner.className = "rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-xs text-gray-700 space-y-2";
         submitBtn.disabled = true;
         submitBtn.classList.add("opacity-50", "cursor-not-allowed");
     } else if (info.allowed) {
-        banner.className = "rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-950";
+        banner.className = "rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-950 space-y-2";
         submitBtn.disabled = false;
         submitBtn.classList.remove("opacity-50", "cursor-not-allowed");
     } else {
-        banner.className = "rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 font-semibold";
+        banner.className = "rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 font-semibold space-y-2";
         submitBtn.disabled = true;
         submitBtn.classList.add("opacity-50", "cursor-not-allowed");
     }
@@ -679,7 +756,7 @@ function updateStoreLimitBanner() {
 async function editPaidOfferPrice(storeId, offerId) {
     const store = storesData.find((s) => String(s.id) === String(storeId));
     if (!store || !hasPaidPlan(store)) {
-        showToast("Alterar preço é exclusivo dos planos pagos.");
+        showToast("Alterar preço é exclusivo dos planos Master ativos.");
         return;
     }
     if (!ensureStoreUnlockedWithPin(store, "alterar o preço")) return;
@@ -747,7 +824,7 @@ async function editPaidOfferPrice(storeId, offerId) {
 async function deletePaidOffer(storeId, offerId) {
     const store = storesData.find((s) => String(s.id) === String(storeId));
     if (!store || !hasPaidPlan(store)) {
-        showToast("Excluir oferta é exclusivo dos planos pagos.");
+        showToast("Excluir oferta é exclusivo dos planos Master ativos.");
         return;
     }
     if (!ensureStoreUnlockedWithPin(store, "excluir esta oferta")) return;
@@ -916,7 +993,7 @@ function renderDrawerCategories() {
 
 function countOffersInActiveCityByCategory(categoryId) {
     return storesData
-        .filter((s) => s.cityId === activeCityId)
+        .filter((s) => s.cityId === activeCityId && !isStorePendingActivation(s))
         .reduce((acc, store) => {
             const matching = (store.offers || []).filter((o) => o.category === categoryId).length;
             return acc + matching;
@@ -1102,7 +1179,7 @@ function setupAutocompleteOutsideClick() {
 
 function countOffersInCity(cityId) {
     return storesData
-        .filter((s) => s.cityId === cityId)
+        .filter((s) => s.cityId === cityId && !isStorePendingActivation(s))
         .reduce((acc, store) => acc + (store.offers || []).length, 0);
 }
 
@@ -1162,7 +1239,7 @@ function setupSearchListener() {
 
 function getFilteredStores() {
     return storesData
-        .filter((store) => store.cityId === activeCityId)
+        .filter((store) => store.cityId === activeCityId && !isStorePendingActivation(store))
         .map((store) => {
             const matchingOffers = (store.offers || []).filter((offer) => {
                 const matchCat = activeCategory === "todas" || offer.category === activeCategory;
@@ -1252,7 +1329,7 @@ function openStoreBottomSheet(storeId) {
     const store =
         filteredStores.find((s) => String(s.id) === String(storeId)) ||
         storesData.find((s) => String(s.id) === String(storeId));
-    if (!store) return;
+    if (!store || isStorePendingActivation(store)) return;
 
     const offersToShow = store.filteredOffers || store.offers || [];
     const paid = hasPaidPlan(store);
@@ -1263,6 +1340,13 @@ function openStoreBottomSheet(storeId) {
         map.panTo([store.lat - 0.0012, store.lng], { animate: true });
     }
 
+    const badgeLabel =
+        store.plan === "master_1" || store.plan === "master"
+            ? "MASTER 1"
+            : store.plan === "master_2"
+            ? "MASTER 2"
+            : "PARCEIRO DESTAQUE";
+
     const headerEl = document.getElementById("sheetStoreHeader");
     headerEl.innerHTML = `
         <div class="flex items-center gap-2 flex-wrap">
@@ -1271,7 +1355,7 @@ function openStoreBottomSheet(storeId) {
                 highlight
                     ? `
                 <span class="bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-extrabold px-2 py-0.5 rounded-full flex items-center gap-1">
-                    <i class="fa-solid fa-star text-amber-500"></i> ${store.plan === "master" ? "MASTER" : "PARCEIRO DESTAQUE"}
+                    <i class="fa-solid fa-star text-amber-500"></i> ${badgeLabel}
                 </span>
             `
                     : ""
@@ -1357,7 +1441,7 @@ function openStoreBottomSheet(storeId) {
 
     if (paid && firstOffer) {
         const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${store.lat},${store.lng}`;
-        const phone = String(store.whatsapp || "").replace(/\D/g, "") || "5543999999999";
+        const phone = String(store.whatsapp || "").replace(/\D/g, "") || SUPPORT_WHATSAPP;
         const waText = encodeURIComponent(
             `Olá! Vi a oferta de *${firstOffer.product}* por *${formatBRL(firstOffer.price)}* (${firstAudit}) no OnTáBaratto de Centenário do Sul e gostaria de saber mais.`
         );
@@ -1385,7 +1469,7 @@ function openStoreBottomSheet(storeId) {
     } else if (firstOffer) {
         actionsEl.innerHTML = `
             <div class="flex items-center justify-between gap-2 bg-gray-50 border border-dashed border-gray-300 rounded-xl px-3 py-2.5 text-xs text-gray-600">
-                <span>Vitrine inicial: rota e WhatsApp liberados nos planos <strong>Destaque</strong> e <strong>Master</strong>.</span>
+                <span>Vitrine inicial: rota e WhatsApp liberados nos planos <strong>Master 1</strong> e <strong>Master 2</strong>.</span>
                 <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\\'")}', '${firstOffer.product.replace(/'/g, "\\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\\'")}')"
                    class="shrink-0 bg-white border border-gray-200 hover:bg-gray-100 text-gray-800 font-bold px-2.5 py-1.5 rounded-lg transition">
                     <i class="fa-solid fa-share-nodes"></i>
@@ -1611,12 +1695,14 @@ function closeMerchantModal() {
 function switchMerchantTab(tab) {
     const tabOfferBtn = document.getElementById("tabOfferBtn");
     const tabStoreBtn = document.getElementById("tabStoreBtn");
+    const tabSupportBtn = document.getElementById("tabSupportBtn");
 
-    const activeCls = "py-2 rounded-lg text-xs font-extrabold bg-white text-emerald-700 shadow-sm transition";
-    const idleCls = "py-2 rounded-lg text-xs font-bold text-gray-600 hover:text-gray-900 transition";
+    const activeCls = "py-2.5 rounded-lg text-xs font-extrabold bg-white text-emerald-700 shadow-sm transition";
+    const idleCls = "py-2.5 rounded-lg text-xs font-bold text-gray-600 hover:text-gray-900 transition";
 
-    tabOfferBtn.className = tab === "offer" ? activeCls : idleCls;
-    tabStoreBtn.className = tab === "store" ? activeCls : idleCls;
+    if (tabOfferBtn) tabOfferBtn.className = tab === "offer" ? activeCls : idleCls;
+    if (tabStoreBtn) tabStoreBtn.className = tab === "store" ? activeCls : idleCls;
+    if (tabSupportBtn) tabSupportBtn.className = tab === "support" ? activeCls : idleCls;
 
     document.getElementById("offerForm").classList.toggle("hidden", tab !== "offer");
     const isStoreTab = tab === "store";
@@ -1624,15 +1710,62 @@ function switchMerchantTab(tab) {
     document.getElementById("storeForm").classList.toggle("hidden", !isStoreTab || hasPendingPinScreen);
     document.getElementById("createdStorePinBox").classList.toggle("hidden", !isStoreTab || !hasPendingPinScreen);
 
+    const supportBox = document.getElementById("supportTabBox");
+    if (supportBox) supportBox.classList.toggle("hidden", tab !== "support");
+
     if (tab === "offer") {
         document.getElementById("merchantModalTitle").textContent = "Publicar Oferta no Mapa";
         updateStoreLimitBanner();
+    } else if (tab === "support") {
+        document.getElementById("merchantModalTitle").textContent = "Suporte & Planos Master";
+        syncSupportTabContext();
     } else {
         document.getElementById("merchantModalTitle").textContent = "Cadastrar Loja no Mapa";
         if (!hasPendingPinScreen) {
             initPickerMap();
         }
     }
+}
+
+function syncSupportTabContext() {
+    const directBtn = document.getElementById("supportDirectWhatsappBtn");
+    if (!directBtn) return;
+    const storeId = document.getElementById("identifiedStoreId")?.value;
+    const store = storesData.find((s) => String(s.id) === String(storeId));
+    if (store) {
+        const cleanDoc = formatDocumentInput(store.document);
+        const msg = `Olá Sistema Terra! Preciso de suporte no OnTáBaratto para a loja *${store.name}*${cleanDoc ? ` (CPF/CNPJ: ${cleanDoc})` : ""}.`;
+        directBtn.href = `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(msg)}`;
+    } else {
+        directBtn.href = `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent("Olá Sistema Terra! Preciso de suporte no aplicativo OnTáBaratto.")}`;
+    }
+}
+
+async function requestMasterPlanFromSupport(targetPlan) {
+    const storeId = document.getElementById("identifiedStoreId")?.value;
+    const store = storesData.find((s) => String(s.id) === String(storeId));
+
+    if (store && unlockedStoreIds.has(String(store.id))) {
+        if (supabaseClient) {
+            await supabaseClient
+                .from("stores")
+                .update({
+                    plan: targetPlan,
+                    plan_status: "pending"
+                })
+                .eq("id", store.id);
+        }
+        store.plan = targetPlan;
+        store.planStatus = "pending";
+        store.featured = false;
+        saveCacheToStorage();
+        updateAppUI();
+        if (adminAuthenticated) renderAdminStoresList();
+        showToast("Solicitação registrada! Envie o comprovante no WhatsApp.");
+    }
+
+    const waUrl = buildSupportActivationUrl(store, targetPlan);
+    window.open(waUrl, "_blank", "noopener,noreferrer");
 }
 
 function continueToOfferAfterPin() {
@@ -1795,7 +1928,8 @@ async function handleCreateStore(event) {
     const lat = parseFloat(document.getElementById("newStoreLat").value);
     const lng = parseFloat(document.getElementById("newStoreLng").value);
     const selectedPlan = document.getElementById("newStorePlan").value;
-    const plan = selectedPlan === "master" ? "free" : selectedPlan;
+    const plan = selectedPlan === "master_1" || selectedPlan === "master_2" ? selectedPlan : "free";
+    const planStatus = isMasterPlan(plan) ? "pending" : "active";
     const accepted = document.getElementById("newStoreAcceptTerms").checked;
 
     if (!isValidCpfOrCnpjDigits(rawDoc)) {
@@ -1846,6 +1980,7 @@ async function handleCreateStore(event) {
                 lat,
                 lng,
                 plan,
+                plan_status: planStatus,
                 created_at: createdAt
             }
         ])
@@ -1858,7 +1993,8 @@ async function handleCreateStore(event) {
         return;
     }
 
-    const finalPlan = data.plan === "master" ? "free" : data.plan || plan;
+    const finalPlan = data.plan || plan;
+    const finalStatus = data.plan_status || planStatus;
     const newStore = {
         id: data.id,
         cityId: data.city_id || cityId,
@@ -1870,7 +2006,8 @@ async function handleCreateStore(event) {
         lat: Number(data.lat),
         lng: Number(data.lng),
         plan: finalPlan,
-        featured: finalPlan === "featured",
+        planStatus: finalStatus,
+        featured: isMasterPlan(finalPlan) && finalStatus === "active",
         whatsapp: data.whatsapp || whatsapp,
         distance: "",
         createdAt: data.created_at || createdAt,
@@ -1893,7 +2030,7 @@ async function handleCreateStore(event) {
 
     pendingNewStoreAfterPin = newStore;
     document.getElementById("createdStoreSummaryText").textContent =
-        `A loja "${newStore.name}" foi salva. Envie o PIN abaixo para o seu WhatsApp e use-o sempre que for publicar, alterar preço ou excluir oferta.`;
+        `A loja "${newStore.name}" foi salva. Guarde o PIN abaixo para publicar ou gerenciar ofertas.`;
     document.getElementById("createdStorePinValue").textContent = newStore.storePin;
     document.getElementById("sendPinWhatsappLink").href = buildWhatsappPinUrl(
         newStore.whatsapp,
@@ -1901,8 +2038,25 @@ async function handleCreateStore(event) {
         newStore.storePin
     );
 
+    const masterBox = document.getElementById("createdStoreMasterActivationBox");
+    const masterTitle = document.getElementById("createdStoreMasterTitle");
+    const masterWaLink = document.getElementById("requestMasterWhatsappLink");
+
+    if (isStorePendingActivation(newStore) && masterBox && masterWaLink) {
+        const activationUrl = buildSupportActivationUrl(newStore, newStore.plan);
+        if (masterTitle) {
+            masterTitle.textContent = `Ativação Pendente • ${getPlanDisplayName(newStore.plan)}`;
+        }
+        masterWaLink.href = activationUrl;
+        masterBox.classList.remove("hidden");
+        window.open(activationUrl, "_blank", "noopener,noreferrer");
+        showToast("Loja cadastrada! Solicite a ativação do Master no WhatsApp.");
+    } else {
+        if (masterBox) masterBox.classList.add("hidden");
+        showToast("Loja cadastrada! Salve seu PIN no WhatsApp.");
+    }
+
     switchMerchantTab("store");
-    showToast("Loja cadastrada! Envie seu PIN no WhatsApp.");
 }
 
 async function handlePublishOffer(event) {
@@ -2038,17 +2192,70 @@ function unlockAdminPanel() {
 }
 
 function renderAdminStoresList() {
+    const pendingSection = document.getElementById("adminPendingMasterSection");
+    const pendingCountEl = document.getElementById("adminPendingMasterCount");
+    const pendingListEl = document.getElementById("adminPendingMasterList");
+
+    const pendingStores = storesData.filter((st) => isStorePendingActivation(st));
+
+    if (pendingSection && pendingCountEl && pendingListEl) {
+        if (pendingStores.length > 0) {
+            pendingSection.classList.remove("hidden");
+            pendingCountEl.textContent = String(pendingStores.length);
+            pendingListEl.innerHTML = pendingStores
+                .map((st) => {
+                    const cleanWa = String(st.whatsapp || "").replace(/\D/g, "");
+                    const waLink = cleanWa
+                        ? `https://wa.me/${cleanWa}?text=${encodeURIComponent(`Olá! Seu ${getPlanDisplayName(st.plan)} da loja ${st.name} foi ativado no OnTáBaratto!`)}`
+                        : "";
+                    return `
+                        <div class="bg-white rounded-xl border border-amber-200 p-2.5 flex items-center justify-between gap-2 text-xs">
+                            <div class="min-w-0">
+                                <div class="font-extrabold text-gray-900 truncate">${st.name}</div>
+                                <div class="text-[11px] font-bold text-amber-800 truncate">${getPlanDisplayName(st.plan)}</div>
+                                <div class="text-[10px] text-gray-500 truncate">PIN: ${st.storePin || "—"} • Doc: ${maskDocumentForDisplay(st.document)}</div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${
+                                    waLink
+                                        ? `<a href="${waLink}" target="_blank" rel="noopener noreferrer" class="p-2 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100" title="Avisar no WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>`
+                                        : ""
+                                }
+                                <button
+                                    type="button"
+                                    onclick="activatePendingMasterStore('${st.id}')"
+                                    class="px-2.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] transition"
+                                >
+                                    Ativar Agora
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                })
+                .join("");
+        } else {
+            pendingSection.classList.add("hidden");
+        }
+    }
+
     const box = document.getElementById("adminStoresList");
     box.innerHTML = storesData
         .map((st) => {
             const plan = st.plan || "free";
+            const normalizedSelectPlan =
+                plan === "master" ? "master_1" : plan === "featured" ? "master_2" : plan;
             const remDays = getTrialRemainingDays(st);
-            const statusLabel =
-                plan === "free"
-                    ? remDays > 0
-                        ? `Grátis (${remDays}d restantes)`
-                        : "Grátis expirado (90d)"
-                    : `Mensal (${(st.offers || []).length}/${PAID_MAX_ACTIVE_OFFERS})`;
+            const isPending = isStorePendingActivation(st);
+            const maxOffers = getMaxOffersForPlan(normalizedSelectPlan);
+
+            const statusLabel = isPending
+                ? `⏳ Aguardando ativação (${getPlanDisplayName(normalizedSelectPlan)})`
+                : normalizedSelectPlan === "free"
+                ? remDays > 0
+                    ? `Free (${remDays}d restantes)`
+                    : "Free expirado (90d)"
+                : `Ativo (${(st.offers || []).length}/${maxOffers} ofertas)`;
+
             const maskedDoc = maskDocumentForDisplay(st.document);
             const pinLabel = st.storePin ? ` • PIN: ${st.storePin}` : "";
 
@@ -2056,17 +2263,25 @@ function renderAdminStoresList() {
                 <div class="py-2 flex items-center justify-between gap-2 text-xs">
                     <div class="min-w-0">
                         <div class="font-bold text-gray-900 truncate">${st.name}</div>
-                        <div class="text-[11px] text-gray-500 truncate">${statusLabel}${maskedDoc ? ` • Doc: ${maskedDoc}` : ""}${pinLabel}</div>
+                        <div class="text-[11px] ${isPending ? "text-amber-700 font-bold" : "text-gray-500"} truncate">${statusLabel}${maskedDoc ? ` • Doc: ${maskedDoc}` : ""}${pinLabel}</div>
                     </div>
                     <select onchange="changeStorePlan('${st.id}', this.value)" class="shrink-0 rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-bold">
-                        <option value="free" ${plan === "free" ? "selected" : ""}>Grátis (90d)</option>
-                        <option value="featured" ${plan === "featured" ? "selected" : ""}>Destaque</option>
-                        <option value="master" ${plan === "master" ? "selected" : ""}>Master</option>
+                        <option value="free" ${normalizedSelectPlan === "free" ? "selected" : ""}>Free (90d)</option>
+                        <option value="master_2" ${normalizedSelectPlan === "master_2" ? "selected" : ""}>Master 2 (10)</option>
+                        <option value="master_1" ${normalizedSelectPlan === "master_1" ? "selected" : ""}>Master 1 (20)</option>
                     </select>
                 </div>
             `;
         })
         .join("");
+}
+
+async function activatePendingMasterStore(storeId) {
+    const st = storesData.find((s) => String(s.id) === String(storeId));
+    if (!st) return;
+    const normalizedPlan =
+        st.plan === "master" ? "master_1" : st.plan === "featured" ? "master_2" : st.plan;
+    await changeStorePlan(storeId, normalizedPlan);
 }
 
 async function changeStorePlan(storeId, newPlan) {
@@ -2081,6 +2296,7 @@ async function changeStorePlan(storeId, newPlan) {
             .from("stores")
             .update({
                 plan: newPlan,
+                plan_status: "active",
                 created_at: nextCreatedAt
             })
             .eq("id", st.id);
@@ -2093,14 +2309,15 @@ async function changeStorePlan(storeId, newPlan) {
     }
 
     st.plan = newPlan;
-    st.featured = newPlan === "featured" || newPlan === "master";
+    st.planStatus = "active";
+    st.featured = isMasterPlan(newPlan);
     st.createdAt = nextCreatedAt;
     saveCacheToStorage();
 
     updateStoreLimitBanner();
     renderAdminStoresList();
     updateAppUI();
-    showToast("Plano da loja atualizado.");
+    showToast(`Loja "${st.name}" ativada no ${getPlanDisplayName(newPlan)}!`);
 }
 
 async function handleAddCity(event) {
