@@ -147,7 +147,7 @@
     <!-- MAPA PRINCIPAL -->
     <div id="map"></div>
 
-    <!-- POP-UP DE INSTALAÇÃO PWA (APENAS QUANDO HÁ INSTALADOR NATIVO) -->
+    <!-- POP-UP DE INSTALAÇÃO PWA -->
     <div
         id="pwaInstallModal"
         class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
@@ -171,7 +171,7 @@
             <div class="grid grid-cols-2 gap-2.5 pt-1">
                 <button
                     type="button"
-                    onclick="dismissPwaInstallModal(true)"
+                    onclick="dismissPwaInstallModal(false)"
                     class="py-3 px-3 rounded-2xl bg-white/10 hover:bg-white/15 text-gray-200 font-bold text-xs transition"
                 >
                     Agora não
@@ -302,6 +302,15 @@
                         <span>Ver Lista Completa</span>
                     </button>
                 </div>
+
+                <button
+                    type="button"
+                    onclick="openPwaInstallModal(true)"
+                    class="w-full py-3 px-4 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 font-extrabold text-xs flex items-center justify-center gap-2 transition"
+                >
+                    <i class="fa-solid fa-download"></i>
+                    <span>Instalar aplicativo</span>
+                </button>
             </div>
 
             <div class="space-y-2">
@@ -807,8 +816,6 @@
     <script>
         let currentPrimaryTab = "showcase";
         let deferredPwaPrompt = null;
-        let pwaModalShownOnVisit = false;
-        const PWA_DISMISSED_KEY = "ontabaratto_pwa_dismissed_v1";
 
         function setTabButtonState(tabName) {
             const showcaseBtn = document.getElementById("tabBtnShowcase");
@@ -1013,49 +1020,27 @@
             }
         }
 
-        function isAppAlreadyInstalled() {
-            return (
-                window.matchMedia("(display-mode: standalone)").matches ||
-                window.navigator.standalone === true
-            );
-        }
-
-        function hasDismissedPwaRecently() {
-            try {
-                const last = Number(localStorage.getItem(PWA_DISMISSED_KEY) || 0);
-                return Boolean(last && Date.now() - last < 24 * 3600 * 1000);
-            } catch (_) {
-                return false;
-            }
-        }
-
-        function openPwaInstallModal() {
-            if (isAppAlreadyInstalled() || hasDismissedPwaRecently() || !deferredPwaPrompt) return;
+        function openPwaInstallModal(forceOpen) {
             const modal = document.getElementById("pwaInstallModal");
             if (!modal) return;
-            pwaModalShownOnVisit = true;
+            if (!forceOpen && !deferredPwaPrompt) return;
             modal.classList.remove("hidden");
         }
 
-        function dismissPwaInstallModal(permanent) {
+        function dismissPwaInstallModal() {
             const modal = document.getElementById("pwaInstallModal");
             if (modal) modal.classList.add("hidden");
-            if (permanent) {
-                try {
-                    localStorage.setItem(PWA_DISMISSED_KEY, String(Date.now()));
-                } catch (_) {}
-            }
         }
 
         async function triggerPwaInstall() {
             if (!deferredPwaPrompt) {
-                dismissPwaInstallModal(false);
+                dismissPwaInstallModal();
                 return;
             }
 
             const promptEvent = deferredPwaPrompt;
             deferredPwaPrompt = null;
-            dismissPwaInstallModal(false);
+            dismissPwaInstallModal();
             promptEvent.prompt();
             try {
                 await promptEvent.userChoice;
@@ -1065,15 +1050,11 @@
         window.addEventListener("beforeinstallprompt", (e) => {
             e.preventDefault();
             deferredPwaPrompt = e;
-
-            if (!isAppAlreadyInstalled() && !hasDismissedPwaRecently() && !pwaModalShownOnVisit) {
-                setTimeout(() => openPwaInstallModal(), 400);
-            }
         });
 
         window.addEventListener("appinstalled", () => {
             deferredPwaPrompt = null;
-            dismissPwaInstallModal(true);
+            dismissPwaInstallModal();
         });
 
         window.addEventListener("load", () => {
