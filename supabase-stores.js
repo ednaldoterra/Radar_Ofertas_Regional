@@ -1,5 +1,4 @@
-supabase_stores_js = """// supabase-stores.js — Integração de Lojas, Planos, PIN Único, Ativação e Ofertas no Supabase
-// Mantém compatibilidade total com o mapa, lista, categorias, busca, autocomplete e painel de gestão.
+
 
 const SUPABASE_URL = "https://dtxhxyovfmbmqhndyshs.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR0eGh4eW92ZmJtbXFobmR5c2hzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUwMTA0OTMsImV4cCI6MjA5MDU4NjQ5M30.tG4t8L9T7l846e_7Q9J0w3Y2v1m5k8R4z6X9p2L7n0w";
@@ -1710,7 +1709,6 @@ window.addEventListener("DOMContentLoaded", () => {
     updateAppUI();
     syncFromSupabase(false);
 });
-"""
 
 with open("supabase-stores.js", "w", encoding="utf-8") as f:
     f.write(supabase_stores_js)
