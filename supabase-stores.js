@@ -2,11 +2,52 @@ const SUPABASE_URL = "https://lbmwslaxxlfwbfifnazj.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_aZDiAg1tWDfPPxOuK7m_Jw_uUHjbTOR";
 const ADMIN_PIN = "2026";
 const SUPPORT_WHATSAPP = "5543999341218";
+const PIX_KEY_SUPPORT = "43999341218";
 
 const FREE_TRIAL_DAYS = 90;
 const FREE_DAILY_OFFER_LIMIT = 1;
+const BASIC_MAX_ACTIVE_OFFERS = 5;
 const MASTER_2_MAX_ACTIVE_OFFERS = 10;
-const MASTER_1_MAX_ACTIVE_OFFERS = 20;
+const MASTER_1_MAX_ACTIVE_OFFERS = 15;
+
+const PLAN_CONFIG = {
+    free: {
+        id: "free",
+        label: "Plano Free (1 oferta/dia • 90 dias)",
+        shortBadge: "FREE",
+        price: 0,
+        priceFormatted: "Grátis",
+        maxOffers: FREE_DAILY_OFFER_LIMIT,
+        isPaid: false
+    },
+    basic: {
+        id: "basic",
+        label: "Plano Básico (5 ofertas — R$ 39,90/mês)",
+        shortBadge: "BÁSICO • R$ 39,90",
+        price: 39.9,
+        priceFormatted: "R$ 39,90/mês",
+        maxOffers: BASIC_MAX_ACTIVE_OFFERS,
+        isPaid: true
+    },
+    master_2: {
+        id: "master_2",
+        label: "Plano Master 2 (10 ofertas — R$ 59,90/mês)",
+        shortBadge: "MASTER 2 • R$ 59,90",
+        price: 59.9,
+        priceFormatted: "R$ 59,90/mês",
+        maxOffers: MASTER_2_MAX_ACTIVE_OFFERS,
+        isPaid: true
+    },
+    master_1: {
+        id: "master_1",
+        label: "Plano Master 1 (15 ofertas — R$ 89,90/mês)",
+        shortBadge: "MASTER 1 • R$ 89,90",
+        price: 89.9,
+        priceFormatted: "R$ 89,90/mês",
+        maxOffers: MASTER_1_MAX_ACTIVE_OFFERS,
+        isPaid: true
+    }
+};
 
 const STORAGE_STORES_KEY = "ontabaratto_stores_cache_v2";
 const STORAGE_CITIES_KEY = "ontabaratto_cities_cache_v2";
@@ -144,42 +185,63 @@ let markersLayer = null;
 let pickerMap = null;
 let pickerMarker = null;
 
-function isMasterPlan(plan) {
-    return plan === "master_1" || plan === "master_2" || plan === "master" || plan === "featured";
+function normalizePlanKey(plan) {
+    if (plan === "basic" || plan === "basico") return "basic";
+    if (plan === "master_2" || plan === "featured") return "master_2";
+    if (plan === "master_1" || plan === "master") return "master_1";
+    return "free";
+}
+
+function getPlanMeta(plan) {
+    const key = normalizePlanKey(plan);
+    return PLAN_CONFIG[key] || PLAN_CONFIG.free;
+}
+
+function isPaidPlanKey(plan) {
+    return getPlanMeta(plan).isPaid;
 }
 
 function isStorePendingActivation(store) {
     if (!store) return false;
-    return isMasterPlan(store.plan) && store.planStatus === "pending";
+    return isPaidPlanKey(store.plan) && store.planStatus === "pending";
 }
 
 function getPlanDisplayName(plan) {
-    if (plan === "master_1") return "Plano Master 1 (20 ofertas)";
-    if (plan === "master_2") return "Plano Master 2 (10 ofertas)";
-    if (plan === "master") return "Plano Master 1 (20 ofertas)";
-    if (plan === "featured") return "Plano Master 2 (10 ofertas)";
-    return "Plano Free (1 oferta/dia)";
+    return getPlanMeta(plan).label;
+}
+
+function getPlanPriceText(plan) {
+    return getPlanMeta(plan).priceFormatted;
 }
 
 function getMaxOffersForPlan(plan) {
-    if (plan === "master_1" || plan === "master") return MASTER_1_MAX_ACTIVE_OFFERS;
-    if (plan === "master_2" || plan === "featured") return MASTER_2_MAX_ACTIVE_OFFERS;
-    return FREE_DAILY_OFFER_LIMIT;
+    return getPlanMeta(plan).maxOffers;
 }
 
 function buildSupportActivationUrl(store, targetPlan) {
-    const chosenPlan = targetPlan || (store && store.plan) || "master_2";
-    const planLabel = getPlanDisplayName(chosenPlan);
+    const chosenPlan = normalizePlanKey(targetPlan || (store && store.plan) || "basic");
+    const planMeta = getPlanMeta(chosenPlan);
+    const planLabel = planMeta.label;
+    const planValueLine = planMeta.isPaid ? `\n💰 *Valor do plano:* ${planMeta.priceFormatted}` : "";
+    const pixLine = `\n💳 *Chave Pix:* ${PIX_KEY_SUPPORT}`;
+
     if (store) {
         const cleanDoc = formatDocumentInput(store.document);
+        const pinInfo = store.storePin ? `\n🔑 *PIN da loja:* ${store.storePin}` : "";
+        const docInfo = cleanDoc ? `\n📄 *CPF/CNPJ:* ${cleanDoc}` : "";
+
         const msg =
-            `Olá Sistema Terra! Cadastrei a loja *${store.name}*` +
-            `${cleanDoc ? ` (CPF/CNPJ: ${cleanDoc})` : ""} no *OnTáBaratto* e optei pelo *${planLabel}*.\n\n` +
-            `Solicito a ativação da loja e estou enviando o comprovante de pagamento em seguida!`;
+            `Olá *Sistema Terra*! Solicito a ativação do *${planLabel}* no *OnTáBaratto*.\n\n` +
+            `🏪 *Loja:* ${store.name}${docInfo}${pinInfo}${planValueLine}${pixLine}\n\n` +
+            `Por favor, envie o *comprovante de pagamento* aqui nesta conversa para que possamos ativar sua loja e liberar as publicações!`;
+
         return `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(msg)}`;
     }
+
     const genericMsg =
-        `Olá Sistema Terra! Gostaria de solicitar a ativação do *${planLabel}* no aplicativo *OnTáBaratto* e enviar o comprovante de pagamento.`;
+        `Olá *Sistema Terra*! Gostaria de solicitar a ativação do *${planLabel}* no *OnTáBaratto*.${planValueLine}${pixLine}\n\n` +
+        `Vou enviar o *comprovante de pagamento* em seguida para ativação!`;
+
     return `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(genericMsg)}`;
 }
 
@@ -295,9 +357,9 @@ async function loadAllFromSupabase() {
                         updatedAt: o.updated_at || null
                     }));
 
-                const plan = s.plan || "free";
+                const plan = normalizePlanKey(s.plan || "free");
                 const planStatus = s.plan_status || "active";
-                const activeMaster = isMasterPlan(plan) && planStatus === "active";
+                const activePaid = isPaidPlanKey(plan) && planStatus === "active";
 
                 return {
                     id: s.id,
@@ -311,7 +373,7 @@ async function loadAllFromSupabase() {
                     lng: Number(s.lng),
                     plan,
                     planStatus,
-                    featured: activeMaster,
+                    featured: activePaid,
                     whatsapp: s.whatsapp || "",
                     distance: "",
                     createdAt: s.created_at || new Date().toISOString(),
@@ -472,7 +534,7 @@ function findDuplicateStore(name, docDigits, cityId) {
 function isStoreHighlighted(store, mainOffer) {
     return (
         hasPaidPlan(store) &&
-        (Boolean(store.featured) || Boolean(mainOffer && mainOffer.featured) || isMasterPlan(store.plan))
+        (Boolean(store.featured) || Boolean(mainOffer && mainOffer.featured) || isPaidPlanKey(store.plan))
     );
 }
 
@@ -553,7 +615,7 @@ async function identifyMerchantStoreByDoc() {
                 .maybeSingle();
 
             if (!error && data && data.id) {
-                const plan = data.plan || "free";
+                const plan = normalizePlanKey(data.plan || "free");
                 const planStatus = data.plan_status || "active";
                 foundStore = {
                     id: data.id,
@@ -567,7 +629,7 @@ async function identifyMerchantStoreByDoc() {
                     lng: Number(data.lng),
                     plan,
                     planStatus,
-                    featured: isMasterPlan(plan) && planStatus === "active",
+                    featured: isPaidPlanKey(plan) && planStatus === "active",
                     whatsapp: data.whatsapp || "",
                     distance: "",
                     createdAt: data.created_at || new Date().toISOString(),
@@ -629,7 +691,7 @@ function clearIdentifiedMerchant() {
 
 function hasPaidPlan(store) {
     if (!store) return false;
-    return isMasterPlan(store.plan) && store.planStatus !== "pending";
+    return isPaidPlanKey(store.plan) && store.planStatus !== "pending";
 }
 
 function getTrialRemainingDays(store) {
@@ -690,7 +752,7 @@ function evaluateOfferQuota(store) {
             allowed: false,
             pendingVerify: false,
             pendingActivation: false,
-            message: `Prazo gratuito de ${FREE_TRIAL_DAYS} dias encerrado. Solicite a ativação do Plano Master na aba Suporte & Planos.`
+            message: `Prazo gratuito de ${FREE_TRIAL_DAYS} dias encerrado. Solicite a ativação de um plano pago na aba Suporte & Planos.`
         };
     }
 
@@ -756,7 +818,7 @@ function updateStoreLimitBanner() {
 async function editPaidOfferPrice(storeId, offerId) {
     const store = storesData.find((s) => String(s.id) === String(storeId));
     if (!store || !hasPaidPlan(store)) {
-        showToast("Alterar preço é exclusivo dos planos Master ativos.");
+        showToast("Alterar preço é exclusivo dos planos pagos ativos.");
         return;
     }
     if (!ensureStoreUnlockedWithPin(store, "alterar o preço")) return;
@@ -824,7 +886,7 @@ async function editPaidOfferPrice(storeId, offerId) {
 async function deletePaidOffer(storeId, offerId) {
     const store = storesData.find((s) => String(s.id) === String(storeId));
     if (!store || !hasPaidPlan(store)) {
-        showToast("Excluir oferta é exclusivo dos planos Master ativos.");
+        showToast("Excluir oferta é exclusivo dos planos pagos ativos.");
         return;
     }
     if (!ensureStoreUnlockedWithPin(store, "excluir esta oferta")) return;
@@ -1340,12 +1402,8 @@ function openStoreBottomSheet(storeId) {
         map.panTo([store.lat - 0.0012, store.lng], { animate: true });
     }
 
-    const badgeLabel =
-        store.plan === "master_1" || store.plan === "master"
-            ? "MASTER 1"
-            : store.plan === "master_2"
-            ? "MASTER 2"
-            : "PARCEIRO DESTAQUE";
+    const planKey = normalizePlanKey(store.plan);
+    const badgeLabel = getPlanMeta(planKey).shortBadge;
 
     const headerEl = document.getElementById("sheetStoreHeader");
     headerEl.innerHTML = `
@@ -1469,7 +1527,7 @@ function openStoreBottomSheet(storeId) {
     } else if (firstOffer) {
         actionsEl.innerHTML = `
             <div class="flex items-center justify-between gap-2 bg-gray-50 border border-dashed border-gray-300 rounded-xl px-3 py-2.5 text-xs text-gray-600">
-                <span>Vitrine inicial: rota e WhatsApp liberados nos planos <strong>Master 1</strong> e <strong>Master 2</strong>.</span>
+                <span>Vitrine inicial: rota e WhatsApp liberados nos planos <strong>Básico (R$ 39,90)</strong>, <strong>Master 2 (R$ 59,90)</strong> e <strong>Master 1 (R$ 89,90)</strong>.</span>
                 <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\\'")}', '${firstOffer.product.replace(/'/g, "\\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\\'")}')"
                    class="shrink-0 bg-white border border-gray-200 hover:bg-gray-100 text-gray-800 font-bold px-2.5 py-1.5 rounded-lg transition">
                     <i class="fa-solid fa-share-nodes"></i>
@@ -1717,7 +1775,7 @@ function switchMerchantTab(tab) {
         document.getElementById("merchantModalTitle").textContent = "Publicar Oferta no Mapa";
         updateStoreLimitBanner();
     } else if (tab === "support") {
-        document.getElementById("merchantModalTitle").textContent = "Suporte & Planos Master";
+        document.getElementById("merchantModalTitle").textContent = "Suporte & Planos";
         syncSupportTabContext();
     } else {
         document.getElementById("merchantModalTitle").textContent = "Cadastrar Loja no Mapa";
@@ -1742,6 +1800,7 @@ function syncSupportTabContext() {
 }
 
 async function requestMasterPlanFromSupport(targetPlan) {
+    const normalizedPlan = normalizePlanKey(targetPlan);
     const storeId = document.getElementById("identifiedStoreId")?.value;
     const store = storesData.find((s) => String(s.id) === String(storeId));
 
@@ -1750,21 +1809,21 @@ async function requestMasterPlanFromSupport(targetPlan) {
             await supabaseClient
                 .from("stores")
                 .update({
-                    plan: targetPlan,
-                    plan_status: "pending"
+                    plan: normalizedPlan,
+                    plan_status: isPaidPlanKey(normalizedPlan) ? "pending" : "active"
                 })
                 .eq("id", store.id);
         }
-        store.plan = targetPlan;
-        store.planStatus = "pending";
+        store.plan = normalizedPlan;
+        store.planStatus = isPaidPlanKey(normalizedPlan) ? "pending" : "active";
         store.featured = false;
         saveCacheToStorage();
         updateAppUI();
         if (adminAuthenticated) renderAdminStoresList();
-        showToast("Solicitação registrada! Envie o comprovante no WhatsApp.");
+        showToast(`Solicitação (${getPlanDisplayName(normalizedPlan)}) registrada! Envie o comprovante no WhatsApp.`);
     }
 
-    const waUrl = buildSupportActivationUrl(store, targetPlan);
+    const waUrl = buildSupportActivationUrl(store, normalizedPlan);
     window.open(waUrl, "_blank", "noopener,noreferrer");
 }
 
@@ -1927,9 +1986,8 @@ async function handleCreateStore(event) {
     const whatsapp = rawPhone ? (rawPhone.startsWith("55") ? rawPhone : "55" + rawPhone) : "";
     const lat = parseFloat(document.getElementById("newStoreLat").value);
     const lng = parseFloat(document.getElementById("newStoreLng").value);
-    const selectedPlan = document.getElementById("newStorePlan").value;
-    const plan = selectedPlan === "master_1" || selectedPlan === "master_2" ? selectedPlan : "free";
-    const planStatus = isMasterPlan(plan) ? "pending" : "active";
+    const plan = normalizePlanKey(document.getElementById("newStorePlan").value);
+    const planStatus = isPaidPlanKey(plan) ? "pending" : "active";
     const accepted = document.getElementById("newStoreAcceptTerms").checked;
 
     if (!isValidCpfOrCnpjDigits(rawDoc)) {
@@ -1993,7 +2051,7 @@ async function handleCreateStore(event) {
         return;
     }
 
-    const finalPlan = data.plan || plan;
+    const finalPlan = normalizePlanKey(data.plan || plan);
     const finalStatus = data.plan_status || planStatus;
     const newStore = {
         id: data.id,
@@ -2007,7 +2065,7 @@ async function handleCreateStore(event) {
         lng: Number(data.lng),
         plan: finalPlan,
         planStatus: finalStatus,
-        featured: isMasterPlan(finalPlan) && finalStatus === "active",
+        featured: isPaidPlanKey(finalPlan) && finalStatus === "active",
         whatsapp: data.whatsapp || whatsapp,
         distance: "",
         createdAt: data.created_at || createdAt,
@@ -2030,7 +2088,7 @@ async function handleCreateStore(event) {
 
     pendingNewStoreAfterPin = newStore;
     document.getElementById("createdStoreSummaryText").textContent =
-        `A loja "${newStore.name}" foi salva. Guarde o PIN abaixo para publicar ou gerenciar ofertas.`;
+        `A loja "${newStore.name}" foi salva no ${getPlanDisplayName(newStore.plan)}. Guarde o PIN abaixo para publicar ou gerenciar ofertas.`;
     document.getElementById("createdStorePinValue").textContent = newStore.storePin;
     document.getElementById("sendPinWhatsappLink").href = buildWhatsappPinUrl(
         newStore.whatsapp,
@@ -2050,7 +2108,7 @@ async function handleCreateStore(event) {
         masterWaLink.href = activationUrl;
         masterBox.classList.remove("hidden");
         window.open(activationUrl, "_blank", "noopener,noreferrer");
-        showToast("Loja cadastrada! Solicite a ativação do Master no WhatsApp.");
+        showToast("Loja cadastrada! Solicite a ativação do plano no WhatsApp.");
     } else {
         if (masterBox) masterBox.classList.add("hidden");
         showToast("Loja cadastrada! Salve seu PIN no WhatsApp.");
@@ -2241,9 +2299,7 @@ function renderAdminStoresList() {
     const box = document.getElementById("adminStoresList");
     box.innerHTML = storesData
         .map((st) => {
-            const plan = st.plan || "free";
-            const normalizedSelectPlan =
-                plan === "master" ? "master_1" : plan === "featured" ? "master_2" : plan;
+            const normalizedSelectPlan = normalizePlanKey(st.plan || "free");
             const remDays = getTrialRemainingDays(st);
             const isPending = isStorePendingActivation(st);
             const maxOffers = getMaxOffersForPlan(normalizedSelectPlan);
@@ -2254,7 +2310,7 @@ function renderAdminStoresList() {
                 ? remDays > 0
                     ? `Free (${remDays}d restantes)`
                     : "Free expirado (90d)"
-                : `Ativo (${(st.offers || []).length}/${maxOffers} ofertas)`;
+                : `Ativo • ${getPlanPriceText(normalizedSelectPlan)} (${(st.offers || []).length}/${maxOffers} ofertas)`;
 
             const maskedDoc = maskDocumentForDisplay(st.document);
             const pinLabel = st.storePin ? ` • PIN: ${st.storePin}` : "";
@@ -2267,8 +2323,9 @@ function renderAdminStoresList() {
                     </div>
                     <select onchange="changeStorePlan('${st.id}', this.value)" class="shrink-0 rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-bold">
                         <option value="free" ${normalizedSelectPlan === "free" ? "selected" : ""}>Free (90d)</option>
-                        <option value="master_2" ${normalizedSelectPlan === "master_2" ? "selected" : ""}>Master 2 (10)</option>
-                        <option value="master_1" ${normalizedSelectPlan === "master_1" ? "selected" : ""}>Master 1 (20)</option>
+                        <option value="basic" ${normalizedSelectPlan === "basic" ? "selected" : ""}>Básico (5 • R$ 39,90)</option>
+                        <option value="master_2" ${normalizedSelectPlan === "master_2" ? "selected" : ""}>Master 2 (10 • R$ 59,90)</option>
+                        <option value="master_1" ${normalizedSelectPlan === "master_1" ? "selected" : ""}>Master 1 (15 • R$ 89,90)</option>
                     </select>
                 </div>
             `;
@@ -2279,23 +2336,24 @@ function renderAdminStoresList() {
 async function activatePendingMasterStore(storeId) {
     const st = storesData.find((s) => String(s.id) === String(storeId));
     if (!st) return;
-    const normalizedPlan =
-        st.plan === "master" ? "master_1" : st.plan === "featured" ? "master_2" : st.plan;
-    await changeStorePlan(storeId, normalizedPlan);
+    await changeStorePlan(storeId, normalizePlanKey(st.plan));
 }
 
 async function changeStorePlan(storeId, newPlan) {
     const st = storesData.find((s) => String(s.id) === String(storeId));
     if (!st) return;
 
+    const normalizedNewPlan = normalizePlanKey(newPlan);
     const nextCreatedAt =
-        newPlan === "free" && getTrialRemainingDays(st) <= 0 ? new Date().toISOString() : st.createdAt;
+        normalizedNewPlan === "free" && getTrialRemainingDays(st) <= 0
+            ? new Date().toISOString()
+            : st.createdAt;
 
     if (supabaseClient) {
         const { error } = await supabaseClient
             .from("stores")
             .update({
-                plan: newPlan,
+                plan: normalizedNewPlan,
                 plan_status: "active",
                 created_at: nextCreatedAt
             })
@@ -2308,16 +2366,16 @@ async function changeStorePlan(storeId, newPlan) {
         }
     }
 
-    st.plan = newPlan;
+    st.plan = normalizedNewPlan;
     st.planStatus = "active";
-    st.featured = isMasterPlan(newPlan);
+    st.featured = isPaidPlanKey(normalizedNewPlan);
     st.createdAt = nextCreatedAt;
     saveCacheToStorage();
 
     updateStoreLimitBanner();
     renderAdminStoresList();
     updateAppUI();
-    showToast(`Loja "${st.name}" ativada no ${getPlanDisplayName(newPlan)}!`);
+    showToast(`Loja "${st.name}" ativada no ${getPlanDisplayName(normalizedNewPlan)}!`);
 }
 
 async function handleAddCity(event) {
