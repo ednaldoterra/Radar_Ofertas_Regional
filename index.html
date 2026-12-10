@@ -156,7 +156,7 @@
     <!-- MAPA PRINCIPAL -->
     <div id="map"></div>
 
-    <!-- BANNER DISCRETO DE INSTALAÇÃO PWA (NÃO BLOQUEIA A TELA) -->
+    <!-- BANNER DISCRETO DE INSTALAÇÃO PWA -->
     <div
         id="pwaInstallBanner"
         style="bottom: calc(4.8rem + var(--safe-bottom));"
@@ -172,7 +172,7 @@
                 <div class="min-w-0">
                     <div class="text-xs font-black text-amber-300 truncate">Instalar OnTáBaratto</div>
                     <div id="pwaBannerSubtitle" class="text-[11px] text-gray-300 leading-tight">
-                        Tenha as ofertas na tela inicial num toque.
+                        Adicionar à tela inicial
                     </div>
                 </div>
             </div>
@@ -191,7 +191,7 @@
                     type="button"
                     onclick="dismissPwaInstallBanner(true)"
                     class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center transition"
-                    title="Fechar aviso"
+                    title="Fechar"
                 >
                     <i class="fa-solid fa-xmark text-xs"></i>
                 </button>
@@ -1030,13 +1030,6 @@
             );
         }
 
-        function isIosSafari() {
-            const ua = window.navigator.userAgent.toLowerCase();
-            const isIos = /iphone|ipad|ipod/.test(ua);
-            const isSafari = /safari/.test(ua) && !/crios|fxios|edgios|opr/.test(ua);
-            return isIos && isSafari;
-        }
-
         function hasDismissedPwaRecently() {
             try {
                 const last = Number(localStorage.getItem(PWA_DISMISSED_KEY) || 0);
@@ -1046,20 +1039,10 @@
             }
         }
 
-        function openPwaInstallBanner(forceShow) {
-            if (isAppAlreadyInstalled()) return;
-            if (!forceShow && hasDismissedPwaRecently()) return;
-
+        function openPwaInstallBanner() {
+            if (isAppAlreadyInstalled() || hasDismissedPwaRecently() || !deferredPwaPrompt) return;
             const banner = document.getElementById("pwaInstallBanner");
-            const subtitle = document.getElementById("pwaBannerSubtitle");
             if (!banner) return;
-
-            if (subtitle) {
-                subtitle.textContent = isIosSafari() && !deferredPwaPrompt
-                    ? "No Safari: toque em Compartilhar e Adicionar à Tela de Início."
-                    : "Tenha as ofertas na tela inicial num toque.";
-            }
-
             pwaBannerShownOnVisit = true;
             banner.classList.remove("is-hidden");
         }
@@ -1075,26 +1058,18 @@
         }
 
         async function triggerPwaInstall() {
-            const subtitle = document.getElementById("pwaBannerSubtitle");
-
-            if (deferredPwaPrompt) {
-                deferredPwaPrompt.prompt();
-                const choice = await deferredPwaPrompt.userChoice;
-                deferredPwaPrompt = null;
+            if (!deferredPwaPrompt) {
                 dismissPwaInstallBanner(false);
                 return;
             }
 
-            if (isIosSafari()) {
-                if (subtitle) {
-                    subtitle.textContent = "Toque em Compartilhar (↑) e depois em 'Adicionar à Tela de Início'.";
-                }
-                return;
-            }
-
-            if (subtitle) {
-                subtitle.textContent = "Abra o menu do navegador (⋮) e toque em 'Instalar aplicativo'.";
-            }
+            const promptEvent = deferredPwaPrompt;
+            deferredPwaPrompt = null;
+            promptEvent.prompt();
+            try {
+                await promptEvent.userChoice;
+            } catch (_) {}
+            dismissPwaInstallBanner(false);
         }
 
         window.addEventListener("beforeinstallprompt", (e) => {
@@ -1102,7 +1077,7 @@
             deferredPwaPrompt = e;
 
             if (!isAppAlreadyInstalled() && !hasDismissedPwaRecently() && !pwaBannerShownOnVisit) {
-                setTimeout(() => openPwaInstallBanner(false), 500);
+                setTimeout(() => openPwaInstallBanner(), 400);
             }
         });
 
@@ -1121,71 +1096,8 @@
                     console.warn("Falha ao registar Service Worker:", err);
                 });
             }
-
-            if (!isAppAlreadyInstalled() && !hasDismissedPwaRecently()) {
-                setTimeout(() => {
-                    if (!pwaBannerShownOnVisit) {
-                        openPwaInstallBanner(false);
-                    }
-                }, 700);
-            }
         });
     </script>
 </body>
 </html>
-```[cite: 2, 4, 5]
-
----
-
-### 2. `sw.js` completo
-
-```javascript
-const CACHE_NAME = "ontabaratto-v2";
-const STATIC_ASSETS = [
-  "./",
-  "./index.html",
-  "./supabase-stores.js",
-  "./manifest.json",
-  "./icone-atalho-180.jpeg",
-  "./icone-atalho-192.jpeg",
-  "./icone-atalho-512.jpeg",
-  "./icone-horizontal-branco-1200.jpeg"
-];
-
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => {})
-  );
-  self.skipWaiting();
-});
-
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-      )
-    )
-  );
-  self.clients.claim();
-});
-
-self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-  const url = new URL(event.request.url);
-
-  if (url.origin !== self.location.origin) {
-    return;
-  }
-
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
-        return response;
-      })
-      .catch(() => caches.match(event.request))
-  );
-});
-```[cite: 5]
+```[cite: 2]
