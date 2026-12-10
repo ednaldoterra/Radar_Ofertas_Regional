@@ -1464,13 +1464,6 @@ function getStoreBadgeLabel(store) {
     return "PARCEIRO DESTAQUE";
 }
 
-function escapeInlineJsArg(val) {
-    return String(val || "")
-        .replace(/\\/g, "\\\\")
-        .replace(/'/g, "\\'")
-        .replace(/"/g, """);
-}
-
 function openStoreBottomSheet(storeId) {
     selectedStoreId = storeId;
     const filteredStores = getFilteredStores();
@@ -1600,7 +1593,7 @@ function openStoreBottomSheet(storeId) {
                     <i class="fa-brands fa-whatsapp text-base"></i>
                     <span>WhatsApp</span>
                 </a>
-                <button type="button" onclick="shareStoreOffer('${escapeInlineJsArg(store.name)}', '${escapeInlineJsArg(firstOffer.product)}', '${escapeInlineJsArg(formatBRL(firstOffer.price))}', '${escapeInlineJsArg(firstAudit)}')"
+                <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\\'")}', '${firstOffer.product.replace(/'/g, "\\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\\'")}')"
                    class="col-span-2 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-bold py-3 rounded-xl flex items-center justify-center transition"
                    title="Compartilhar oferta">
                     <i class="fa-solid fa-share-nodes"></i>
@@ -1611,7 +1604,7 @@ function openStoreBottomSheet(storeId) {
         actionsEl.innerHTML = `
             <div class="flex items-center justify-between gap-2 bg-gray-50 border border-dashed border-gray-300 rounded-xl px-3 py-2.5 text-xs text-gray-600">
                 <span>Vitrine inicial: rota e WhatsApp liberados nos planos <strong>Master 1</strong>, <strong>Master 2</strong> e <strong>Básico</strong>.</span>
-                <button type="button" onclick="shareStoreOffer('${escapeInlineJsArg(store.name)}', '${escapeInlineJsArg(firstOffer.product)}', '${escapeInlineJsArg(formatBRL(firstOffer.price))}', '${escapeInlineJsArg(firstAudit)}')"
+                <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\\'")}', '${firstOffer.product.replace(/'/g, "\\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\\'")}')"
                    class="shrink-0 bg-white border border-gray-200 hover:bg-gray-100 text-gray-800 font-bold px-2.5 py-1.5 rounded-lg transition">
                     <i class="fa-solid fa-share-nodes"></i>
                 </button>
