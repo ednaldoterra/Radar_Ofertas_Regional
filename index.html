@@ -348,7 +348,7 @@
             </div>
 
             <footer class="pt-3 pb-2 border-t border-white/10 text-center text-xs text-gray-400">
-                Desenvolvido por Ednaldo Terra - Todos os direitos reservados.
+                Desenvolvido por Sistema Terra - Todos os direitos reservados.
             </footer>
         </div>
     </section>
@@ -376,7 +376,7 @@
             </div>
             <div id="listViewCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
             <footer class="mt-8 pt-4 border-t border-white/10 text-center text-xs text-gray-400">
-                Desenvolvido por Ednaldo Terra - Todos os direitos reservados.
+                Desenvolvido por Sistema Terra - Todos os direitos reservados.
             </footer>
         </div>
     </section>
@@ -484,11 +484,11 @@
         </div>
 
         <div class="px-3 py-2.5 bg-gray-100/80 border-t border-gray-200/70 text-center text-xs text-gray-600">
-            Desenvolvido por Ednaldo Terra - Todos os direitos reservados.
+            Desenvolvido por Sistema Terra - Todos os direitos reservados.
         </div>
     </aside>
 
-    <!-- MODAL DO LOJISTA (PUBLICAR OFERTA / CADASTRAR LOJA) -->
+    <!-- MODAL DO LOJISTA (PUBLICAR OFERTA / CADASTRAR LOJA / SUPORTE) -->
     <div id="merchantModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
             <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
@@ -499,12 +499,15 @@
             </div>
 
             <div class="px-5 pt-3">
-                <div class="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-xl">
-                    <button type="button" id="tabOfferBtn" onclick="switchMerchantTab('offer')" class="py-2.5 rounded-lg text-sm font-extrabold bg-white text-emerald-700 shadow-sm transition">
-                        1. Publicar Oferta
+                <div class="grid grid-cols-3 gap-1.5 bg-gray-100 p-1 rounded-xl">
+                    <button type="button" id="tabOfferBtn" onclick="switchMerchantTab('offer')" class="py-2.5 rounded-lg text-xs font-extrabold bg-white text-emerald-700 shadow-sm transition">
+                        1. Oferta
                     </button>
-                    <button type="button" id="tabStoreBtn" onclick="switchMerchantTab('store')" class="py-2.5 rounded-lg text-sm font-bold text-gray-600 hover:text-gray-900 transition">
+                    <button type="button" id="tabStoreBtn" onclick="switchMerchantTab('store')" class="py-2.5 rounded-lg text-xs font-bold text-gray-600 hover:text-gray-900 transition">
                         2. Cadastrar Loja
+                    </button>
+                    <button type="button" id="tabSupportBtn" onclick="switchMerchantTab('support')" class="py-2.5 rounded-lg text-xs font-bold text-gray-600 hover:text-gray-900 transition">
+                        3. Suporte & Planos
                     </button>
                 </div>
             </div>
@@ -557,13 +560,23 @@
                         </button>
                     </div>
 
-                    <!-- BANNER DE LIMITE DO PLANO -->
-                    <div id="storePlanLimitBanner" class="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-xs sm:text-sm text-gray-700">
-                        <span id="storeLimitText">Informe o CPF/CNPJ e o PIN da sua loja acima para liberar a publicação.</span>
+                    <!-- BANNER DE LIMITE DO PLANO / PENDÊNCIA DE ATIVAÇÃO -->
+                    <div id="storePlanLimitBanner" class="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-xs sm:text-sm text-gray-700 space-y-2">
+                        <div id="storeLimitText">Informe o CPF/CNPJ e o PIN da sua loja acima para liberar a publicação.</div>
+                        <a
+                            id="pendingActivationWhatsappBtn"
+                            href="#"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="hidden w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold items-center justify-center gap-1.5 shadow-sm transition"
+                        >
+                            <i class="fa-brands fa-whatsapp text-base"></i>
+                            <span>Solicitar Ativação e Enviar Comprovante</span>
+                        </a>
                     </div>
 
                     <div id="freePlanNoEditNotice" class="hidden text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5">
-                        Plano Gratuito (90 dias): permite 1 oferta/dia sem edição posterior de preço. O plano <strong>Master</strong> é liberado apenas pela gestão.
+                        Plano Free (90 dias): permite 1 oferta/dia sem edição posterior de preço. Para publicar até 10 ou 20 ofertas simultâneas com destaque, acesse a aba <strong>3. Suporte & Planos</strong>.
                     </div>
 
                     <!-- PRODUTO COM AUTOCOMPLETE -->
@@ -624,7 +637,7 @@
                         </div>
                         <label class="flex items-center gap-2 sm:pt-5 cursor-pointer text-sm font-semibold text-gray-700">
                             <input type="checkbox" id="formFeatured" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-500" />
-                            <span>Destacar oferta (planos pagos)</span>
+                            <span>Destacar oferta (planos Master)</span>
                         </label>
                     </div>
 
@@ -637,7 +650,7 @@
                     </button>
                 </form>
 
-                <!-- FORMULÁRIO 2: CADASTRAR LOJA (SEM OPÇÃO MASTER LIVRE) -->
+                <!-- FORMULÁRIO 2: CADASTRAR LOJA -->
                 <form id="storeForm" onsubmit="handleCreateStore(event)" class="hidden space-y-3.5">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div id="newStoreCityWrapper">
@@ -645,12 +658,13 @@
                             <select id="newStoreCity" onchange="centerPickerOnSelectedCity()" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm"></select>
                         </div>
                         <div id="newStorePlanWrapper">
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Modalidade Inicial</label>
-                            <select id="newStorePlan" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm">
-                                <option value="free">Gratuito (90 dias teste)</option>
-                                <option value="featured">Parceiro Destaque (sujeito a liberação)</option>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">Escolha seu Plano *</label>
+                            <select id="newStorePlan" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm font-bold">
+                                <option value="free">Plano Free (1 oferta/dia — 90 dias)</option>
+                                <option value="master_2">Plano Master 2 (até 10 ofertas ativas)</option>
+                                <option value="master_1">Plano Master 1 (até 20 ofertas ativas)</option>
                             </select>
-                            <p class="text-xs text-amber-800 mt-1">O plano <strong>Master</strong> é ativado exclusivamente pela administração após aprovação.</p>
+                            <p class="text-xs text-amber-800 mt-1">Nos planos <strong>Master 1 e 2</strong>, você será direcionado ao WhatsApp para solicitar a ativação e enviar o comprovante.</p>
                         </div>
                     </div>
 
@@ -755,14 +769,120 @@
                         <div class="text-xs uppercase tracking-wider font-bold text-gray-500">PIN da sua loja</div>
                         <div id="createdStorePinValue" class="text-2xl font-black tracking-widest text-emerald-700 mt-0.5"></div>
                     </div>
+
+                    <!-- BLOCO EXTRA QUANDO OPTOU POR MASTER 1 OU MASTER 2 -->
+                    <div id="createdStoreMasterActivationBox" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3.5 space-y-2.5">
+                        <div class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-crown text-amber-600"></i>
+                            <span id="createdStoreMasterTitle">Ativação do Plano Master Pendente</span>
+                        </div>
+                        <p class="text-xs text-amber-900 leading-relaxed">
+                            Para liberar suas publicações no mapa, envie a solicitação de ativação no WhatsApp do suporte e encaminhe o comprovante de pagamento em seguida.
+                        </p>
+                        <a
+                            id="requestMasterWhatsappLink"
+                            href="#"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="w-full py-3 px-3 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:brightness-105 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-md transition"
+                        >
+                            <i class="fa-brands fa-whatsapp text-base"></i>
+                            <span>Solicitar Ativação no WhatsApp</span>
+                        </a>
+                    </div>
+
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <a id="sendPinWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold flex items-center justify-center gap-1.5 transition">
                             <i class="fa-brands fa-whatsapp text-base"></i>
-                            <span>Enviar PIN no WhatsApp</span>
+                            <span>Salvar PIN no WhatsApp</span>
                         </a>
                         <button type="button" onclick="continueToOfferAfterPin()" class="py-2.5 px-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-extrabold transition">
-                            Ir para Publicar Oferta
+                            Continuar
                         </button>
+                    </div>
+                </div>
+
+                <!-- ABA 3: SUPORTE & PLANOS -->
+                <div id="supportTabBox" class="hidden space-y-3.5">
+                    <div class="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 space-y-1.5">
+                        <div class="flex items-center gap-2 text-amber-900 font-extrabold text-base">
+                            <i class="fa-solid fa-headset text-amber-600"></i>
+                            <span>Suporte OnTáBaratto • Sistema Terra</span>
+                        </div>
+                        <p class="text-xs text-amber-950 leading-relaxed">
+                            Precisa de ajuda com seu cadastro, recuperação de PIN, ajuste de localização no mapa ou ativação de plano? Fale direto com nosso suporte no WhatsApp.
+                        </p>
+                    </div>
+
+                    <!-- COMPARATIVO RÁPIDO DOS PLANOS -->
+                    <div class="space-y-2">
+                        <div class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Modalidades Disponíveis</div>
+
+                        <div class="rounded-2xl border border-gray-200 bg-gray-50 p-3 flex items-start justify-between gap-2">
+                            <div>
+                                <div class="font-extrabold text-gray-900 text-sm">Plano Free (Teste 90 dias)</div>
+                                <div class="text-xs text-gray-600 mt-0.5">1 oferta por dia • Ativação imediata • Vitrine básica.</div>
+                            </div>
+                            <span class="shrink-0 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-gray-200 text-gray-700">1 oferta/dia</span>
+                        </div>
+
+                        <div class="rounded-2xl border border-amber-300 bg-amber-50/40 p-3 space-y-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="font-extrabold text-gray-900 text-sm flex items-center gap-1.5">
+                                        <i class="fa-solid fa-star text-amber-500"></i>
+                                        <span>Plano Master 2</span>
+                                    </div>
+                                    <div class="text-xs text-gray-600 mt-0.5">Até 10 ofertas ativas simultâneas • Destaque no mapa • Botão Rota e WhatsApp direto.</div>
+                                </div>
+                                <span class="shrink-0 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">10 ofertas</span>
+                            </div>
+                            <button
+                                type="button"
+                                onclick="requestMasterPlanFromSupport('master_2')"
+                                class="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition"
+                            >
+                                <i class="fa-brands fa-whatsapp text-sm"></i>
+                                <span>Solicitar Ativação Master 2 (10 ofertas)</span>
+                            </button>
+                        </div>
+
+                        <div class="rounded-2xl border border-orange-300 bg-orange-50/50 p-3 space-y-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="font-extrabold text-gray-900 text-sm flex items-center gap-1.5">
+                                        <i class="fa-solid fa-crown text-orange-600"></i>
+                                        <span>Plano Master 1</span>
+                                    </div>
+                                    <div class="text-xs text-gray-600 mt-0.5">Até 20 ofertas ativas simultâneas • Destaque máximo no mapa • Botão Rota e WhatsApp direto.</div>
+                                </div>
+                                <span class="shrink-0 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-300">20 ofertas</span>
+                            </div>
+                            <button
+                                type="button"
+                                onclick="requestMasterPlanFromSupport('master_1')"
+                                class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:brightness-105 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition"
+                            >
+                                <i class="fa-brands fa-whatsapp text-sm"></i>
+                                <span>Solicitar Ativação Master 1 (20 ofertas)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-1 border-t border-gray-100 space-y-2">
+                        <a
+                            id="supportDirectWhatsappBtn"
+                            href="https://wa.me/5543999341218?text=Ol%C3%A1%20Sistema%20Terra!%20Preciso%20de%20suporte%20no%20aplicativo%20OnT%C3%A1Baratto."
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition"
+                        >
+                            <i class="fa-brands fa-whatsapp text-lg"></i>
+                            <span>Falar com Suporte • (43) 99934-1218</span>
+                        </a>
+                        <p class="text-[11px] text-center text-gray-500">
+                            Atendimento comercial e técnico — Sistema Terra.
+                        </p>
                     </div>
                 </div>
             </div>
@@ -786,9 +906,21 @@
             </div>
 
             <div id="adminUnlockedBox" class="hidden space-y-4">
+                <!-- ALERTA DE SOLICITAÇÕES MASTER PENDENTES -->
+                <div id="adminPendingMasterSection" class="hidden rounded-2xl border border-amber-300 bg-amber-50 p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-extrabold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-bell text-amber-600"></i>
+                            <span>Solicitações Master Pendentes</span>
+                        </h4>
+                        <span id="adminPendingMasterCount" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-600 text-white">0</span>
+                    </div>
+                    <div id="adminPendingMasterList" class="space-y-2"></div>
+                </div>
+
                 <div>
                     <h4 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider mb-2">Lojas Cadastradas, PINs & Planos</h4>
-                    <div id="adminStoresList" class="divide-y divide-gray-100 max-h-60 overflow-y-auto"></div>
+                    <div id="adminStoresList" class="divide-y divide-gray-100 max-h-64 overflow-y-auto"></div>
                 </div>
 
                 <form onsubmit="handleAddCity(event)" class="pt-3 border-t border-gray-100 space-y-2.5">
