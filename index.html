@@ -767,7 +767,14 @@
                         </div>
                         <div class="bg-white rounded-2xl border border-amber-300 py-3 px-3.5 flex flex-col items-center justify-center gap-1.5">
                             <div class="text-[11px] uppercase tracking-wider font-extrabold text-amber-900">CHAVE PIX PAGAMENTO</div>
-                            <div id="createdStorePixDisplay" class="text-xs font-extrabold text-gray-800 break-all leading-tight"></div>
+                            <input
+                                type="text"
+                                id="createdStorePixDisplay"
+                                readonly
+                                value="43999341218"
+                                onclick="this.select()"
+                                class="w-full text-center bg-amber-50/70 border border-amber-200 rounded-lg px-2 py-1 text-xs font-extrabold text-gray-900 focus:outline-none select-all"
+                            />
                             <button
                                 type="button"
                                 id="copyPixKeyBtn"
@@ -895,7 +902,7 @@
     </div>
 
     <!-- SCRIPT PRINCIPAL -->
-    <script src="supabase-stores.js?v=20261210-pix"></script>
+    <script src="supabase-stores.js?v=20261210-pix2"></script>
 
     <!-- ABAS, VITRINE, SERVICE WORKER E POP-UP DE INSTALAÇÃO -->
     <script>

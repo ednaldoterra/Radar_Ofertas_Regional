@@ -1,3 +1,90 @@
+const MERCHANT_PIX_KEY = "43999341218";
+
+function getMerchantPixKey() {
+    const custom = String(window.ONTA_BARATTO_PIX_KEY || MERCHANT_PIX_KEY || "").trim();
+    if (custom) return custom;
+    const fallbackPhone = String(typeof SUPPORT_WHATSAPP !== "undefined" ? SUPPORT_WHATSAPP : "").replace(/^55/, "");
+    return fallbackPhone || "43999341218";
+}
+
+function syncCreatedStorePixUI() {
+    const pixDisplay = document.getElementById("createdStorePixDisplay");
+    const copyBtn = document.getElementById("copyPixKeyBtn");
+    const copyText = document.getElementById("copyPixKeyBtnText");
+    const key = getMerchantPixKey();
+
+    if (pixDisplay) {
+        if ("value" in pixDisplay) {
+            pixDisplay.value = key;
+        } else {
+            pixDisplay.textContent = key;
+        }
+    }
+    if (copyBtn) {
+        copyBtn.disabled = false;
+        copyBtn.classList.remove("opacity-50", "cursor-not-allowed");
+    }
+    if (copyText) {
+        copyText.textContent = "Copiar Chave Pix";
+    }
+}
+
+async function copyMerchantPixKey() {
+    const key = getMerchantPixKey();
+    const pixDisplay = document.getElementById("createdStorePixDisplay");
+
+    let copied = false;
+
+    if (pixDisplay && typeof pixDisplay.select === "function") {
+        try {
+            pixDisplay.focus();
+            pixDisplay.select();
+            pixDisplay.setSelectionRange(0, key.length);
+            copied = document.execCommand("copy");
+        } catch (_) {}
+    }
+
+    if (!copied && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+            await navigator.clipboard.writeText(key);
+            copied = true;
+        } catch (_) {}
+    }
+
+    if (!copied) {
+        try {
+            const container = document.getElementById("createdStorePinBox") || document.body;
+            const temp = document.createElement("input");
+            temp.type = "text";
+            temp.value = key;
+            temp.setAttribute("readonly", "");
+            temp.style.position = "fixed";
+            temp.style.top = "0";
+            temp.style.left = "0";
+            temp.style.opacity = "0.01";
+            container.appendChild(temp);
+            temp.focus();
+            temp.select();
+            temp.setSelectionRange(0, key.length);
+            copied = document.execCommand("copy");
+            container.removeChild(temp);
+        } catch (_) {}
+    }
+
+    if (copied) {
+        const copyText = document.getElementById("copyPixKeyBtnText");
+        if (copyText) {
+            copyText.textContent = "Chave Pix Copiada!";
+            setTimeout(() => {
+                if (copyText) copyText.textContent = "Copiar Chave Pix";
+            }, 2500);
+        }
+        showToast(`Chave Pix copiada: ${key}`);
+    } else {
+        showToast(`Copie a chave Pix: ${key}`);
+    }
+}
+
 const SUPABASE_URL = "https://lbmwslaxxlfwbfifnazj.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_aZDiAg1tWDfPPxOuK7m_Jw_uUHjbTOR";
 const ADMIN_PIN = "2026";
@@ -1860,6 +1947,7 @@ function switchMerchantTab(tab) {
         document.getElementById("merchantModalTitle").textContent = hasPendingPinScreen
             ? "PIN e Ativação da Loja"
             : "Cadastrar Loja no Mapa";
+        syncCreatedStorePixUI();
         if (!hasPendingPinScreen) {
             initPickerMap();
         }
@@ -2173,6 +2261,7 @@ async function handleCreateStore(event) {
     document.getElementById("createdStoreSummaryText").textContent =
         `A loja "${newStore.name}" foi salva. Guarde o PIN abaixo para publicar ou gerenciar ofertas.`;
     document.getElementById("createdStorePinValue").textContent = newStore.storePin;
+    syncCreatedStorePixUI();
     document.getElementById("sendPinWhatsappLink").href = buildWhatsappPinUrl(
         newStore.whatsapp,
         newStore.name,
