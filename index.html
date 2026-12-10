@@ -1,4 +1,4 @@
-index_html = """<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8" />
@@ -507,7 +507,7 @@ index_html = """<!DOCTYPE html>
                         2. Cadastrar Loja
                     </button>
                     <button type="button" id="tabSupportBtn" onclick="switchMerchantTab('support')" class="py-2.5 rounded-lg text-xs font-bold text-gray-600 hover:text-gray-900 transition">
-                        3. Suporte & Planos
+                        3. Suporte &amp; Planos
                     </button>
                 </div>
             </div>
@@ -797,7 +797,7 @@ index_html = """<!DOCTYPE html>
                 <!-- ABA 3: SUPORTE & PLANOS -->
                 <div id="supportTabBox" class="hidden space-y-3">
                     <div class="rounded-2xl border border-gray-200 bg-gray-50 p-3.5 space-y-2">
-                        <div class="text-xs font-extrabold text-gray-900 uppercase tracking-wider">Modalidades & Planos</div>
+                        <div class="text-xs font-extrabold text-gray-900 uppercase tracking-wider">Modalidades &amp; Planos</div>
                         <div class="text-xs text-gray-700 space-y-1">
                             <div>• <strong>Free (90d):</strong> 1 oferta/dia por 90 dias.</div>
                             <div>• <strong>Básico (05 ofertas • R$ 39,90):</strong> até 5 ofertas ativas, destaque, rota e WhatsApp.</div>
@@ -857,7 +857,7 @@ index_html = """<!DOCTYPE html>
                 </div>
 
                 <div>
-                    <h4 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider mb-2">Lojas Cadastradas, PINs & Planos</h4>
+                    <h4 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider mb-2">Lojas Cadastradas, PINs &amp; Planos</h4>
                     <div id="adminStoresList" class="divide-y divide-gray-100 max-h-60 overflow-y-auto"></div>
                 </div>
 
@@ -880,7 +880,7 @@ index_html = """<!DOCTYPE html>
     </div>
 
     <!-- SCRIPT PRINCIPAL -->
-    <script src="supabase-stores.js"></script>
+    <script src="supabase-stores.js?v=20261210"></script>
 
     <!-- ABAS, VITRINE, SERVICE WORKER E POP-UP DE INSTALAÇÃO -->
     <script>
@@ -946,7 +946,7 @@ index_html = """<!DOCTYPE html>
             if (toggleText) toggleText.textContent = "Lista";
             setTabButtonState("map");
             if (typeof updateAppUI === "function") updateAppUI();
-            if (typeof map !== "undefined" && map) {
+            if (typeof map !== "undefined" && map && typeof map.invalidateSize === "function") {
                 setTimeout(() => map.invalidateSize(), 160);
             }
         }
@@ -1141,9 +1141,3 @@ index_html = """<!DOCTYPE html>
     </script>
 </body>
 </html>
-"""
-
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write(index_html)
-
-print("index.html salvo com sucesso:", len(index_html), "bytes")
