@@ -230,36 +230,50 @@
         <div id="topCategoryBar" class="max-w-xl w-full mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 pointer-events-auto"></div>
     </header>
 
-    <!-- TELA 1: VITRINE PRINCIPAL -->
+    <!-- TELA 1: VITRINE PRINCIPAL COMPACTA -->
     <section
         id="showcaseViewSection"
-        style="padding-top: calc(5.1rem + var(--safe-top)); padding-bottom: calc(5.4rem + var(--safe-bottom));"
-        class="hidden fixed inset-0 z-20 bg-[#111318] text-white overflow-y-auto px-3.5"
+        style="padding-top: calc(4.25rem + var(--safe-top)); padding-bottom: calc(4.85rem + var(--safe-bottom));"
+        class="hidden fixed inset-0 z-20 bg-[#111318] text-white overflow-y-auto px-3"
     >
-        <div class="max-w-xl mx-auto space-y-4">
-            <div class="rounded-3xl bg-gradient-to-b from-[#1b1f29] to-[#14171f] border border-white/10 p-5 text-center shadow-2xl space-y-3.5">
-                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/15 border border-orange-400/30 text-amber-300 text-xs font-extrabold tracking-wide">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>OFERTAS ATIVAS • CENTENÁRIO DO SUL</span>
-                </div>
-
-                <div class="flex justify-center">
-                    <div class="w-24 h-24 rounded-2xl bg-white p-2 shadow-lg border-2 border-amber-400 flex items-center justify-center">
-                        <img
-                            src="icone-atalho-192.jpeg"
-                            alt="OnTáBaratto"
-                            class="w-full h-full object-contain rounded-xl"
-                        />
+        <div class="max-w-xl mx-auto space-y-2.5">
+            <!-- CABEÇALHO COMPACTO ESTILO APP MOBILE -->
+            <div class="rounded-2xl bg-[#1b1f29] border border-white/10 p-2.5 shadow-lg space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-white p-1 border border-amber-400 flex items-center justify-center shrink-0">
+                            <img
+                                src="icone-atalho-192.jpeg"
+                                alt="OnTáBaratto"
+                                class="w-full h-full object-contain rounded-lg"
+                            />
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <h1 class="text-sm font-black text-white tracking-tight truncate">OnTáBaratto</h1>
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[9px] font-extrabold shrink-0">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                    <span>AO VIVO</span>
+                                </span>
+                            </div>
+                            <p class="text-[11px] text-gray-400 truncate">Onde tá barato perto de você</p>
+                        </div>
                     </div>
+
+                    <button
+                        type="button"
+                        onclick="openPwaInstallModal(true)"
+                        class="shrink-0 py-1.5 px-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 font-extrabold text-[11px] flex items-center gap-1 transition"
+                        title="Instalar aplicativo"
+                    >
+                        <i class="fa-solid fa-download text-[10px]"></i>
+                        <span>Instalar App</span>
+                    </button>
                 </div>
 
-                <div>
-                    <h1 class="text-2xl font-black text-white tracking-tight">OnTáBaratto</h1>
-                    <p class="text-sm text-gray-300 mt-0.5">Onde tá barato perto de você agora</p>
-                </div>
-
-                <div class="relative w-full text-left">
-                    <i class="fa-solid fa-magnifying-glass text-gray-400 text-base absolute left-4 top-1/2 -translate-y-1/2"></i>
+                <!-- BUSCA COMPACTA -->
+                <div class="relative w-full">
+                    <i class="fa-solid fa-magnifying-glass text-gray-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
                     <input
                         type="search"
                         id="searchInput"
@@ -270,84 +284,81 @@
                         spellcheck="false"
                         data-form-type="other"
                         data-lpignore="true"
-                        placeholder="O que você procura hoje? (ex: carne, gás, pizza)"
-                        class="w-full bg-[#242936] focus:bg-[#2b3142] text-base text-white placeholder-gray-400 rounded-2xl pl-11 pr-10 py-3.5 border border-white/10 focus:border-amber-400 focus:outline-none transition"
+                        placeholder="Buscar oferta (ex: carne, sorvete, internet, gás)..."
+                        class="w-full bg-[#242936] focus:bg-[#2b3142] text-xs text-white placeholder-gray-400 rounded-xl pl-8 pr-8 py-2 border border-white/10 focus:border-amber-400 focus:outline-none transition"
                     />
                     <button
                         type="button"
                         id="clearSearchBtn"
-                        class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-lg p-1"
+                        class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-sm p-0.5"
                         title="Limpar busca"
                     >
                         <i class="fa-solid fa-circle-xmark"></i>
                     </button>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <!-- ATALHOS RÁPIDOS EM LINHA -->
+                <div class="grid grid-cols-2 gap-1.5">
                     <button
                         type="button"
                         onclick="switchPrimaryTab('map')"
-                        class="py-3.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition"
+                        class="py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-xs transition"
                     >
-                        <i class="fa-solid fa-map-location-dot text-base"></i>
+                        <i class="fa-solid fa-map-location-dot text-xs"></i>
                         <span>Ver no Mapa</span>
                     </button>
 
                     <button
                         type="button"
                         onclick="switchPrimaryTab('list')"
-                        class="py-3.5 px-3 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-[0.99] text-white font-extrabold text-sm border border-white/10 flex items-center justify-center gap-2 transition"
+                        class="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/15 active:scale-[0.99] text-white font-extrabold text-xs border border-white/10 flex items-center justify-center gap-1.5 transition"
                     >
-                        <i class="fa-solid fa-list-ul text-amber-400 text-base"></i>
-                        <span>Ver Lista Completa</span>
+                        <i class="fa-solid fa-list-ul text-amber-400 text-xs"></i>
+                        <span>Lista Completa</span>
                     </button>
                 </div>
-
-                <button
-                    type="button"
-                    onclick="openPwaInstallModal(true)"
-                    class="w-full py-3 px-4 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 font-extrabold text-xs flex items-center justify-center gap-2 transition"
-                >
-                    <i class="fa-solid fa-download"></i>
-                    <span>Instalar aplicativo</span>
-                </button>
             </div>
 
-            <div class="space-y-2">
-                <div class="flex items-center justify-between px-1">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Categorias</span>
-                    <button type="button" onclick="openCategoryDrawer()" class="text-xs font-bold text-amber-400 hover:underline">
+            <!-- CATEGORIAS EM CARROSSEL HORIZONTAL COMPACTO -->
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between px-0.5">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-gray-400">Categorias</span>
+                    <button type="button" onclick="openCategoryDrawer()" class="text-[11px] font-bold text-amber-400 hover:underline">
                         Ver todas →
                     </button>
                 </div>
-                <div id="showcaseCategoryGrid" class="grid grid-cols-3 gap-2"></div>
+                <div id="showcaseCategoryGrid" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
             </div>
 
-            <div class="space-y-2.5">
-                <div class="flex items-center justify-between px-1">
-                    <h2 class="text-base font-extrabold text-white">🔥 Ofertas em Destaque</h2>
-                    <span id="showcaseOffersCounter" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">
+            <!-- OFERTAS EM DESTAQUE EM PRIMEIRO PLANO -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between px-0.5">
+                    <h2 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+                        <span>🔥 Ofertas em Destaque</span>
+                    </h2>
+                    <span id="showcaseOffersCounter" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">
                         0 ofertas
                     </span>
                 </div>
-                <div id="showcaseHighlightsList" class="space-y-3"></div>
+                <div id="showcaseHighlightsList" class="space-y-2"></div>
             </div>
 
-            <div class="rounded-3xl bg-[#1b1f29] border border-white/10 p-4 flex items-center justify-between gap-3">
+            <!-- CHAMADA COMPACTA PARA LOJISTA -->
+            <div class="rounded-2xl bg-[#1b1f29] border border-white/10 px-3 py-2.5 flex items-center justify-between gap-2.5">
                 <div class="min-w-0">
-                    <div class="text-sm font-extrabold text-white">Tem comércio ou serviço?</div>
-                    <div class="text-xs text-gray-400 mt-0.5">Cadastre sua loja e publique ofertas no mapa.</div>
+                    <div class="text-xs font-extrabold text-white truncate">Tem comércio ou serviço?</div>
+                    <div class="text-[11px] text-gray-400 truncate">Cadastre sua loja e publique ofertas.</div>
                 </div>
                 <button
                     type="button"
                     onclick="openMerchantModal('store')"
-                    class="shrink-0 py-3 px-4 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 text-white text-xs font-extrabold shadow-md active:scale-95 transition"
+                    class="shrink-0 py-2 px-3 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 text-white text-[11px] font-extrabold shadow-xs active:scale-95 transition"
                 >
-                    Cadastre sua loja
+                    Cadastrar loja
                 </button>
             </div>
 
-            <footer class="pt-3 pb-2 border-t border-white/10 text-center text-xs text-gray-400">
+            <footer class="pt-2 pb-1 border-t border-white/10 text-center text-[11px] text-gray-500">
                 Desenvolvido por Ednaldo Terra - Todos os direitos reservados.
             </footer>
         </div>
@@ -974,7 +985,7 @@
     </div>
 
     <!-- SCRIPT PRINCIPAL -->
-    <script src="supabase-stores.js?v=20261211-live1"></script>
+    <script src="supabase-stores.js?v=20261211-compact2"></script>
 
     <!-- ABAS, VITRINE, SERVICE WORKER E POP-UP DE INSTALAÇÃO -->
     <script>
@@ -1052,22 +1063,22 @@
 
             if (!catGrid || !highlightsList || typeof CATEGORIES === "undefined") return;
 
-            const quickCats = CATEGORIES.filter((c) => c.id !== "todas").slice(0, 6);
-            catGrid.innerHTML = quickCats
+            const allCats = CATEGORIES;
+            catGrid.innerHTML = allCats
                 .map((cat) => {
                     const isSelected = typeof activeCategory !== "undefined" && activeCategory === cat.id;
                     return `
                         <button
                             type="button"
                             onclick="selectCategory('${cat.id}')"
-                            class="py-3 px-2.5 rounded-2xl border text-left flex items-center gap-2 transition active:scale-[0.98] ${
+                            class="shrink-0 py-1.5 px-2.5 rounded-full border flex items-center gap-1.5 transition active:scale-95 ${
                                 isSelected
-                                    ? "bg-amber-500 text-white border-amber-400 font-extrabold"
-                                    : "bg-[#1b1f29] hover:bg-[#232836] text-gray-100 border-white/10 font-bold"
+                                    ? "bg-amber-500 text-black border-amber-400 font-extrabold shadow-xs"
+                                    : "bg-[#1b1f29] hover:bg-[#232836] text-gray-200 border-white/10 font-bold"
                             }"
                         >
-                            <span class="text-xl shrink-0">${cat.icon}</span>
-                            <span class="text-xs leading-tight truncate">${cat.label}</span>
+                            <span class="text-sm leading-none">${cat.icon}</span>
+                            <span class="text-[11px] whitespace-nowrap">${cat.label}</span>
                         </button>
                     `;
                 })
@@ -1094,17 +1105,17 @@
 
             if (allOffers.length === 0) {
                 highlightsList.innerHTML = `
-                    <div class="rounded-3xl bg-[#1b1f29] border border-white/10 p-6 text-center space-y-2">
-                        <div class="text-3xl">🛒</div>
-                        <div class="text-base font-extrabold text-white">Nenhuma oferta encontrada no filtro atual</div>
-                        <p class="text-xs text-gray-400">Toque em "Todas" ou publique a primeira oferta do dia.</p>
+                    <div class="rounded-2xl bg-[#1b1f29] border border-white/10 p-4 text-center space-y-1">
+                        <div class="text-2xl">🛒</div>
+                        <div class="text-sm font-extrabold text-white">Nenhuma oferta encontrada neste filtro</div>
+                        <p class="text-[11px] text-gray-400">Toque em "Todas" ou publique uma nova oferta.</p>
                     </div>
                 `;
                 return;
             }
 
             highlightsList.innerHTML = allOffers
-                .slice(0, 8)
+                .slice(0, 12)
                 .map((item) => {
                     const emoji = (typeof CATEGORY_EMOJI !== "undefined" && CATEGORY_EMOJI[item.category]) || "🏷️";
                     const priceStr = typeof formatBRL === "function" ? formatBRL(item.price) : `R$ ${Number(item.price).toFixed(2)}`;
@@ -1113,39 +1124,39 @@
                     const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${item.store.lat},${item.store.lng}`;
 
                     return `
-                        <div class="rounded-3xl bg-[#1b1f29] border border-white/10 p-4 flex items-center justify-between gap-3 shadow-lg">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-14 h-14 rounded-2xl bg-[#252b3a] border border-white/10 flex items-center justify-center text-3xl shrink-0">
+                        <div class="rounded-2xl bg-[#1b1f29] border border-white/10 p-2.5 flex items-center justify-between gap-2.5 shadow-md">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-11 h-11 rounded-xl bg-[#252b3a] border border-white/10 flex items-center justify-center text-2xl shrink-0">
                                     ${emoji}
                                 </div>
                                 <div class="min-w-0">
-                                    <div class="text-base font-extrabold text-white truncate">${item.product}</div>
-                                    <div class="text-xs text-gray-400 truncate mt-0.5">
+                                    <div class="text-sm font-extrabold text-white truncate leading-tight">${item.product}</div>
+                                    <div class="text-[11px] text-gray-400 truncate mt-0.5">
                                         <i class="fa-solid fa-store mr-1 text-amber-400"></i>${item.store.name}
                                     </div>
-                                    <div class="flex items-baseline gap-2 mt-1">
-                                        <span class="text-lg font-black text-emerald-400">${priceStr}</span>
-                                        <span class="text-xs text-gray-400">/ ${item.unit || "un"}</span>
-                                        ${oldStr ? `<span class="text-xs text-gray-500 line-through">${oldStr}</span>` : ""}
+                                    <div class="flex items-baseline gap-1.5 mt-0.5 flex-wrap">
+                                        <span class="text-base font-black text-emerald-400 leading-none">${priceStr}</span>
+                                        <span class="text-[11px] text-gray-400">/ ${item.unit || "un"}</span>
+                                        ${oldStr ? `<span class="text-[11px] text-gray-500 line-through">${oldStr}</span>` : ""}
                                     </div>
-                                    <div class="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300 bg-amber-500/15 border border-amber-400/25 px-2 py-0.5 rounded-md">
+                                    <div class="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-amber-300 bg-amber-500/15 border border-amber-400/25 px-1.5 py-0.5 rounded">
                                         <i class="fa-regular fa-clock"></i>
                                         <span>${typeof formatOfferScheduleBadge === "function" ? formatOfferScheduleBadge(item) : (item.validity || "Oferta ativa")}</span>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="flex flex-col gap-1.5 shrink-0">
+                            <div class="flex flex-col gap-1 shrink-0">
                                 <button
                                     type="button"
                                     onclick="openStoreFromShowcase('${item.store.id}')"
-                                    class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs transition"
+                                    class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-[11px] transition"
                                 >
                                     No Mapa
                                 </button>
                                 ${
                                     paid
-                                        ? `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs text-center transition">Rota</a>`
+                                        ? `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-[11px] text-center transition">Rota</a>`
                                         : ""
                                 }
                             </div>
