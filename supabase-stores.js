@@ -437,7 +437,7 @@ async function loadAllFromSupabase() {
 
         const [sRes, oRes] = await Promise.all([
             supabaseClient.from("stores").select("*").order("created_at", { ascending: false }),
-            supabaseClient.from("offers").select("*").gt("expires_at", new Date().toISOString())
+            supabaseClient.from("offers").select("*")
         ]);
 
         if (sRes.error) {
@@ -452,6 +452,7 @@ async function loadAllFromSupabase() {
         storesData = (sRes.data || [])
             .filter((s) => !s.city_id || validCityIds.has(s.city_id))
             .map((s) => {
+                const nowMs = Date.now();
                 const storeOffers = offerRows
                     .filter((o) => String(o.store_id) === String(s.id))
                     .map((o) => ({
@@ -465,8 +466,11 @@ async function loadAllFromSupabase() {
                         validity: "Oferta ativa",
                         featured: Boolean(o.is_featured),
                         createdAt: o.created_at || new Date().toISOString(),
-                        updatedAt: o.updated_at || null
-                    }));
+                        updatedAt: o.updated_at || null,
+                        startsAt: o.starts_at || o.created_at || null,
+                        expiresAt: o.expires_at || null
+                    }))
+                    .filter((o) => isOfferVisibleNow(o, nowMs));
 
                 const plan = normalizePlanId(s.plan);
                 const requestedPlan = normalizePlanId(s.requested_plan || s.requestedPlan || plan);
@@ -543,6 +547,22 @@ function formatOfferAuditText(offer) {
         return `Publicada em ${pub}`;
     }
     return "";
+}
+
+function formatOfferScheduleBadge(offer) {
+    if (!offer) return "";
+    const startLabel = offer.startsAt ? formatDateTimePtBR(offer.startsAt) : "";
+    const endLabel = offer.expiresAt ? formatDateTimePtBR(offer.expiresAt) : "";
+    const createdLabel = offer.createdAt ? formatDateTimePtBR(offer.createdAt) : "";
+    const hasCustomStart = Boolean(startLabel && createdLabel && startLabel !== createdLabel);
+
+    if (hasCustomStart && endLabel) {
+        return `Programada: ${startLabel} até ${endLabel}`;
+    }
+    if (endLabel) {
+        return `Válida até ${endLabel}`;
+    }
+    return offer.validity || "Oferta ativa";
 }
 
 function maskDocumentForDisplay(doc) {
@@ -1631,7 +1651,7 @@ function openStoreBottomSheet(storeId) {
                             ${formatBRL(offer.price)} <span class="text-xs font-semibold text-gray-500">/ ${offer.unit || "un"}</span>
                         </div>
                         <div class="mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-md">
-                            <i class="fa-regular fa-clock"></i> ${offer.validity}
+                            <i class="fa-regular fa-clock"></i> ${formatOfferScheduleBadge(offer)}
                         </div>
                         ${
                             auditLabel
@@ -1836,10 +1856,15 @@ function renderListView(filteredStores) {
                                 </div>
                             </div>
                         </div>
+                        <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                            <span class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-md">
+                                <i class="fa-regular fa-clock"></i> ${formatOfferScheduleBadge(item)}
+                            </span>
+                        </div>
                         ${
                             auditLabel
                                 ? `
-                            <div class="mt-2 text-[10px] text-gray-500 flex items-center gap-1">
+                            <div class="mt-1.5 text-[10px] text-gray-500 flex items-center gap-1">
                                 <i class="fa-solid fa-shield-halved text-gray-400"></i>
                                 <span>${auditLabel}</span>
                             </div>
@@ -2302,6 +2327,87 @@ async function handleCreateStore(event) {
     );
 }
 
+function toDatetimeLocalInputValue(dateObj) {
+    const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+    if (isNaN(d.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function getDefaultEndDateFromValidity(startDate, validityLabel) {
+    const base = new Date(startDate.getTime());
+    const v = String(validityLabel || "").toLowerCase();
+    if (v.includes("hoje")) {
+        const endOfDay = new Date(base.getFullYear(), base.getMonth(), base.getDate(), 23, 59, 0);
+        return endOfDay > base ? endOfDay : new Date(base.getTime() + 24 * 3600 * 1000);
+    }
+    if (v.includes("fim de semana")) {
+        return new Date(base.getTime() + 48 * 3600 * 1000);
+    }
+    return new Date(base.getTime() + 72 * 3600 * 1000);
+}
+
+function toggleScheduleCustomInputs() {
+    const modeEl = document.getElementById("formScheduleMode");
+    const boxEl = document.getElementById("scheduleCustomFields");
+    const startsEl = document.getElementById("formStartsAt");
+    const endsEl = document.getElementById("formEndsAt");
+    const helperEl = document.getElementById("scheduleHelperText");
+    const validityEl = document.getElementById("formValidity");
+
+    const mode = modeEl ? modeEl.value : "now";
+    const isScheduled = mode === "scheduled";
+
+    if (boxEl) boxEl.classList.toggle("hidden", !isScheduled);
+
+    if (isScheduled) {
+        const now = new Date();
+        if (startsEl && !startsEl.value) {
+            startsEl.value = toDatetimeLocalInputValue(now);
+        }
+        const startRef = startsEl && startsEl.value ? new Date(startsEl.value) : now;
+        if (endsEl && !endsEl.value) {
+            const endRef = getDefaultEndDateFromValidity(
+                isNaN(startRef.getTime()) ? now : startRef,
+                validityEl ? validityEl.value : ""
+            );
+            endsEl.value = toDatetimeLocalInputValue(endRef);
+        }
+        if (helperEl) {
+            helperEl.textContent = "A oferta só aparece no app a partir do início agendado e sai automaticamente no fim do período.";
+        }
+    } else if (helperEl) {
+        helperEl.textContent = "A oferta entra no ar imediatamente e fica ativa conforme a validade escolhida (padrão 72h).";
+    }
+}
+
+function applySchedulePresetFromValidity() {
+    const modeEl = document.getElementById("formScheduleMode");
+    if (!modeEl || modeEl.value !== "scheduled") return;
+    const startsEl = document.getElementById("formStartsAt");
+    const endsEl = document.getElementById("formEndsAt");
+    const validityEl = document.getElementById("formValidity");
+    const startRef = startsEl && startsEl.value ? new Date(startsEl.value) : new Date();
+    if (!isNaN(startRef.getTime()) && endsEl) {
+        endsEl.value = toDatetimeLocalInputValue(
+            getDefaultEndDateFromValidity(startRef, validityEl ? validityEl.value : "")
+        );
+    }
+}
+
+function isOfferVisibleNow(offer, nowMs = Date.now()) {
+    if (!offer) return false;
+    if (offer.startsAt) {
+        const startMs = new Date(offer.startsAt).getTime();
+        if (!isNaN(startMs) && nowMs < startMs) return false;
+    }
+    if (offer.expiresAt) {
+        const endMs = new Date(offer.expiresAt).getTime();
+        if (!isNaN(endMs) && nowMs >= endMs) return false;
+    }
+    return true;
+}
+
 async function handlePublishOffer(event) {
     event.preventDefault();
 
@@ -2333,11 +2439,41 @@ async function handlePublishOffer(event) {
         return;
     }
 
-    const createdAt = new Date().toISOString();
+    const nowDate = new Date();
+    const createdAt = nowDate.toISOString();
     const oldPriceNormalized = !isNaN(oldPriceVal) && oldPriceVal > priceVal ? oldPriceVal : null;
-    const expiresAt = new Date(Date.now() + 72 * 3600 * 1000).toISOString();
 
-    const { data, error } = await supabaseClient
+    const scheduleModeEl = document.getElementById("formScheduleMode");
+    const startsInputEl = document.getElementById("formStartsAt");
+    const endsInputEl = document.getElementById("formEndsAt");
+    const isScheduled = scheduleModeEl && scheduleModeEl.value === "scheduled";
+
+    let startsAtDate = nowDate;
+    let expiresAtDate = getDefaultEndDateFromValidity(nowDate, validity);
+
+    if (isScheduled) {
+        const parsedStart = startsInputEl && startsInputEl.value ? new Date(startsInputEl.value) : null;
+        const parsedEnd = endsInputEl && endsInputEl.value ? new Date(endsInputEl.value) : null;
+        if (!parsedStart || isNaN(parsedStart.getTime())) {
+            showToast("Escolha a data e hora de início do agendamento.");
+            return;
+        }
+        if (!parsedEnd || isNaN(parsedEnd.getTime())) {
+            showToast("Escolha a data e hora de término do agendamento.");
+            return;
+        }
+        if (parsedEnd.getTime() <= parsedStart.getTime()) {
+            showToast("O fim do agendamento deve ser maior que o início.");
+            return;
+        }
+        startsAtDate = parsedStart;
+        expiresAtDate = parsedEnd;
+    }
+
+    const startsAt = startsAtDate.toISOString();
+    const expiresAt = expiresAtDate.toISOString();
+
+    let { data, error } = await supabaseClient
         .from("offers")
         .insert([
             {
@@ -2349,6 +2485,7 @@ async function handlePublishOffer(event) {
                 price: priceVal,
                 unit,
                 is_featured: featured,
+                starts_at: startsAt,
                 expires_at: expiresAt,
                 created_at: createdAt,
                 updated_at: null
@@ -2356,6 +2493,30 @@ async function handlePublishOffer(event) {
         ])
         .select()
         .single();
+
+    if (error && /starts_at/i.test(error.message || "")) {
+        const fallbackOfferRes = await supabaseClient
+            .from("offers")
+            .insert([
+                {
+                    store_id: targetStore.id,
+                    city_id: cityId,
+                    category,
+                    product_name: product,
+                    old_price: oldPriceNormalized,
+                    price: priceVal,
+                    unit,
+                    is_featured: featured,
+                    expires_at: expiresAt,
+                    created_at: createdAt,
+                    updated_at: null
+                }
+            ])
+            .select()
+            .single();
+        data = fallbackOfferRes.data;
+        error = fallbackOfferRes.error;
+    }
 
     if (error) {
         console.error("Supabase offers insert error:", error);
@@ -2374,11 +2535,16 @@ async function handlePublishOffer(event) {
         validity,
         featured: Boolean(data.is_featured ?? featured),
         createdAt: data.created_at || createdAt,
-        updatedAt: data.updated_at || null
+        updatedAt: data.updated_at || null,
+        startsAt: data.starts_at || startsAt,
+        expiresAt: data.expires_at || expiresAt
     };
 
+    const visibleRightNow = isOfferVisibleNow(newOffer, Date.now());
     targetStore.offers = targetStore.offers || [];
-    targetStore.offers.unshift(newOffer);
+    if (visibleRightNow) {
+        targetStore.offers.unshift(newOffer);
+    }
     if (featured && hasPaidPlan(targetStore)) {
         targetStore.featured = true;
     }
@@ -2388,9 +2554,22 @@ async function handlePublishOffer(event) {
     closeMerchantModal();
     document.getElementById("offerForm").reset();
     document.getElementById("formOldPrice").value = "";
+    if (document.getElementById("formStartsAt")) document.getElementById("formStartsAt").value = "";
+    if (document.getElementById("formEndsAt")) document.getElementById("formEndsAt").value = "";
+    toggleScheduleCustomInputs();
     setIdentifiedMerchantStore(targetStore);
 
-    if (viewMode === "list") toggleViewMode();
+    if (!visibleRightNow) {
+        updateAppUI();
+        showToast(`Oferta agendada para iniciar em ${formatDateTimePtBR(newOffer.startsAt)}!`);
+        return;
+    }
+
+    if (typeof switchPrimaryTab === "function") {
+        switchPrimaryTab("map");
+    } else if (viewMode === "list") {
+        toggleViewMode();
+    }
     activeCityId = cityId;
     activeCategory = "todas";
     searchQuery = "";
