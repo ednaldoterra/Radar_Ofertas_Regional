@@ -403,7 +403,7 @@
                 type="button"
                 id="tabBtnShowcase"
                 onclick="switchPrimaryTab('showcase')"
-                class="app-tab-btn py-2.5 px-1.5 rounded-2xl text-gray-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition"
+                class="app-tab-btn is-active py-2.5 px-1.5 rounded-2xl text-gray-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition"
             >
                 <i class="fa-solid fa-fire-flame-curved text-sm"></i>
                 <span>Vitrine</span>
@@ -413,7 +413,7 @@
                 type="button"
                 id="tabBtnMap"
                 onclick="switchPrimaryTab('map')"
-                class="app-tab-btn is-active py-2.5 px-1.5 rounded-2xl text-gray-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition"
+                class="app-tab-btn py-2.5 px-1.5 rounded-2xl text-gray-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition"
             >
                 <i class="fa-solid fa-map-location-dot text-sm"></i>
                 <span>Mapa</span>
@@ -989,11 +989,11 @@
     </div>
 
     <!-- SCRIPT PRINCIPAL -->
-    <script src="supabase-stores.js?v=20261211-smooth5"></script>
+    <script src="supabase-stores.js?v=20261211-vitrine6"></script>
 
     <!-- ABAS, VITRINE, SERVICE WORKER E POP-UP DE INSTALAÇÃO -->
     <script>
-        let currentPrimaryTab = "map";
+        let currentPrimaryTab = "showcase";
         let deferredPwaPrompt = null;
 
         function setTabButtonState(tabName) {
@@ -1171,7 +1171,7 @@
         }
 
         function openStoreFromShowcase(storeId) {
-            switchPrimaryTab("map");
+            switchPrimaryTab("showcase");
             setTimeout(() => {
                 if (typeof openStoreBottomSheet === "function") {
                     openStoreBottomSheet(storeId);
