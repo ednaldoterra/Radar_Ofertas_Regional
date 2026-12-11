@@ -239,7 +239,7 @@
     <section
         id="showcaseViewSection"
         style="padding-top: calc(4.25rem + var(--safe-top)); padding-bottom: calc(4.85rem + var(--safe-bottom));"
-        class="hidden fixed inset-0 z-20 bg-[#111318] text-white overflow-y-auto px-3"
+        class="fixed inset-0 z-20 bg-[#111318] text-white overflow-y-auto px-3"
     >
         <div class="max-w-xl mx-auto space-y-2.5">
             <!-- CABEÇALHO COMPACTO ESTILO APP MOBILE -->
@@ -989,7 +989,7 @@
     </div>
 
     <!-- SCRIPT PRINCIPAL -->
-    <script src="supabase-stores.js?v=20261211-vitrine6"></script>
+    <script src="supabase-stores.js?v=20261211-vitrine7"></script>
 
     <!-- ABAS, VITRINE, SERVICE WORKER E POP-UP DE INSTALAÇÃO -->
     <script>
@@ -1256,9 +1256,17 @@
             }
         };
 
-        window.addEventListener("load", () => {
+        function bootDefaultShowcaseTab() {
             hookShowcaseIntoAppUpdates();
-            switchPrimaryTab("map");
+            switchPrimaryTab("showcase");
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            bootDefaultShowcaseTab();
+        });
+
+        window.addEventListener("load", () => {
+            bootDefaultShowcaseTab();
 
             if (typeof map !== "undefined" && map && typeof map.invalidateSize === "function") {
                 setTimeout(() => map.invalidateSize(), 100);
@@ -1267,7 +1275,7 @@
             }
 
             if ("serviceWorker" in navigator) {
-                navigator.serviceWorker.register("./sw.js").then((reg) => {
+                navigator.serviceWorker.register("./sw.js?v=20261211-vitrine7").then((reg) => {
                     if (reg && typeof reg.update === "function") {
                         reg.update().catch(() => {});
                     }
