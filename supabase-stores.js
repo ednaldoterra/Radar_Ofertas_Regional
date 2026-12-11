@@ -850,6 +850,13 @@ function attachOsmTiles(targetMap) {
 }
 
 function initMap() {
+    if (typeof L === "undefined") {
+        console.error("Leaflet (L) não carregou.");
+        return;
+    }
+    const mapContainer = document.getElementById("map");
+    if (!mapContainer) return;
+
     const defaultCity = citiesData.find((c) => c.id === activeCityId) || citiesData[0];
     map = L.map("map", {
         zoomControl: false,
@@ -862,6 +869,10 @@ function initMap() {
     map.on("click", () => {
         closeBottomSheet();
     });
+
+    setTimeout(() => {
+        if (map) map.invalidateSize();
+    }, 200);
 }
 
 function ensureStoreUnlockedWithPin(store, actionLabel = "gerenciar ofertas") {
@@ -2189,23 +2200,36 @@ function populateCitySelects(selectedCityId) {
 }
 
 function openMerchantModal(tab) {
-    ensureDomSupportElements();
-    closeCategoryDrawer();
-    populateCitySelects(activeCityId);
+    try {
+        ensureDomSupportElements();
+    } catch (e) { console.warn(e); }
+    try {
+        if (typeof closeCategoryDrawer === "function") closeCategoryDrawer();
+    } catch (e) { console.warn(e); }
+    try {
+        if (typeof populateCitySelects === "function") populateCitySelects(activeCityId);
+    } catch (e) { console.warn(e); }
 
-    if (identifiedMerchantStoreId && unlockedStoreIds.has(String(identifiedMerchantStoreId))) {
-        const st = storesData.find((s) => String(s.id) === String(identifiedMerchantStoreId));
-        if (st) {
-            setIdentifiedMerchantStore(st);
+    try {
+        if (identifiedMerchantStoreId && unlockedStoreIds.has(String(identifiedMerchantStoreId))) {
+            const st = storesData.find((s) => String(s.id) === String(identifiedMerchantStoreId));
+            if (st) {
+                setIdentifiedMerchantStore(st);
+            } else {
+                clearIdentifiedMerchant();
+            }
         } else {
             clearIdentifiedMerchant();
         }
-    } else {
-        clearIdentifiedMerchant();
-    }
+    } catch (e) { console.warn(e); }
 
-    document.getElementById("merchantModal").classList.remove("hidden");
-    switchMerchantTab(tab || "offer");
+    const modalEl = document.getElementById("merchantModal");
+    if (modalEl) {
+        modalEl.classList.remove("hidden");
+    }
+    try {
+        switchMerchantTab(tab || "offer");
+    } catch (e) { console.warn(e); }
 }
 
 function closeMerchantModal() {

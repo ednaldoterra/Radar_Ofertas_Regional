@@ -60,10 +60,15 @@
 
         #map {
             position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100%;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
             z-index: 1;
+            background: #e5e7eb;
         }
 
         .no-scrollbar::-webkit-scrollbar {
@@ -214,7 +219,7 @@
 
                 <button
                     type="button"
-                    onclick="openMerchantModal('offer')"
+                    onclick="openMerchantModalSafe('offer')"
                     class="px-3 py-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:brightness-105 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1 shadow-sm transition"
                 >
                     <i class="fa-solid fa-plus"></i>
@@ -251,9 +256,8 @@
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5">
                                 <h1 class="text-sm font-black text-white tracking-tight truncate">OnTáBaratto</h1>
-                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[9px] font-extrabold shrink-0">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                                    <span>AO VIVO</span>
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-orange-500/15 border border-orange-400/25 text-amber-300 text-[9px] font-extrabold shrink-0">
+                                    <span>CENTENÁRIO DO SUL</span>
                                 </span>
                             </div>
                             <p class="text-[11px] text-gray-400 truncate">Onde tá barato perto de você</p>
@@ -351,7 +355,7 @@
                 </div>
                 <button
                     type="button"
-                    onclick="openMerchantModal('store')"
+                    onclick="openMerchantModalSafe('store')"
                     class="shrink-0 py-2 px-3 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 text-white text-[11px] font-extrabold shadow-xs active:scale-95 transition"
                 >
                     Cadastrar loja
@@ -431,7 +435,7 @@
             <button
                 type="button"
                 id="tabBtnRegisterStore"
-                onclick="openMerchantModal('store')"
+                onclick="openMerchantModalSafe('store')"
                 class="app-tab-btn py-2.5 px-1.5 rounded-2xl text-amber-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition"
             >
                 <i class="fa-solid fa-store text-sm"></i>
@@ -486,7 +490,7 @@
         <div id="drawerCategoriesList" class="flex-1 overflow-y-auto p-3 space-y-1.5"></div>
 
         <div class="p-3 border-t border-gray-100 bg-gray-50 flex items-center justify-between gap-2">
-            <button type="button" onclick="openMerchantModal('store')" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">
+            <button type="button" onclick="openMerchantModalSafe('store')" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">
                 Cadastre sua loja
             </button>
             <button type="button" onclick="openAdminFromDrawer()" class="py-2.5 px-3.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-100 text-gray-800 text-sm font-bold transition" title="Gestão">
@@ -500,7 +504,7 @@
     </aside>
 
     <!-- MODAL DO LOJISTA (PUBLICAR OFERTA / CADASTRAR LOJA / SUPORTE & PLANOS) -->
-    <div id="merchantModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="merchantModal" class="hidden fixed inset-0 z-[9999] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
             <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
                 <h3 id="merchantModalTitle" class="text-lg font-extrabold text-gray-900">Publicar Oferta no Mapa</h3>
@@ -934,7 +938,7 @@
     </div>
 
     <!-- MODAL ADMINISTRATIVO -->
-    <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="adminModal" class="hidden fixed inset-0 z-[9999] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-5 space-y-4 max-h-[88vh] overflow-y-auto text-sm">
             <div class="flex items-center justify-between border-b border-gray-100 pb-3">
                 <h3 class="text-lg font-extrabold text-gray-900">Painel de Gestão</h3>
@@ -980,12 +984,12 @@
     </div>
 
     <!-- TOAST DE NOTIFICAÇÃO -->
-    <div id="toastNotification" style="top: calc(5.6rem + var(--safe-top));" class="opacity-0 pointer-events-none fixed left-1/2 -translate-x-1/2 z-50 bg-gray-900/95 text-white text-sm font-bold px-4 py-2.5 rounded-full shadow-xl transition-opacity duration-300 max-w-[92vw] text-center">
+    <div id="toastNotification" style="top: calc(5.6rem + var(--safe-top));" class="opacity-0 pointer-events-none fixed left-1/2 -translate-x-1/2 z-[10000] bg-gray-900/95 text-white text-sm font-bold px-4 py-2.5 rounded-full shadow-xl transition-opacity duration-300 max-w-[92vw] text-center">
         <span id="toastMessage"></span>
     </div>
 
     <!-- SCRIPT PRINCIPAL -->
-    <script src="supabase-stores.js?v=20261211-compact2"></script>
+    <script src="supabase-stores.js?v=20261211-fix3"></script>
 
     <!-- ABAS, VITRINE, SERVICE WORKER E POP-UP DE INSTALAÇÃO -->
     <script>
@@ -1236,12 +1240,38 @@
             dismissPwaInstallModal();
         });
 
+        window.openMerchantModalSafe = function (tab) {
+            try {
+                if (typeof openMerchantModal === "function") {
+                    openMerchantModal(tab || "offer");
+                    return;
+                }
+            } catch (e) {
+                console.error("Erro ao abrir modal:", e);
+            }
+            const modal = document.getElementById("merchantModal");
+            if (modal) modal.classList.remove("hidden");
+            if (typeof switchMerchantTab === "function") {
+                switchMerchantTab(tab || "offer");
+            }
+        };
+
         window.addEventListener("load", () => {
             hookShowcaseIntoAppUpdates();
             switchPrimaryTab("map");
 
+            if (typeof map !== "undefined" && map && typeof map.invalidateSize === "function") {
+                setTimeout(() => map.invalidateSize(), 100);
+                setTimeout(() => map.invalidateSize(), 500);
+                setTimeout(() => map.invalidateSize(), 1200);
+            }
+
             if ("serviceWorker" in navigator) {
-                navigator.serviceWorker.register("./sw.js").catch((err) => {
+                navigator.serviceWorker.register("./sw.js").then((reg) => {
+                    if (reg && typeof reg.update === "function") {
+                        reg.update().catch(() => {});
+                    }
+                }).catch((err) => {
                     console.warn("Falha ao registar Service Worker:", err);
                 });
             }
