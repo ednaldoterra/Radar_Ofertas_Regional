@@ -524,6 +524,8 @@
                             <input
                                 type="text"
                                 id="merchantDocLookupInput"
+                                name="merchant_doc_lookup"
+                                autocomplete="off"
                                 inputmode="numeric"
                                 placeholder="CPF ou CNPJ (só números)"
                                 class="sm:col-span-6 rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
@@ -531,6 +533,8 @@
                             <input
                                 type="password"
                                 id="merchantPinLookupInput"
+                                name="merchant_pin_lookup"
+                                autocomplete="new-password"
                                 inputmode="numeric"
                                 maxlength="6"
                                 placeholder="PIN da loja"
@@ -545,7 +549,19 @@
                                 Entrar
                             </button>
                         </div>
-                        <p class="text-xs text-gray-600">Ainda não cadastrou sua empresa? Clique na aba <strong>2. Cadastrar Loja</strong> acima (o PIN será enviado ao seu WhatsApp).</p>
+                        <div class="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
+                            <p class="text-xs text-gray-600">Ainda não cadastrou? Vá em <strong>2. Cadastrar Loja</strong>.</p>
+                            <button
+                                type="button"
+                                id="forgotStorePinBtn"
+                                onclick="recoverStorePinByDoc()"
+                                class="text-xs font-extrabold text-emerald-700 hover:text-emerald-800 underline underline-offset-2 flex items-center gap-1 transition"
+                            >
+                                <i class="fa-solid fa-key text-[11px]"></i>
+                                <span>Esqueci meu PIN</span>
+                            </button>
+                        </div>
+                        <div id="pinRecoveryResultBox" class="hidden rounded-xl border border-emerald-200 bg-white p-2.5 text-xs text-gray-700 space-y-2"></div>
                     </div>
 
                     <!-- LOJA IDENTIFICADA -->
@@ -579,9 +595,17 @@
                         <input
                             type="text"
                             id="formProduct"
+                            name="offer_product_title_field"
                             required
-                            autocomplete="off"
-                            onfocus="handleProductInput(this.value)"
+                            autocomplete="new-password"
+                            autocorrect="off"
+                            autocapitalize="sentences"
+                            spellcheck="false"
+                            data-form-type="other"
+                            data-lpignore="true"
+                            readonly
+                            onfocus="this.removeAttribute('readonly'); handleProductInput(this.value)"
+                            onclick="this.removeAttribute('readonly')"
                             oninput="handleProductInput(this.value)"
                             placeholder="Ex: Picanha Bovina, Pizza Grande, Gás P13..."
                             class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"

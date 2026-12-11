@@ -846,6 +846,134 @@ async function identifyMerchantStoreByDoc() {
     showToast(`Loja autenticada: ${foundStore.name}`);
 }
 
+function buildPinRecoveryWhatsappUrl(store) {
+    const cleanPhone = String(store.whatsapp || "").replace(/\D/g, "");
+    const targetPhone = cleanPhone ? (cleanPhone.startsWith("55") ? cleanPhone : `55${cleanPhone}`) : SUPPORT_WHATSAPP;
+    const text = encodeURIComponent(
+        `🔐 *OnTáBaratto* — Recuperação de PIN da loja *${store.name}*:\n\nSeu PIN de acesso é: *${store.storePin || "não cadastrado"}*\n\nUse este PIN para publicar ou gerenciar ofertas.`
+    );
+    return `https://wa.me/${targetPhone}?text=${text}`;
+}
+
+async function recoverStorePinByDoc() {
+    const rawInput = document.getElementById("merchantDocLookupInput").value;
+    const docDigits = formatDocumentInput(rawInput);
+    const boxEl = document.getElementById("pinRecoveryResultBox");
+
+    if (!isValidCpfOrCnpjDigits(docDigits)) {
+        showToast("Digite o CPF ou CNPJ da loja e clique em 'Esqueci meu PIN'.");
+        if (boxEl) {
+            boxEl.classList.remove("hidden");
+            boxEl.innerHTML = `<div class="text-amber-800 font-semibold">Digite primeiro um <strong>CPF ou CNPJ válido</strong> no campo ao lado e clique em <strong>Esqueci meu PIN</strong>.</div>`;
+        }
+        return;
+    }
+
+    let foundStore = storesData.find((st) => formatDocumentInput(st.document) === docDigits);
+
+    if (!foundStore && supabaseClient) {
+        const btn = document.getElementById("forgotStorePinBtn");
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[11px]"></i> <span>Buscando...</span>';
+        }
+        try {
+            const { data, error } = await supabaseClient
+                .from("stores")
+                .select("*")
+                .eq("document", docDigits)
+                .maybeSingle();
+            if (!error && data && data.id) {
+                const plan = normalizePlanId(data.plan);
+                const requestedPlan = normalizePlanId(data.requested_plan || data.requestedPlan || plan);
+                const pendingActivation = Boolean(
+                    data.pending_activation || data.pendingActivation || (requestedPlan !== "free" && requestedPlan !== plan)
+                );
+                const effPlan = pendingActivation ? "free" : plan;
+                foundStore = {
+                    id: data.id,
+                    cityId: data.city_id || activeCityId,
+                    name: data.name,
+                    ownerName: data.owner_name || "",
+                    document: data.document || docDigits,
+                    storePin: String(data.store_pin || ""),
+                    address: data.address || "",
+                    lat: Number(data.lat),
+                    lng: Number(data.lng),
+                    plan,
+                    requestedPlan,
+                    pendingActivation,
+                    featured: getPlanConfig(effPlan).isPaid,
+                    whatsapp: data.whatsapp || "",
+                    distance: "",
+                    createdAt: data.created_at || new Date().toISOString(),
+                    offers: []
+                };
+                storesData.unshift(foundStore);
+                saveCacheToStorage();
+            }
+        } catch (err) {
+            console.warn("Erro ao recuperar PIN:", err);
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-key text-[11px]"></i> <span>Esqueci meu PIN</span>';
+            }
+        }
+    }
+
+    if (!foundStore) {
+        showToast("CPF/CNPJ não encontrado no cadastro.");
+        if (boxEl) {
+            boxEl.classList.remove("hidden");
+            boxEl.innerHTML = `<div class="text-red-700 font-semibold">Nenhuma loja encontrada para este CPF/CNPJ. Verifique o número ou cadastre a loja na aba <strong>2. Cadastrar Loja</strong>.</div>`;
+        }
+        return;
+    }
+
+    const pinCode = String(foundStore.storePin || "").trim();
+    const waUrl = buildPinRecoveryWhatsappUrl(foundStore);
+    const supportUrl = `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(
+        `Olá! Preciso recuperar o PIN da loja *${foundStore.name}* (CPF/CNPJ: ${maskDocumentForDisplay(foundStore.document) || docDigits}) no *OnTáBaratto*.`
+    )}`;
+
+    if (pinCode) {
+        const pinInputEl = document.getElementById("merchantPinLookupInput");
+        if (pinInputEl) pinInputEl.value = pinCode;
+        if (boxEl) {
+            boxEl.classList.remove("hidden");
+            boxEl.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <div class="font-extrabold text-gray-900">${foundStore.name}</div>
+                        <div class="text-[11px] text-gray-600">PIN recuperado e preenchido ao lado: <strong class="text-emerald-700 text-sm">${pinCode}</strong></div>
+                    </div>
+                    <button type="button" onclick="identifyMerchantStoreByDoc()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shrink-0">
+                        Entrar agora
+                    </button>
+                </div>
+                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="w-full py-2 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-brands fa-whatsapp"></i>
+                    <span>Enviar PIN para o WhatsApp da loja</span>
+                </a>
+            `;
+        }
+        showToast(`PIN recuperado para ${foundStore.name}: ${pinCode}`);
+    } else {
+        if (boxEl) {
+            boxEl.classList.remove("hidden");
+            boxEl.innerHTML = `
+                <div class="text-amber-900 font-semibold">Esta loja (${foundStore.name}) ainda não tem PIN registrado. Peça ajuda ao suporte pelo WhatsApp:</div>
+                <a href="${supportUrl}" target="_blank" rel="noopener noreferrer" class="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-brands fa-whatsapp"></i>
+                    <span>Solicitar PIN ao Suporte</span>
+                </a>
+            `;
+        }
+        showToast("PIN não encontrado. Fale com o suporte no WhatsApp.");
+    }
+}
+
 function setIdentifiedMerchantStore(store) {
     identifiedMerchantStoreId = store.id;
     document.getElementById("identifiedStoreId").value = store.id;
@@ -1454,7 +1582,19 @@ function selectCategory(catId) {
     updateAppUI();
 }
 
+function sanitizeAutofilledProductField() {
+    const prodInput = document.getElementById("formProduct");
+    if (!prodInput) return;
+    const val = String(prodInput.value || "").trim();
+    if (val.includes("@")) {
+        prodInput.value = "";
+    }
+}
+
 function setupSearchListener() {
+    sanitizeAutofilledProductField();
+    setTimeout(sanitizeAutofilledProductField, 350);
+    setTimeout(sanitizeAutofilledProductField, 1100);
     const input = document.getElementById("searchInput");
     const clearBtn = document.getElementById("clearSearchBtn");
 
