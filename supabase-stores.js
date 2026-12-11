@@ -387,6 +387,81 @@ function saveCacheToStorage() {
     } catch (_) {}
 }
 
+let _lastVisibleOffersFingerprint = "";
+let _liveOfferWatcherStarted = false;
+let _lastSupabaseSyncMs = 0;
+
+function computeVisibleOffersFingerprint() {
+    const nowMs = Date.now();
+    const parts = [];
+    storesData.forEach((st) => {
+        (st.offers || []).forEach((of) => {
+            if (isOfferVisibleNow(of, nowMs)) {
+                parts.push(`${st.id}:${of.id}:${of.price}:${of.updatedAt || ""}`);
+            }
+        });
+    });
+    parts.sort();
+    return parts.join("|");
+}
+
+function refreshLiveOffersIfChanged(forceRefresh = false) {
+    const currentFp = computeVisibleOffersFingerprint();
+    if (!forceRefresh && currentFp === _lastVisibleOffersFingerprint) {
+        return;
+    }
+    _lastVisibleOffersFingerprint = currentFp;
+    updateAppUI();
+
+    const sheet = document.getElementById("storeBottomSheet");
+    if (selectedStoreId && sheet && !sheet.classList.contains("closed")) {
+        const filtered = getFilteredStores();
+        const st = filtered.find((s) => String(s.id) === String(selectedStoreId));
+        if (st && st.filteredOffers && st.filteredOffers.length > 0) {
+            openStoreBottomSheet(selectedStoreId);
+        } else {
+            closeBottomSheet();
+        }
+    }
+}
+
+async function silentSyncFromSupabase() {
+    if (!supabaseClient || document.hidden) return;
+    const now = Date.now();
+    if (now - _lastSupabaseSyncMs < 15000) return;
+    _lastSupabaseSyncMs = now;
+    await loadAllFromSupabase();
+    refreshLiveOffersIfChanged(false);
+}
+
+function startLiveOfferWatcher() {
+    if (_liveOfferWatcherStarted) return;
+    _liveOfferWatcherStarted = true;
+    _lastVisibleOffersFingerprint = computeVisibleOffersFingerprint();
+
+    // Verifica vencimento e início de ofertas agendadas a cada 10s sem recarregar a página
+    setInterval(() => {
+        refreshLiveOffersIfChanged(false);
+    }, 10000);
+
+    // Sincroniza silenciosamente com o Supabase a cada 45s se a aba estiver ativa
+    setInterval(() => {
+        silentSyncFromSupabase();
+    }, 45000);
+
+    // Atualiza imediatamente ao voltar para a aba ou reabrir o app no celular
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+            refreshLiveOffersIfChanged(false);
+            silentSyncFromSupabase();
+        }
+    });
+    window.addEventListener("focus", () => {
+        refreshLiveOffersIfChanged(false);
+        silentSyncFromSupabase();
+    });
+}
+
 window.onload = async function () {
     ensureDomSupportElements();
     loadCacheFromStorage();
@@ -400,6 +475,8 @@ window.onload = async function () {
     setupAutocompleteOutsideClick();
     updateAppUI();
     await loadAllFromSupabase();
+    _lastSupabaseSyncMs = Date.now();
+    startLiveOfferWatcher();
 };
 
 async function loadAllFromSupabase() {
@@ -470,7 +547,7 @@ async function loadAllFromSupabase() {
                         startsAt: o.starts_at || o.created_at || null,
                         expiresAt: o.expires_at || null
                     }))
-                    .filter((o) => isOfferVisibleNow(o, nowMs));
+;
 
                 const plan = normalizePlanId(s.plan);
                 const requestedPlan = normalizePlanId(s.requested_plan || s.requestedPlan || plan);
@@ -1367,10 +1444,13 @@ function renderDrawerCategories() {
 }
 
 function countOffersInActiveCityByCategory(categoryId) {
+    const nowMs = Date.now();
     return storesData
         .filter((s) => s.cityId === activeCityId)
         .reduce((acc, store) => {
-            const matching = (store.offers || []).filter((o) => o.category === categoryId).length;
+            const matching = (store.offers || []).filter(
+                (o) => isOfferVisibleNow(o, nowMs) && o.category === categoryId
+            ).length;
             return acc + matching;
         }, 0);
 }
@@ -1553,9 +1633,10 @@ function setupAutocompleteOutsideClick() {
 }
 
 function countOffersInCity(cityId) {
+    const nowMs = Date.now();
     return storesData
         .filter((s) => s.cityId === cityId)
-        .reduce((acc, store) => acc + (store.offers || []).length, 0);
+        .reduce((acc, store) => acc + getActiveOffersForStore(store, nowMs).length, 0);
 }
 
 function selectCity(cityId) {
@@ -1624,11 +1705,17 @@ function setupSearchListener() {
     });
 }
 
+function getActiveOffersForStore(store, nowMs = Date.now()) {
+    return (store.offers || []).filter((offer) => isOfferVisibleNow(offer, nowMs));
+}
+
 function getFilteredStores() {
+    const nowMs = Date.now();
     return storesData
         .filter((store) => store.cityId === activeCityId)
         .map((store) => {
             const matchingOffers = (store.offers || []).filter((offer) => {
+                if (!isOfferVisibleNow(offer, nowMs)) return false;
                 const matchCat = activeCategory === "todas" || offer.category === activeCategory;
                 const matchSearch =
                     !searchQuery ||
@@ -1726,7 +1813,12 @@ function openStoreBottomSheet(storeId) {
         storesData.find((s) => String(s.id) === String(storeId));
     if (!store) return;
 
-    const offersToShow = store.filteredOffers || store.offers || [];
+    const nowMs = Date.now();
+    const offersToShow = (store.filteredOffers || store.offers || []).filter((o) => isOfferVisibleNow(o, nowMs));
+    if (offersToShow.length === 0) {
+        closeBottomSheet();
+        return;
+    }
     const paid = hasPaidPlan(store);
     const highlight = isStoreHighlighted(store, offersToShow[0]);
 
@@ -2682,9 +2774,7 @@ async function handlePublishOffer(event) {
 
     const visibleRightNow = isOfferVisibleNow(newOffer, Date.now());
     targetStore.offers = targetStore.offers || [];
-    if (visibleRightNow) {
-        targetStore.offers.unshift(newOffer);
-    }
+    targetStore.offers.unshift(newOffer);
     if (featured && hasPaidPlan(targetStore)) {
         targetStore.featured = true;
     }
