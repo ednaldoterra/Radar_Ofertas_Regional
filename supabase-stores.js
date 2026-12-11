@@ -286,7 +286,7 @@ const SMART_PRODUCT_CATALOG = [
     { name: "Máquina de Lavar Roupas 12kg / 15kg", category: "moveis_eletro", unit: "un", tags: "eletrodomesticos lavanderia" },
     { name: "Fogão 4 / 5 Bocas Mesa de Vidro", category: "moveis_eletro", unit: "un", tags: "eletrodomesticos cozinha" },
     { name: "Fritadeira Elétrica Air Fryer 4L / 5L", category: "moveis_eletro", unit: "un", tags: "eletrodomesticos eletroportateis" },
-    { name: "Smart TV LED 43" / 50" 4K", category: "moveis_eletro", unit: "un", tags: "eletrodomesticos televisao sala" }
+    { name: 'Smart TV LED 43" / 50" 4K', category: "moveis_eletro", unit: "un", tags: "eletrodomesticos televisao sala" }
 ];
 
 let citiesData = [...INITIAL_CITIES];
