@@ -447,23 +447,12 @@ function refreshLiveOffersIfChanged(forceRefresh = false) {
     }
     _lastVisibleOffersFingerprint = currentFp;
     updateAppUI();
-
-    const sheet = document.getElementById("storeBottomSheet");
-    if (selectedStoreId && sheet && !sheet.classList.contains("closed")) {
-        const filtered = getFilteredStores();
-        const st = filtered.find((s) => String(s.id) === String(selectedStoreId));
-        if (st && st.filteredOffers && st.filteredOffers.length > 0) {
-            openStoreBottomSheet(selectedStoreId);
-        } else {
-            closeBottomSheet();
-        }
-    }
 }
 
 async function silentSyncFromSupabase() {
     if (!supabaseClient || document.hidden) return;
     const now = Date.now();
-    if (now - _lastSupabaseSyncMs < 15000) return;
+    if (now - _lastSupabaseSyncMs < 120000) return;
     _lastSupabaseSyncMs = now;
     await loadAllFromSupabase();
     refreshLiveOffersIfChanged(false);
@@ -474,26 +463,15 @@ function startLiveOfferWatcher() {
     _liveOfferWatcherStarted = true;
     _lastVisibleOffersFingerprint = computeVisibleOffersFingerprint();
 
-    // Verifica vencimento e início de ofertas agendadas a cada 10s sem recarregar a página
-    setInterval(() => {
-        refreshLiveOffersIfChanged(false);
-    }, 10000);
-
-    // Sincroniza silenciosamente com o Supabase a cada 45s se a aba estiver ativa
-    setInterval(() => {
-        silentSyncFromSupabase();
-    }, 45000);
-
-    // Atualiza imediatamente ao voltar para a aba ou reabrir o app no celular
+    // Sem setInterval automático contínuo para não travar a interface nem interromper toques/cliques.
+    // Revalida apenas quando o usuário volta para a aba/app ou clica no mapa/lista.
     document.addEventListener("visibilitychange", () => {
         if (!document.hidden) {
             refreshLiveOffersIfChanged(false);
-            silentSyncFromSupabase();
         }
     });
     window.addEventListener("focus", () => {
         refreshLiveOffersIfChanged(false);
-        silentSyncFromSupabase();
     });
 }
 
