@@ -102,7 +102,10 @@ const PLAN_CONFIG = {
         maxActiveOffers: null,
         dailyLimit: FREE_DAILY_OFFER_LIMIT,
         isPaid: false,
-        canHighlight: false
+        canWhatsapp: true,
+        canRoute: false,
+        canHighlight: false,
+        canSchedule: false
     },
     master_1: {
         id: "master_1",
@@ -112,7 +115,10 @@ const PLAN_CONFIG = {
         maxActiveOffers: 15,
         dailyLimit: null,
         isPaid: true,
-        canHighlight: true
+        canWhatsapp: true,
+        canRoute: true,
+        canHighlight: true,
+        canSchedule: true
     },
     master_2: {
         id: "master_2",
@@ -122,7 +128,10 @@ const PLAN_CONFIG = {
         maxActiveOffers: 10,
         dailyLimit: null,
         isPaid: true,
-        canHighlight: true
+        canWhatsapp: true,
+        canRoute: true,
+        canHighlight: true,
+        canSchedule: false
     },
     basico: {
         id: "basico",
@@ -132,9 +141,32 @@ const PLAN_CONFIG = {
         maxActiveOffers: 5,
         dailyLimit: null,
         isPaid: true,
-        canHighlight: true
+        canWhatsapp: true,
+        canRoute: true,
+        canHighlight: false,
+        canSchedule: false
     }
 };
+
+function canStoreUseHighlight(store) {
+    const cfg = getPlanConfig(getEffectivePlanForStore(store));
+    return Boolean(cfg.canHighlight);
+}
+
+function canStoreUseRoute(store) {
+    const cfg = getPlanConfig(getEffectivePlanForStore(store));
+    return Boolean(cfg.canRoute);
+}
+
+function canStoreUseWhatsapp(store) {
+    const cfg = getPlanConfig(getEffectivePlanForStore(store));
+    return Boolean(cfg.canWhatsapp);
+}
+
+function canStoreUseSchedule(store) {
+    const cfg = getPlanConfig(getEffectivePlanForStore(store));
+    return Boolean(cfg.canSchedule);
+}
 
 const STORAGE_STORES_KEY = "ontabaratto_stores_cache_v1";
 const STORAGE_CITIES_KEY = "ontabaratto_cities_cache_v1";
@@ -582,7 +614,7 @@ async function loadAllFromSupabase() {
                     plan,
                     requestedPlan,
                     pendingActivation,
-                    featured: getPlanConfig(effPlan).isPaid,
+                    featured: getPlanConfig(effPlan).canHighlight,
                     whatsapp: s.whatsapp || "",
                     distance: "",
                     createdAt: s.created_at || new Date().toISOString(),
@@ -802,10 +834,8 @@ function findDuplicateStore(name, docDigits, cityId) {
 function isStoreHighlighted(store, mainOffer) {
     const plan = getEffectivePlanForStore(store);
     const cfg = getPlanConfig(plan);
-    return (
-        cfg.isPaid &&
-        (Boolean(store.featured) || Boolean(mainOffer && mainOffer.featured) || plan === "master_1" || plan === "master_2")
-    );
+    if (!cfg.canHighlight) return false;
+    return Boolean(store.featured || (mainOffer && mainOffer.featured) || plan === "master_1" || plan === "master_2");
 }
 
 function attachOsmTiles(targetMap) {
@@ -915,7 +945,7 @@ async function identifyMerchantStoreByDoc() {
                     plan,
                     requestedPlan,
                     pendingActivation,
-                    featured: getPlanConfig(effPlan).isPaid,
+                    featured: getPlanConfig(effPlan).canHighlight,
                     whatsapp: data.whatsapp || "",
                     distance: "",
                     createdAt: data.created_at || new Date().toISOString(),
@@ -1004,7 +1034,7 @@ async function recoverStorePinByDoc() {
                     plan,
                     requestedPlan,
                     pendingActivation,
-                    featured: getPlanConfig(effPlan).isPaid,
+                    featured: getPlanConfig(effPlan).canHighlight,
                     whatsapp: data.whatsapp || "",
                     distance: "",
                     createdAt: data.created_at || new Date().toISOString(),
@@ -1213,6 +1243,40 @@ function updateStoreLimitBanner() {
 
     const showFreeNotice = Boolean(store && !hasPaidPlan(store));
     freeNoticeEl.classList.toggle("hidden", !showFreeNotice);
+
+    const featCheckbox = document.getElementById("formFeatured");
+    const featLabel = document.getElementById("formFeaturedLabel");
+    if (featCheckbox) {
+        const allowHighlight = Boolean(store && canStoreUseHighlight(store));
+        featCheckbox.disabled = !allowHighlight;
+        if (!allowHighlight) featCheckbox.checked = false;
+        if (featLabel) {
+            featLabel.classList.toggle("opacity-50", !allowHighlight);
+            featLabel.title = allowHighlight
+                ? "Destacar oferta no mapa e no topo da lista"
+                : "Exclusivo dos planos Master 1 e Master 2";
+        }
+    }
+
+    const schedSelect = document.getElementById("formScheduleMode");
+    const schedHelper = document.getElementById("scheduleHelperText");
+    if (schedSelect) {
+        const allowSchedule = Boolean(store && canStoreUseSchedule(store));
+        const schedOpt = schedSelect.querySelector('option[value="scheduled"]');
+        if (schedOpt) {
+            schedOpt.disabled = !allowSchedule;
+            schedOpt.textContent = allowSchedule
+                ? "Agendar início e término"
+                : "Agendar início e término (Exclusivo Master 1)";
+        }
+        if (!allowSchedule && schedSelect.value === "scheduled") {
+            schedSelect.value = "now";
+            toggleScheduleCustomInputs();
+        }
+        if (!allowSchedule && schedHelper) {
+            schedHelper.textContent = "Publicação imediata (72h padrão). O agendamento programado é exclusivo do plano Master 1.";
+        }
+    }
 
     if (info.pendingVerify) {
         banner.className = "rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-xs text-gray-700 space-y-2";
@@ -1943,43 +2007,56 @@ function openStoreBottomSheet(storeId) {
     const firstAudit = firstOffer ? formatOfferAuditText(firstOffer) : "";
     const actionsEl = document.getElementById("sheetActionButtons");
 
-    if (paid && firstOffer) {
+    if (firstOffer) {
         const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${store.lat},${store.lng}`;
         const phone = String(store.whatsapp || "").replace(/\D/g, "") || SUPPORT_WHATSAPP;
         const waText = encodeURIComponent(
             `Olá! Vi a oferta de *${firstOffer.product}* por *${formatBRL(firstOffer.price)}* (${firstAudit}) no OnTáBaratto de Centenário do Sul e gostaria de saber mais.`
         );
         const waUrl = `https://wa.me/${phone}?text=${waText}`;
+        const allowRoute = canStoreUseRoute(store);
 
-        actionsEl.innerHTML = `
-            <div class="grid grid-cols-12 gap-2">
-                <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer"
-                   class="col-span-5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-xs sm:text-sm py-3 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition">
-                    <i class="fa-solid fa-diamond-turn-right"></i>
-                    <span>Traçar Rota</span>
-                </a>
-                <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
-                   class="col-span-5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs sm:text-sm py-3 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition">
-                    <i class="fa-brands fa-whatsapp text-base"></i>
-                    <span>WhatsApp</span>
-                </a>
-                <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\\'")}', '${firstOffer.product.replace(/'/g, "\\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\\'")}')"
-                   class="col-span-2 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-bold py-3 rounded-xl flex items-center justify-center transition"
-                   title="Compartilhar oferta">
-                    <i class="fa-solid fa-share-nodes"></i>
-                </button>
-            </div>
-        `;
-    } else if (firstOffer) {
-        actionsEl.innerHTML = `
-            <div class="flex items-center justify-between gap-2 bg-gray-50 border border-dashed border-gray-300 rounded-xl px-3 py-2.5 text-xs text-gray-600">
-                <span>Vitrine inicial: rota e WhatsApp liberados nos planos <strong>Master 1</strong>, <strong>Master 2</strong> e <strong>Básico</strong>.</span>
-                <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\\'")}', '${firstOffer.product.replace(/'/g, "\\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\\'")}')"
-                   class="shrink-0 bg-white border border-gray-200 hover:bg-gray-100 text-gray-800 font-bold px-2.5 py-1.5 rounded-lg transition">
-                    <i class="fa-solid fa-share-nodes"></i>
-                </button>
-            </div>
-        `;
+        if (allowRoute) {
+            actionsEl.innerHTML = `
+                <div class="grid grid-cols-12 gap-2">
+                    <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer"
+                       class="col-span-5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-xs sm:text-sm py-3 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition">
+                        <i class="fa-solid fa-diamond-turn-right"></i>
+                        <span>Traçar Rota</span>
+                    </a>
+                    <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
+                       class="col-span-5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs sm:text-sm py-3 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition">
+                        <i class="fa-brands fa-whatsapp text-base"></i>
+                        <span>WhatsApp</span>
+                    </a>
+                    <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\\'")}', '${firstOffer.product.replace(/'/g, "\\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\\'")}')"
+                       class="col-span-2 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-bold py-3 rounded-xl flex items-center justify-center transition"
+                       title="Compartilhar oferta">
+                        <i class="fa-solid fa-share-nodes"></i>
+                    </button>
+                </div>
+            `;
+        } else {
+            actionsEl.innerHTML = `
+                <div class="space-y-1.5">
+                    <div class="grid grid-cols-12 gap-2">
+                        <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
+                           class="col-span-10 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs sm:text-sm py-3 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition">
+                            <i class="fa-brands fa-whatsapp text-base"></i>
+                            <span>Chamar no WhatsApp</span>
+                        </a>
+                        <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\\'")}', '${firstOffer.product.replace(/'/g, "\\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\\'")}')"
+                           class="col-span-2 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-bold py-3 rounded-xl flex items-center justify-center transition"
+                           title="Compartilhar oferta">
+                            <i class="fa-solid fa-share-nodes"></i>
+                        </button>
+                    </div>
+                    <div class="text-[11px] text-gray-500 text-center">
+                        Traçar Rota GPS liberado a partir do plano <strong>Básico</strong>.
+                    </div>
+                </div>
+            `;
+        }
     } else {
         actionsEl.innerHTML = "";
     }
@@ -2534,7 +2611,7 @@ async function handleCreateStore(event) {
         plan: dbPlan,
         requestedPlan: dbReqPlan,
         pendingActivation,
-        featured: getPlanConfig(effPlan).isPaid,
+        featured: getPlanConfig(effPlan).canHighlight,
         whatsapp: data.whatsapp || whatsapp,
         distance: "",
         createdAt: data.created_at || createdAt,
@@ -2694,7 +2771,7 @@ async function handlePublishOffer(event) {
     const product = document.getElementById("formProduct").value.trim();
     const oldPriceVal = parseFloat(document.getElementById("formOldPrice").value);
     const priceVal = parseFloat(document.getElementById("formPrice").value);
-    const featured = document.getElementById("formFeatured").checked;
+    const featured = canStoreUseHighlight(targetStore) && document.getElementById("formFeatured").checked;
 
     const quota = evaluateOfferQuota(targetStore);
     if (!quota.allowed) {
@@ -2715,7 +2792,7 @@ async function handlePublishOffer(event) {
     const scheduleModeEl = document.getElementById("formScheduleMode");
     const startsInputEl = document.getElementById("formStartsAt");
     const endsInputEl = document.getElementById("formEndsAt");
-    const isScheduled = scheduleModeEl && scheduleModeEl.value === "scheduled";
+    const isScheduled = canStoreUseSchedule(targetStore) && scheduleModeEl && scheduleModeEl.value === "scheduled";
 
     let startsAtDate = nowDate;
     let expiresAtDate = getDefaultEndDateFromValidity(nowDate, validity);
