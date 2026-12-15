@@ -112,6 +112,65 @@ const SUPPORT_WHATSAPP = "5543999341218";
 
 const FREE_TRIAL_DAYS = 90;
 const FREE_DAILY_OFFER_LIMIT = 1;
+const PAID_PLAN_CYCLE_DAYS = 30;
+const PAID_PLAN_WARN_DAYS = 5;
+
+function getPaidCycleAnchorIso(store) {
+    if (!store) return null;
+    return store.planStartedAt || store.plan_started_at || store.createdAt || null;
+}
+
+function getPaidCycleInfo(store, nowMs = Date.now()) {
+    const plan = getEffectivePlanForStore(store);
+    const cfg = getPlanConfig(plan);
+    if (!store || !cfg.isPaid) {
+        return {
+            isPaidPlan: false,
+            anchorIso: null,
+            elapsedDays: 0,
+            remainingDays: null,
+            isNearExpiry: false,
+            isExpired: false
+        };
+    }
+
+    const anchorIso = getPaidCycleAnchorIso(store);
+    const anchorMs = anchorIso ? new Date(anchorIso).getTime() : nowMs;
+    const safeAnchorMs = isNaN(anchorMs) ? nowMs : anchorMs;
+    const elapsedDays = Math.max(0, Math.floor((nowMs - safeAnchorMs) / (24 * 3600 * 1000)));
+    const remainingDays = Math.max(0, PAID_PLAN_CYCLE_DAYS - elapsedDays);
+    const isExpired = elapsedDays >= PAID_PLAN_CYCLE_DAYS;
+    const isNearExpiry = !isExpired && remainingDays <= PAID_PLAN_WARN_DAYS;
+
+    return {
+        isPaidPlan: true,
+        anchorIso,
+        elapsedDays,
+        remainingDays,
+        isNearExpiry,
+        isExpired
+    };
+}
+
+function isPaidPlanExpired(store) {
+    return Boolean(getPaidCycleInfo(store).isExpired);
+}
+
+function buildRenewalRequestWhatsappUrl(store) {
+    const planId = getEffectivePlanForStore(store);
+    const cfg = getPlanConfig(planId);
+    const maskedDoc = maskDocumentForDisplay(store?.document);
+    const text = encodeURIComponent(
+        `Olá! O ciclo de 30 dias do plano *${cfg.shortLabel}* da loja *${store?.name || ""}* no *OnTáBaratto* venceu e solicito a renovação.
+` +
+            (store?.storePin ? `• PIN da loja: *${store.storePin}*
+` : "") +
+            (maskedDoc ? `• Doc: ${maskedDoc}
+` : "") +
+            `Vou encaminhar o comprovante de pagamento em seguida.`
+    );
+    return `https://wa.me/${SUPPORT_WHATSAPP}?text=${text}`;
+}
 
 const PLAN_CONFIG = {
     free: {
@@ -169,6 +228,7 @@ const PLAN_CONFIG = {
 };
 
 function canStoreUseHighlight(store) {
+    if (isPaidPlanExpired(store)) return false;
     const cfg = getPlanConfig(getEffectivePlanForStore(store));
     return Boolean(cfg.canHighlight);
 }
@@ -184,6 +244,7 @@ function canStoreUseWhatsapp(store) {
 }
 
 function canStoreUseSchedule(store) {
+    if (isPaidPlanExpired(store)) return false;
     const cfg = getPlanConfig(getEffectivePlanForStore(store));
     return Boolean(cfg.canSchedule);
 }
@@ -478,6 +539,7 @@ function loadCacheFromStorage() {
                         plan,
                         requestedPlan,
                         pendingActivation,
+                        planStartedAt: s.planStartedAt || s.plan_started_at || s.createdAt || null,
                         featured: getPlanConfig(effPlan).isPaid
                     };
                 });
@@ -794,6 +856,7 @@ async function loadAllFromSupabase() {
                     plan,
                     requestedPlan,
                     pendingActivation,
+                    planStartedAt: s.plan_started_at || s.created_at || new Date().toISOString(),
                     featured: getPlanConfig(effPlan).canHighlight,
                     whatsapp: s.whatsapp || "",
                     distance: "",
@@ -1125,6 +1188,7 @@ async function identifyMerchantStoreByDoc() {
                     plan,
                     requestedPlan,
                     pendingActivation,
+                    planStartedAt: data.plan_started_at || data.created_at || new Date().toISOString(),
                     featured: getPlanConfig(effPlan).canHighlight,
                     whatsapp: data.whatsapp || "",
                     distance: "",
@@ -1349,19 +1413,34 @@ function evaluateOfferQuota(store) {
     const reqCfg = getPlanConfig(store.requestedPlan || store.plan);
 
     if (cfg.isPaid) {
+        const cycle = getPaidCycleInfo(store);
         const activeCount = (store.offers || []).length;
         const maxOffers = cfg.maxActiveOffers;
+        if (cycle.isExpired) {
+            return {
+                allowed: false,
+                pendingVerify: false,
+                expiredPaid: true,
+                message: `Seu plano ${cfg.shortLabel} completou 30 dias e expirou. Novas publicações e destaques estão pausados até confirmar a renovação.`
+            };
+        }
         if (activeCount >= maxOffers) {
             return {
                 allowed: false,
                 pendingVerify: false,
-                message: `Limite do plano ${cfg.shortLabel} atingido (${activeCount}/${maxOffers} ofertas ativas).`
+                expiredPaid: false,
+                message: `Limite do plano ${cfg.shortLabel} atingido (${activeCount}/${maxOffers} ofertas ativas • ${cycle.remainingDays}d do ciclo).`
             };
         }
+        const nearNote = cycle.isNearExpiry
+            ? ` • ⚠️ Vence em ${cycle.remainingDays}d (solicite a renovação).`
+            : ` • Ciclo de 30d: ${cycle.remainingDays}d restantes.`;
         return {
             allowed: true,
             pendingVerify: false,
-            message: `${cfg.shortLabel}: ${activeCount}/${maxOffers} ofertas ativas.`
+            expiredPaid: false,
+            nearExpiryPaid: cycle.isNearExpiry,
+            message: `${cfg.shortLabel}: ${activeCount}/${maxOffers} ofertas ativas${nearNote}`
         };
     }
 
@@ -1411,8 +1490,15 @@ function updateStoreLimitBanner() {
     textEl.textContent = info.message;
 
     if (pendingWaBtn) {
+        const spanEl = pendingWaBtn.querySelector("span");
         if (store && isActivationPending(store)) {
             pendingWaBtn.href = buildActivationRequestWhatsappUrl(store);
+            if (spanEl) spanEl.textContent = "Solicitar ativação no WhatsApp";
+            pendingWaBtn.classList.remove("hidden");
+            pendingWaBtn.classList.add("flex");
+        } else if (store && info.expiredPaid) {
+            pendingWaBtn.href = buildRenewalRequestWhatsappUrl(store);
+            if (spanEl) spanEl.textContent = "Renovar plano no WhatsApp";
             pendingWaBtn.classList.remove("hidden");
             pendingWaBtn.classList.add("flex");
         } else {
@@ -3276,13 +3362,16 @@ function renderAdminStoresList() {
             const reqCfg = getPlanConfig(st.requestedPlan || st.plan);
             const remDays = getTrialRemainingDays(st);
 
+            const cycleInfo = getPaidCycleInfo(st);
             const statusLabel = pending
                 ? `⏳ Aguardando ativação (Plano ${reqCfg.shortLabel})`
                 : effPlan === "free"
                 ? remDays > 0
                     ? `Free (${remDays}d restantes)`
                     : "Free expirado (90d)"
-                : `${cfg.shortLabel} (${(st.offers || []).length}/${cfg.maxActiveOffers} ofertas)`;
+                : cycleInfo.isExpired
+                ? `⚠️ Expirado (30d) • ${cfg.shortLabel} — selecione para renovar`
+                : `${cfg.shortLabel} (${cycleInfo.remainingDays}d / 30d • ${(st.offers || []).length}/${cfg.maxActiveOffers} ofertas)`;
 
             const maskedDoc = maskDocumentForDisplay(st.document);
             const pinLabel = st.storePin ? ` • PIN: ${st.storePin}` : "";
@@ -3320,8 +3409,10 @@ async function changeStorePlan(storeId, newPlanRaw) {
     const newPlan = normalizePlanId(newPlanRaw);
     const cfg = getPlanConfig(newPlan);
     const isPaidSelection = cfg.isPaid;
+    const nowIso = new Date().toISOString();
     const nextCreatedAt =
-        !isPaidSelection && getTrialRemainingDays(st) <= 0 ? new Date().toISOString() : st.createdAt;
+        !isPaidSelection && getTrialRemainingDays(st) <= 0 ? nowIso : st.createdAt;
+    const nextPlanStartedAt = isPaidSelection ? nowIso : null;
 
     if (supabaseClient) {
         let { error } = await supabaseClient
@@ -3330,11 +3421,12 @@ async function changeStorePlan(storeId, newPlanRaw) {
                 plan: newPlan,
                 requested_plan: newPlan,
                 pending_activation: false,
-                created_at: nextCreatedAt
+                created_at: nextCreatedAt,
+                plan_started_at: nextPlanStartedAt
             })
             .eq("id", st.id);
 
-        if (error && /requested_plan|pending_activation/i.test(error.message || "")) {
+        if (error && /requested_plan|pending_activation|plan_started_at/i.test(error.message || "")) {
             const fallbackRes = await supabaseClient
                 .from("stores")
                 .update({
@@ -3355,6 +3447,7 @@ async function changeStorePlan(storeId, newPlanRaw) {
     st.plan = newPlan;
     st.requestedPlan = newPlan;
     st.pendingActivation = false;
+    st.planStartedAt = nextPlanStartedAt;
     st.featured = cfg.isPaid;
     st.createdAt = nextCreatedAt;
     saveCacheToStorage();
