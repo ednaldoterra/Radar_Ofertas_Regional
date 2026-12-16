@@ -1,6 +1,6 @@
 /**
  * Auxiliar com timeout curto (3 segundos) para evitar bloqueio e net::ERR_CONNECTION_TIMED_OUT.
- * Cole no topo do seu main.js e utilize nas chamadas de rede externas.
+ * Disponibiliza fetchComTimeout e comTimeout no escopo global.
  */
 async function fetchComTimeout(url, opcoes = {}, limiteMs = 3000) {
   const controller = new AbortController();
@@ -15,3 +15,25 @@ async function fetchComTimeout(url, opcoes = {}, limiteMs = 3000) {
     clearTimeout(timer);
   }
 }
+
+async function comTimeout(promessa, limiteMs = 3000, valorPadrao = null) {
+  let timerId = null;
+  try {
+    return await Promise.race([
+      Promise.resolve(promessa),
+      new Promise((resolve) => {
+        timerId = setTimeout(() => resolve(valorPadrao), limiteMs);
+      })
+    ]);
+  } catch (erro) {
+    console.warn("Falha ou timeout numa operação assíncrona:", erro);
+    return valorPadrao;
+  } finally {
+    if (timerId !== null) {
+      clearTimeout(timerId);
+    }
+  }
+}
+
+window.fetchComTimeout = fetchComTimeout;
+window.comTimeout = comTimeout;

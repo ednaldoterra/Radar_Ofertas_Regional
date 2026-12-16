@@ -1,10 +1,10 @@
-const CACHE_NAME = "ontabaratto-cache-20261215-v25";
+const CACHE_NAME = "ontabaratto-cache-20261216-v26";
 
 self.addEventListener("install", (event) => {
     self.skipWaiting();
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(["./", "./index.html", "./supabase-stores.js"]).catch(() => {});
+            return cache.addAll(["./", "./index.html", "./main-timeout-helper.js", "./supabase-stores.js"]).catch(() => {});
         })
     );
 });

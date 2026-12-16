@@ -89,6 +89,41 @@ const SUPABASE_URL = "https://lbmwslaxxlfwbfifnazj.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_aZDiAg1tWDfPPxOuK7m_Jw_uUHjbTOR";
 const DEFAULT_ADMIN_PIN = "947825";
 const STORAGE_ADMIN_PIN_KEY = "ontabaratto_admin_pin_v2";
+const NETWORK_TIMEOUT_MS = 3000;
+
+async function executarComLimiteTempo(promessa, fallbackValue = null, ms = NETWORK_TIMEOUT_MS) {
+    if (typeof window.comTimeout === "function") {
+        return window.comTimeout(promessa, ms, fallbackValue);
+    }
+    let timer = null;
+    try {
+        return await Promise.race([
+            Promise.resolve(promessa),
+            new Promise((resolve) => {
+                timer = setTimeout(() => resolve(fallbackValue), ms);
+            })
+        ]);
+    } catch (_) {
+        return fallbackValue;
+    } finally {
+        if (timer !== null) clearTimeout(timer);
+    }
+}
+
+async function requisicaoComLimiteTempo(url, opcoes = {}, ms = NETWORK_TIMEOUT_MS) {
+    if (typeof window.fetchComTimeout === "function") {
+        return window.fetchComTimeout(url, opcoes, ms);
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    try {
+        return await fetch(url, { ...opcoes, signal: controller.signal });
+    } catch (_) {
+        return null;
+    } finally {
+        clearTimeout(timer);
+    }
+}
 
 function getActiveAdminPin() {
     try {
@@ -161,12 +196,9 @@ function buildRenewalRequestWhatsappUrl(store) {
     const cfg = getPlanConfig(planId);
     const maskedDoc = maskDocumentForDisplay(store?.document);
     const text = encodeURIComponent(
-        `Olá! O ciclo de 30 dias do plano *${cfg.shortLabel}* da loja *${store?.name || ""}* no *OnTáBaratto* venceu e solicito a renovação.
-` +
-            (store?.storePin ? `• PIN da loja: *${store.storePin}*
-` : "") +
-            (maskedDoc ? `• Doc: ${maskedDoc}
-` : "") +
+        `Olá! O ciclo de 30 dias do plano *${cfg.shortLabel}* da loja *${store?.name || ""}* no *OnTáBaratto* venceu e solicito a renovação.\n` +
+            (store?.storePin ? `• PIN da loja: *${store.storePin}*\n` : "") +
+            (maskedDoc ? `• Doc: ${maskedDoc}\n` : "") +
             `Vou encaminhar o comprovante de pagamento em seguida.`
     );
     return `https://wa.me/${SUPPORT_WHATSAPP}?text=${text}`;
@@ -596,8 +628,6 @@ function startLiveOfferWatcher() {
     _liveOfferWatcherStarted = true;
     _lastVisibleOffersFingerprint = computeVisibleOffersFingerprint();
 
-    // Sem setInterval automático contínuo para não travar a interface nem interromper toques/cliques.
-    // Revalida apenas quando o usuário volta para a aba/app ou clica no mapa/lista.
     document.addEventListener("visibilitychange", () => {
         if (!document.hidden) {
             refreshLiveOffersIfChanged(false);
@@ -607,7 +637,6 @@ function startLiveOfferWatcher() {
         refreshLiveOffersIfChanged(false);
     });
 }
-
 
 const STORAGE_DEVICE_ID_KEY = "ontabaratto_device_uuid_v1";
 const STORAGE_INSTALL_SENT_KEY = "ontabaratto_install_logged_v1";
@@ -644,15 +673,18 @@ async function trackAppInstallEvent(source = "appinstalled") {
     try {
         if (localStorage.getItem(STORAGE_INSTALL_SENT_KEY) === "1") return;
         const deviceId = getOrCreateAppDeviceId();
-        const { error } = await supabaseClient.from("app_telemetry").insert([
-            {
-                device_id: deviceId,
-                event_type: "install",
-                display_mode: isRunningStandalonePwa() ? "standalone" : source,
-                city_id: activeCityId || "centenario",
-                created_at: new Date().toISOString()
-            }
-        ]);
+        const { error } = await executarComLimiteTempo(
+            supabaseClient.from("app_telemetry").insert([
+                {
+                    device_id: deviceId,
+                    event_type: "install",
+                    display_mode: isRunningStandalonePwa() ? "standalone" : source,
+                    city_id: activeCityId || "centenario",
+                    created_at: new Date().toISOString()
+                }
+            ]),
+            { error: null }
+        );
         if (!error) {
             localStorage.setItem(STORAGE_INSTALL_SENT_KEY, "1");
         }
@@ -671,15 +703,18 @@ async function trackDailyAppOpen() {
         if (localStorage.getItem(STORAGE_DAILY_OPEN_KEY) === todayKey) return;
 
         const deviceId = getOrCreateAppDeviceId();
-        const { error } = await supabaseClient.from("app_telemetry").insert([
-            {
-                device_id: deviceId,
-                event_type: "open",
-                display_mode: standalone ? "standalone" : "browser",
-                city_id: activeCityId || "centenario",
-                created_at: new Date().toISOString()
-            }
-        ]);
+        const { error } = await executarComLimiteTempo(
+            supabaseClient.from("app_telemetry").insert([
+                {
+                    device_id: deviceId,
+                    event_type: "open",
+                    display_mode: standalone ? "standalone" : "browser",
+                    city_id: activeCityId || "centenario",
+                    created_at: new Date().toISOString()
+                }
+            ]),
+            { error: null }
+        );
         if (!error) {
             localStorage.setItem(STORAGE_DAILY_OPEN_KEY, todayKey);
         }
@@ -705,20 +740,23 @@ async function loadAdminTelemetryStats() {
         todayStart.setHours(0, 0, 0, 0);
         const todayStartIso = todayStart.toISOString();
 
-        const [installRes, recentOpensRes] = await Promise.all([
-            supabaseClient
-                .from("app_telemetry")
-                .select("device_id")
-                .eq("event_type", "install"),
-            supabaseClient
-                .from("app_telemetry")
-                .select("device_id, created_at")
-                .eq("event_type", "open")
-                .gte("created_at", sevenDaysAgoIso)
-        ]);
+        const [installRes, recentOpensRes] = await executarComLimiteTempo(
+            Promise.all([
+                supabaseClient
+                    .from("app_telemetry")
+                    .select("device_id")
+                    .eq("event_type", "install"),
+                supabaseClient
+                    .from("app_telemetry")
+                    .select("device_id, created_at")
+                    .eq("event_type", "open")
+                    .gte("created_at", sevenDaysAgoIso)
+            ]),
+            [null, null]
+        );
 
-        if (installRes.error || recentOpensRes.error) {
-            const errMsg = (installRes.error || recentOpensRes.error).message || "";
+        if (!installRes || !recentOpensRes || installRes.error || recentOpensRes.error) {
+            const errMsg = ((installRes && installRes.error) || (recentOpensRes && recentOpensRes.error) || {}).message || "Tempo esgotado ou indisponível.";
             if (statusEl) {
                 statusEl.textContent = /app_telemetry/i.test(errMsg)
                     ? "Crie a tabela app_telemetry no Supabase para ativar a contagem."
@@ -773,10 +811,11 @@ async function loadAllFromSupabase() {
 
     try {
         try {
-            const { data: cityRows } = await supabaseClient
-                .from("cities")
-                .select("*")
-                .order("sort_order", { ascending: true });
+            const cityRes = await executarComLimiteTempo(
+                supabaseClient.from("cities").select("*").order("sort_order", { ascending: true }),
+                null
+            );
+            const cityRows = cityRes && cityRes.data;
 
             if (Array.isArray(cityRows) && cityRows.length > 0) {
                 const merged = [...INITIAL_CITIES];
@@ -799,10 +838,20 @@ async function loadAllFromSupabase() {
             }
         } catch (_) {}
 
-        const [sRes, oRes] = await Promise.all([
-            supabaseClient.from("stores").select("*").order("created_at", { ascending: false }),
-            supabaseClient.from("offers").select("*")
-        ]);
+        const resPair = await executarComLimiteTempo(
+            Promise.all([
+                supabaseClient.from("stores").select("*").order("created_at", { ascending: false }),
+                supabaseClient.from("offers").select("*")
+            ]),
+            null
+        );
+
+        if (!resPair) {
+            console.warn("Sincronização inicial com Supabase atingiu o limite de 3s; mantendo cache local.");
+            return;
+        }
+
+        const [sRes, oRes] = resPair;
 
         if (sRes.error) {
             console.error("Erro ao carregar stores do Supabase:", sRes.error);
@@ -816,7 +865,6 @@ async function loadAllFromSupabase() {
         storesData = (sRes.data || [])
             .filter((s) => !s.city_id || validCityIds.has(s.city_id))
             .map((s) => {
-                const nowMs = Date.now();
                 const storeOffers = offerRows
                     .filter((o) => String(o.store_id) === String(s.id))
                     .map((o) => ({
@@ -833,8 +881,7 @@ async function loadAllFromSupabase() {
                         updatedAt: o.updated_at || null,
                         startsAt: o.starts_at || o.created_at || null,
                         expiresAt: o.expires_at || null
-                    }))
-;
+                    }));
 
                 const plan = normalizePlanId(s.plan);
                 const requestedPlan = normalizePlanId(s.requested_plan || s.requestedPlan || plan);
@@ -1163,11 +1210,12 @@ async function identifyMerchantStoreByDoc() {
         btn.disabled = true;
         btn.textContent = "Buscando...";
         try {
-            const { data, error } = await supabaseClient
-                .from("stores")
-                .select("*")
-                .eq("document", docDigits)
-                .maybeSingle();
+            const res = await executarComLimiteTempo(
+                supabaseClient.from("stores").select("*").eq("document", docDigits).maybeSingle(),
+                null
+            );
+            const data = res && res.data;
+            const error = res && res.error;
 
             if (!error && data && data.id) {
                 const plan = normalizePlanId(data.plan);
@@ -1254,11 +1302,12 @@ async function recoverStorePinByDoc() {
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[11px]"></i> <span>Buscando...</span>';
         }
         try {
-            const { data, error } = await supabaseClient
-                .from("stores")
-                .select("*")
-                .eq("document", docDigits)
-                .maybeSingle();
+            const res = await executarComLimiteTempo(
+                supabaseClient.from("stores").select("*").eq("document", docDigits).maybeSingle(),
+                null
+            );
+            const data = res && res.data;
+            const error = res && res.error;
             if (!error && data && data.id) {
                 const plan = normalizePlanId(data.plan);
                 const requestedPlan = normalizePlanId(data.requested_plan || data.requestedPlan || plan);
@@ -2673,12 +2722,6 @@ function closeBottomSheet() {
     sheet.classList.remove("open");
     sheet.classList.add("closed");
     renderMapPins(getFilteredStores());
-} {
-    selectedStoreId = null;
-    const sheet = document.getElementById("storeBottomSheet");
-    sheet.classList.remove("open");
-    sheet.classList.add("closed");
-    renderMapPins(getFilteredStores());
 }
 
 let _activeSharePayload = null;
@@ -2727,19 +2770,21 @@ async function triggerNativeMobileShareFromModal() {
     if (navigator.share) {
         try {
             if (navigator.canShare) {
-                const resp = await fetch("icone-horizontal-branco-1200.jpeg");
-                const blob = await resp.blob();
-                const file = new File([blob], "icone-horizontal-branco-1200.jpeg", {
-                    type: blob.type || "image/jpeg"
-                });
-                if (navigator.canShare({ files: [file] })) {
-                    await navigator.share({
-                        title: "OnTáBaratto",
-                        text: shareText,
-                        files: [file]
+                const resp = await requisicaoComLimiteTempo("icone-horizontal-branco-1200.jpeg", {}, NETWORK_TIMEOUT_MS);
+                if (resp && resp.ok) {
+                    const blob = await resp.blob();
+                    const file = new File([blob], "icone-horizontal-branco-1200.jpeg", {
+                        type: blob.type || "image/jpeg"
                     });
-                    closeShareOfferModal();
-                    return;
+                    if (navigator.canShare({ files: [file] })) {
+                        await navigator.share({
+                            title: "OnTáBaratto",
+                            text: shareText,
+                            files: [file]
+                        });
+                        closeShareOfferModal();
+                        return;
+                    }
                 }
             }
             await navigator.share({
@@ -2763,7 +2808,6 @@ function openShareOfferModal(payload) {
     const { storeName, product, price, auditInfo, shareText, appUrl } = payload;
     const encodedText = encodeURIComponent(shareText);
     const encodedUrl = encodeURIComponent(appUrl);
-    const encodedTitle = encodeURIComponent(`${product} por ${price} em ${storeName} — OnTáBaratto`);
 
     const waUrl = `https://api.whatsapp.com/send?text=${encodedText}`;
     const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedText}`;
@@ -2854,15 +2898,11 @@ function openShareOfferModal(payload) {
 
 async function shareStoreOffer(storeName, product, price, auditInfo) {
     const appUrl = window.location.origin + window.location.pathname;
-    const stampLine = auditInfo ? `
-🕒 ${auditInfo}` : "";
+    const stampLine = auditInfo ? `\n🕒 ${auditInfo}` : "";
     const shareText =
-        `🔥 *OnTáBaratto* — Onde tá barato!
-` +
-        `*${product}* por apenas *${price}*
-` +
-        `📍 Local: ${storeName}${stampLine}
-` +
+        `🔥 *OnTáBaratto* — Onde tá barato!\n` +
+        `*${product}* por apenas *${price}*\n` +
+        `📍 Local: ${storeName}${stampLine}\n` +
         `${appUrl}`;
 
     openShareOfferModal({
@@ -3198,39 +3238,42 @@ async function geocodeStoreAddress(silentIfEmpty = false) {
 
     try {
         const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(fullQuery)}`;
-        const resp = await fetch(url, { headers: { Accept: "application/json" } });
-        const results = await resp.json();
-
-        if (Array.isArray(results) && results.length > 0) {
-            const lat = parseFloat(results[0].lat);
-            const lng = parseFloat(results[0].lon);
-            if (!isNaN(lat) && !isNaN(lng)) {
-                setPickerCoords(lat, lng);
-                if (pickerMap) {
-                    pickerMap.setView([lat, lng], 17);
+        const resp = await requisicaoComLimiteTempo(url, { headers: { Accept: "application/json" } }, NETWORK_TIMEOUT_MS);
+        if (resp && resp.ok) {
+            const results = await resp.json();
+            if (Array.isArray(results) && results.length > 0) {
+                const lat = parseFloat(results[0].lat);
+                const lng = parseFloat(results[0].lon);
+                if (!isNaN(lat) && !isNaN(lng)) {
+                    setPickerCoords(lat, lng);
+                    if (pickerMap) {
+                        pickerMap.setView([lat, lng], 17);
+                    }
+                    showToast("Localização encontrada! Confira ou arraste o pino no mapa.");
+                    return;
                 }
-                showToast("Localização encontrada! Confira ou arraste o pino no mapa.");
-                return;
             }
         }
 
         const fallbackQuery = `${street.replace(/,\s*\d+.*$/, "")}, ${cityName}, Paraná, Brasil`;
-        const fallbackResp = await fetch(
+        const fallbackResp = await requisicaoComLimiteTempo(
             `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(fallbackQuery)}`,
-            { headers: { Accept: "application/json" } }
+            { headers: { Accept: "application/json" } },
+            NETWORK_TIMEOUT_MS
         );
-        const fallbackResults = await fallbackResp.json();
-
-        if (Array.isArray(fallbackResults) && fallbackResults.length > 0) {
-            const lat = parseFloat(fallbackResults[0].lat);
-            const lng = parseFloat(fallbackResults[0].lon);
-            if (!isNaN(lat) && !isNaN(lng)) {
-                setPickerCoords(lat, lng);
-                if (pickerMap) {
-                    pickerMap.setView([lat, lng], 16);
+        if (fallbackResp && fallbackResp.ok) {
+            const fallbackResults = await fallbackResp.json();
+            if (Array.isArray(fallbackResults) && fallbackResults.length > 0) {
+                const lat = parseFloat(fallbackResults[0].lat);
+                const lng = parseFloat(fallbackResults[0].lon);
+                if (!isNaN(lat) && !isNaN(lng)) {
+                    setPickerCoords(lat, lng);
+                    if (pickerMap) {
+                        pickerMap.setView([lat, lng], 16);
+                    }
+                    showToast("Rua encontrada! Arraste ou clique no mapa no ponto exato.");
+                    return;
                 }
-                showToast("Rua encontrada! Arraste ou clique no mapa no ponto exato.");
-                return;
             }
         }
 
@@ -3471,52 +3514,90 @@ function toggleScheduleCustomInputs() {
     const mode = modeEl ? modeEl.value : "now";
     const isScheduled = mode === "scheduled";
 
-    if (boxEl) boxEl.classList.toggle("hidden", !isScheduled);
+    if (boxEl) {
+        boxEl.classList.toggle("hidden", !isScheduled);
+    }
 
-    if (isScheduled) {
-        const now = new Date();
-        if (startsEl && !startsEl.value) {
-            startsEl.value = toDatetimeLocalInputValue(now);
+    if (isScheduled && startsEl && endsEl) {
+        if (!startsEl.value) {
+            startsEl.value = toDatetimeLocalInputValue(new Date());
         }
-        const startRef = startsEl && startsEl.value ? new Date(startsEl.value) : now;
-        if (endsEl && !endsEl.value) {
-            const endRef = getDefaultEndDateFromValidity(
-                isNaN(startRef.getTime()) ? now : startRef,
-                validityEl ? validityEl.value : ""
+        const parsedStart = new Date(startsEl.value);
+        const safeStart = isNaN(parsedStart.getTime()) ? new Date() : parsedStart;
+        if (!endsEl.value) {
+            endsEl.value = toDatetimeLocalInputValue(
+                getDefaultEndDateFromValidity(safeStart, validityEl ? validityEl.value : "Válido por 72h")
             );
-            endsEl.value = toDatetimeLocalInputValue(endRef);
         }
-        if (helperEl) {
-            helperEl.textContent = "A oferta só aparece no app a partir do início agendado e sai automaticamente no fim do período.";
-        }
-    } else if (helperEl) {
-        helperEl.textContent = "A oferta entra no ar imediatamente e fica ativa conforme a validade escolhida (padrão 72h).";
+    }
+
+    if (helperEl) {
+        helperEl.textContent = isScheduled
+            ? "A oferta ficará visível no aplicativo apenas dentro do período de início e fim escolhidos."
+            : "A oferta entra no ar imediatamente e fica ativa conforme a validade escolhida (padrão 72h).";
     }
 }
 
 function applySchedulePresetFromValidity() {
     const modeEl = document.getElementById("formScheduleMode");
-    if (!modeEl || modeEl.value !== "scheduled") return;
     const startsEl = document.getElementById("formStartsAt");
     const endsEl = document.getElementById("formEndsAt");
     const validityEl = document.getElementById("formValidity");
-    const startRef = startsEl && startsEl.value ? new Date(startsEl.value) : new Date();
-    if (!isNaN(startRef.getTime()) && endsEl) {
-        endsEl.value = toDatetimeLocalInputValue(
-            getDefaultEndDateFromValidity(startRef, validityEl ? validityEl.value : "")
-        );
+
+    if (!modeEl || modeEl.value !== "scheduled" || !endsEl || !validityEl) return;
+
+    const parsedStart = startsEl && startsEl.value ? new Date(startsEl.value) : new Date();
+    const safeStart = isNaN(parsedStart.getTime()) ? new Date() : parsedStart;
+    endsEl.value = toDatetimeLocalInputValue(getDefaultEndDateFromValidity(safeStart, validityEl.value));
+}
+
+function resolveOfferScheduleWindow(validityLabel) {
+    const now = new Date();
+    const modeEl = document.getElementById("formScheduleMode");
+    const startsEl = document.getElementById("formStartsAt");
+    const endsEl = document.getElementById("formEndsAt");
+    const mode = modeEl ? modeEl.value : "now";
+
+    if (mode === "scheduled") {
+        const startDate = startsEl && startsEl.value ? new Date(startsEl.value) : null;
+        const endDate = endsEl && endsEl.value ? new Date(endsEl.value) : null;
+
+        if (!startDate || isNaN(startDate.getTime())) {
+            return { error: "Informe a data e hora de início da oferta." };
+        }
+        if (!endDate || isNaN(endDate.getTime())) {
+            return { error: "Informe a data e hora de término da oferta." };
+        }
+        if (endDate.getTime() <= startDate.getTime()) {
+            return { error: "A data e hora de término deve ser posterior ao início." };
+        }
+
+        return {
+            startsAtIso: startDate.toISOString(),
+            expiresAtIso: endDate.toISOString()
+        };
     }
+
+    const defaultEnd = getDefaultEndDateFromValidity(now, validityLabel);
+    return {
+        startsAtIso: now.toISOString(),
+        expiresAtIso: defaultEnd.toISOString()
+    };
 }
 
 function isOfferVisibleNow(offer, nowMs = Date.now()) {
     if (!offer) return false;
     if (offer.startsAt) {
         const startMs = new Date(offer.startsAt).getTime();
-        if (!isNaN(startMs) && nowMs < startMs) return false;
+        if (!isNaN(startMs) && nowMs < startMs) {
+            return false;
+        }
     }
     if (offer.expiresAt) {
-        const endMs = new Date(offer.expiresAt).getTime();
-        if (!isNaN(endMs) && nowMs >= endMs) return false;
+        const expMs = new Date(offer.expiresAt).getTime();
+        if (!isNaN(expMs) && nowMs > expMs) {
+            return false;
+        }
     }
     return true;
 }
@@ -3525,25 +3606,48 @@ async function handlePublishOffer(event) {
     event.preventDefault();
 
     const storeId = document.getElementById("identifiedStoreId").value;
-    const targetStore = storesData.find((s) => String(s.id) === String(storeId));
-    if (!targetStore || !unlockedStoreIds.has(String(targetStore.id))) {
-        showToast("Identifique sua loja com CPF/CNPJ e PIN antes de publicar.");
+    const store = storesData.find((s) => String(s.id) === String(storeId));
+
+    if (!store) {
+        showToast("Identifique sua loja pelo CPF/CNPJ e PIN antes de publicar.");
         return;
     }
 
-    const cityId = targetStore.cityId || activeCityId;
-    const category = document.getElementById("formCategory").value;
-    const unit = document.getElementById("formUnit").value;
-    const validity = document.getElementById("formValidity").value;
-    const product = document.getElementById("formProduct").value.trim();
-    const oldPriceVal = parseFloat(document.getElementById("formOldPrice").value);
-    const priceVal = parseFloat(document.getElementById("formPrice").value);
-    const featured = canStoreUseHighlight(targetStore) && document.getElementById("formFeatured").checked;
+    if (!ensureStoreUnlockedWithPin(store, "publicar oferta")) {
+        return;
+    }
 
-    const quota = evaluateOfferQuota(targetStore);
+    const quota = evaluateOfferQuota(store);
     if (!quota.allowed) {
         showToast(quota.message);
         updateStoreLimitBanner();
+        return;
+    }
+
+    const product = document.getElementById("formProduct").value.trim();
+    const category = document.getElementById("formCategory").value;
+    const unit = document.getElementById("formUnit").value;
+    const oldPriceVal = document.getElementById("formOldPrice").value;
+    const price = parseFloat(document.getElementById("formPrice").value);
+    const validity = document.getElementById("formValidity").value;
+    const allowHighlight = canStoreUseHighlight(store);
+    const allowSchedule = canStoreUseSchedule(store);
+    const featured = allowHighlight ? document.getElementById("formFeatured").checked : false;
+
+    const schedSelectEl = document.getElementById("formScheduleMode");
+    if (!allowSchedule && schedSelectEl && schedSelectEl.value === "scheduled") {
+        schedSelectEl.value = "now";
+        toggleScheduleCustomInputs();
+    }
+
+    if (!product || isNaN(price) || price <= 0) {
+        showToast("Preencha o produto e um preço válido.");
+        return;
+    }
+
+    const scheduleWindow = resolveOfferScheduleWindow(validity);
+    if (scheduleWindow.error) {
+        showToast(scheduleWindow.error);
         return;
     }
 
@@ -3552,83 +3656,34 @@ async function handlePublishOffer(event) {
         return;
     }
 
-    const nowDate = new Date();
-    const createdAt = nowDate.toISOString();
-    const oldPriceNormalized = !isNaN(oldPriceVal) && oldPriceVal > priceVal ? oldPriceVal : null;
+    const oldPrice = oldPriceVal ? parseFloat(oldPriceVal) : null;
+    const shortName = product.split(" ").slice(0, 2).join(" ");
+    const createdAt = new Date().toISOString();
 
-    const scheduleModeEl = document.getElementById("formScheduleMode");
-    const startsInputEl = document.getElementById("formStartsAt");
-    const endsInputEl = document.getElementById("formEndsAt");
-    const isScheduled = canStoreUseSchedule(targetStore) && scheduleModeEl && scheduleModeEl.value === "scheduled";
+    const basePayload = {
+        store_id: store.id,
+        category,
+        product_name: product,
+        old_price: oldPrice,
+        price,
+        unit,
+        validity_label: validity,
+        is_featured: featured,
+        created_at: createdAt
+    };
 
-    let startsAtDate = nowDate;
-    let expiresAtDate = getDefaultEndDateFromValidity(nowDate, validity);
+    const fullPayload = {
+        ...basePayload,
+        starts_at: scheduleWindow.startsAtIso,
+        expires_at: scheduleWindow.expiresAtIso
+    };
 
-    if (isScheduled) {
-        const parsedStart = startsInputEl && startsInputEl.value ? new Date(startsInputEl.value) : null;
-        const parsedEnd = endsInputEl && endsInputEl.value ? new Date(endsInputEl.value) : null;
-        if (!parsedStart || isNaN(parsedStart.getTime())) {
-            showToast("Escolha a data e hora de início do agendamento.");
-            return;
-        }
-        if (!parsedEnd || isNaN(parsedEnd.getTime())) {
-            showToast("Escolha a data e hora de término do agendamento.");
-            return;
-        }
-        if (parsedEnd.getTime() <= parsedStart.getTime()) {
-            showToast("O fim do agendamento deve ser maior que o início.");
-            return;
-        }
-        startsAtDate = parsedStart;
-        expiresAtDate = parsedEnd;
-    }
+    let { data, error } = await supabaseClient.from("offers").insert([fullPayload]).select().single();
 
-    const startsAt = startsAtDate.toISOString();
-    const expiresAt = expiresAtDate.toISOString();
-
-    let { data, error } = await supabaseClient
-        .from("offers")
-        .insert([
-            {
-                store_id: targetStore.id,
-                city_id: cityId,
-                category,
-                product_name: product,
-                old_price: oldPriceNormalized,
-                price: priceVal,
-                unit,
-                is_featured: featured,
-                starts_at: startsAt,
-                expires_at: expiresAt,
-                created_at: createdAt,
-                updated_at: null
-            }
-        ])
-        .select()
-        .single();
-
-    if (error && /starts_at/i.test(error.message || "")) {
-        const fallbackOfferRes = await supabaseClient
-            .from("offers")
-            .insert([
-                {
-                    store_id: targetStore.id,
-                    city_id: cityId,
-                    category,
-                    product_name: product,
-                    old_price: oldPriceNormalized,
-                    price: priceVal,
-                    unit,
-                    is_featured: featured,
-                    expires_at: expiresAt,
-                    created_at: createdAt,
-                    updated_at: null
-                }
-            ])
-            .select()
-            .single();
-        data = fallbackOfferRes.data;
-        error = fallbackOfferRes.error;
+    if (error && /starts_at|expires_at/i.test(error.message || "")) {
+        const fallbackRes = await supabaseClient.from("offers").insert([basePayload]).select().single();
+        data = fallbackRes.data;
+        error = fallbackRes.error;
     }
 
     if (error) {
@@ -3637,112 +3692,99 @@ async function handlePublishOffer(event) {
         return;
     }
 
-    const newOffer = {
+    const createdOffer = {
         id: data.id,
         category: data.category || category,
         product: data.product_name || product,
-        shortName: String(data.product_name || product).split(" ").slice(0, 2).join(" "),
-        oldPrice: data.old_price !== null && data.old_price !== undefined ? Number(data.old_price) : oldPriceNormalized,
-        price: Number(data.price ?? priceVal),
+        shortName,
+        oldPrice: data.old_price !== null && data.old_price !== undefined ? Number(data.old_price) : oldPrice,
+        price: Number(data.price || price),
         unit: data.unit || unit,
-        validity,
-        featured: Boolean(data.is_featured ?? featured),
+        validity: data.validity_label || validity,
+        featured: Boolean(data.is_featured !== undefined ? data.is_featured : featured),
         createdAt: data.created_at || createdAt,
         updatedAt: data.updated_at || null,
-        startsAt: data.starts_at || startsAt,
-        expiresAt: data.expires_at || expiresAt
+        startsAt: data.starts_at || scheduleWindow.startsAtIso,
+        expiresAt: data.expires_at || scheduleWindow.expiresAtIso
     };
 
-    const visibleRightNow = isOfferVisibleNow(newOffer, Date.now());
-    targetStore.offers = targetStore.offers || [];
-    targetStore.offers.unshift(newOffer);
-    if (featured && hasPaidPlan(targetStore)) {
-        targetStore.featured = true;
-    }
-
+    store.offers.unshift(createdOffer);
+    if (featured && allowHighlight) store.featured = true;
     saveCacheToStorage();
 
-    closeMerchantModal();
+    if (store.cityId !== activeCityId) {
+        activeCityId = store.cityId;
+    }
+
+    document.getElementById("productSuggestionsDropdown").classList.add("hidden");
     document.getElementById("offerForm").reset();
-    document.getElementById("formOldPrice").value = "";
-    if (document.getElementById("formStartsAt")) document.getElementById("formStartsAt").value = "";
-    if (document.getElementById("formEndsAt")) document.getElementById("formEndsAt").value = "";
+    document.getElementById("identifiedStoreId").value = store.id;
+    const modeElReset = document.getElementById("formScheduleMode");
+    if (modeElReset) modeElReset.value = "now";
     toggleScheduleCustomInputs();
-    setIdentifiedMerchantStore(targetStore);
+    setIdentifiedMerchantStore(store);
 
-    if (!visibleRightNow) {
-        updateAppUI();
-        showToast(`Oferta agendada para iniciar em ${formatDateTimePtBR(newOffer.startsAt)}!`);
-        return;
-    }
-
-    if (typeof switchPrimaryTab === "function") {
-        switchPrimaryTab("map");
-    } else if (viewMode === "list") {
-        toggleViewMode();
-    }
-    activeCityId = cityId;
-    activeCategory = "todas";
-    searchQuery = "";
-    document.getElementById("searchInput").value = "";
-
-    populateCitySelects(cityId);
+    closeMerchantModal();
     updateAppUI();
-
     if (map) {
-        map.flyTo([targetStore.lat, targetStore.lng], 16, { duration: 1.0 });
+        map.flyTo([store.lat, store.lng], 16, { duration: 0.9 });
     }
-    setTimeout(() => {
-        openStoreBottomSheet(targetStore.id);
-        showToast(`Oferta publicada em ${formatDateTimePtBR(newOffer.createdAt)}!`);
-    }, 600);
+    setTimeout(() => openStoreBottomSheet(store.id), 450);
+    const willBeFuture = new Date(createdOffer.startsAt).getTime() > Date.now();
+    showToast(
+        willBeFuture
+            ? `Oferta agendada para ${formatDateTimePtBR(createdOffer.startsAt)}!`
+            : "Oferta publicada no mapa!"
+    );
 }
 
 function openAdminModal() {
     ensureDomSupportElements();
     document.getElementById("adminModal").classList.remove("hidden");
-    syncAdminView();
+    const recBox = document.getElementById("adminPinRecoveryBox");
+    if (recBox) recBox.classList.add("hidden");
+    if (adminAuthenticated) {
+        syncAdminView();
+    }
 }
 
 function closeAdminModal() {
     document.getElementById("adminModal").classList.add("hidden");
 }
 
+function verifyAdminPin() {
+    const input = document.getElementById("adminPinInput").value.trim();
+    const activePin = getActiveAdminPin();
+    if (input === activePin) {
+        adminAuthenticated = true;
+        document.getElementById("adminPinInput").value = "";
+        syncAdminView();
+        showToast("Painel de gestão liberado!");
+    } else {
+        showToast("PIN administrativo incorreto.");
+    }
+}
+
 function syncAdminView() {
     document.getElementById("adminLoginBox").classList.toggle("hidden", adminAuthenticated);
     document.getElementById("adminUnlockedBox").classList.toggle("hidden", !adminAuthenticated);
-    const maskedEl = document.getElementById("adminCurrentPinMasked");
-    if (maskedEl) {
-        const cur = getActiveAdminPin();
-        maskedEl.textContent = `${cur.slice(0, 2)}${"•".repeat(Math.max(2, cur.length - 2))}`;
-    }
     if (adminAuthenticated) {
+        const maskedEl = document.getElementById("adminCurrentPinMasked");
+        if (maskedEl) {
+            const cur = getActiveAdminPin();
+            maskedEl.textContent = `${cur.slice(0, 2)}${"•".repeat(Math.max(2, cur.length - 2))}`;
+        }
         renderAdminStoresList();
         loadAdminTelemetryStats();
     }
 }
 
-function unlockAdminPanel() {
-    const inputEl = document.getElementById("adminPinInput");
-    const pin = String(inputEl?.value || "").replace(/\D/g, "").trim();
-    const expectedPin = String(getActiveAdminPin() || "").replace(/\D/g, "").trim();
-    if (!pin || pin !== expectedPin) {
-        showToast("PIN administrativo incorreto.");
-        return;
-    }
-    adminAuthenticated = true;
-    if (inputEl) inputEl.value = "";
-    const recBox = document.getElementById("adminPinRecoveryBox");
-    if (recBox) recBox.classList.add("hidden");
-    syncAdminView();
-    showToast("Gestão liberada.");
-}
-
 function toggleAdminPinRecovery() {
     const box = document.getElementById("adminPinRecoveryBox");
     if (!box) return;
-    box.classList.toggle("hidden");
-    if (!box.classList.contains("hidden")) {
+    const willOpen = box.classList.contains("hidden");
+    box.classList.toggle("hidden", !willOpen);
+    if (willOpen) {
         prepareAdminPinWhatsappRecovery();
     }
 }
@@ -3752,11 +3794,7 @@ function prepareAdminPinWhatsappRecovery() {
     if (!link) return;
     const currentPin = getActiveAdminPin();
     const text = encodeURIComponent(
-        `🔐 *OnTáBaratto — Painel de Gestão*
-
-Seu PIN Administrativo atual é: *${currentPin}*
-
-Guarde este código em local seguro.`
+        `🔐 *OnTáBaratto — Painel de Gestão*\n\nSeu PIN Administrativo atual é: *${currentPin}*\n\nGuarde este código em local seguro.`
     );
     link.href = `https://wa.me/${SUPPORT_WHATSAPP}?text=${text}`;
 }
@@ -3788,13 +3826,13 @@ function resetAdminPinWithPhone() {
     if (newPinInput) newPinInput.value = "";
     const recBox = document.getElementById("adminPinRecoveryBox");
     if (recBox) recBox.classList.add("hidden");
-    adminAuthenticated = true;
-    syncAdminView();
+    const pinInput = document.getElementById("adminPinInput");
+    if (pinInput) pinInput.value = newPin;
+    verifyAdminPin();
     showToast(`PIN atualizado para ${newPin} e painel liberado!`);
 }
 
 function saveCustomAdminPinFromPanel() {
-    if (!adminAuthenticated) return;
     const input = document.getElementById("adminChangePinInput");
     const newPin = String(input?.value || "").replace(/\D/g, "");
     if (!/^\d{4,8}$/.test(newPin)) {
@@ -3803,218 +3841,310 @@ function saveCustomAdminPinFromPanel() {
     }
     setActiveAdminPin(newPin);
     if (input) input.value = "";
-    syncAdminView();
+    const maskedEl = document.getElementById("adminCurrentPinMasked");
+    if (maskedEl) {
+        maskedEl.textContent = `${newPin.slice(0, 2)}${"•".repeat(Math.max(2, newPin.length - 2))}`;
+    }
     showToast("PIN Administrativo atualizado com sucesso!");
 }
 
 function renderAdminStoresList() {
     ensureDomSupportElements();
-
-    const pendingStores = storesData.filter((st) => isActivationPending(st));
+    const container = document.getElementById("adminStoresList");
     const pendingBox = document.getElementById("adminPendingActivationBox");
     const pendingList = document.getElementById("adminPendingActivationList");
     const pendingBadge = document.getElementById("adminPendingCountBadge");
 
-    const legacyMasterSection = document.getElementById("adminPendingMasterSection");
-    if (legacyMasterSection) legacyMasterSection.classList.add("hidden");
-
+    const pendingStores = storesData.filter((s) => isActivationPending(s));
     if (pendingBox && pendingList && pendingBadge) {
         pendingBadge.textContent = String(pendingStores.length);
-        pendingBox.classList.toggle("hidden", pendingStores.length === 0);
-
-        pendingList.innerHTML = pendingStores
-            .map((st) => {
-                const reqCfg = getPlanConfig(st.requestedPlan || st.plan);
-                const maskedDoc = maskDocumentForDisplay(st.document);
-                const metaParts = [];
-                if (st.storePin) metaParts.push(`PIN: ${st.storePin}`);
-                if (maskedDoc) metaParts.push(`Doc: ${maskedDoc}`);
-
-                return `
-                    <div class="rounded-xl bg-white border border-amber-200 p-2.5 flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <div class="font-extrabold text-xs text-gray-900 truncate">${st.name}</div>
-                            <div class="text-[11px] font-bold text-amber-800 truncate">Plano ${reqCfg.shortLabel}</div>
-                            ${metaParts.length ? `<div class="text-[10px] text-gray-500 truncate">${metaParts.join(" • ")}</div>` : ""}
+        if (pendingStores.length === 0) {
+            pendingBox.classList.add("hidden");
+            pendingList.innerHTML = "";
+        } else {
+            pendingBox.classList.remove("hidden");
+            pendingList.innerHTML = pendingStores
+                .map((st) => {
+                    const targetPlanId = normalizePlanId(st.requestedPlan || "master_2");
+                    const reqCfg = getPlanConfig(targetPlanId);
+                    const waHref = buildAdminStoreWhatsappUrl(st);
+                    return `
+                        <div class="rounded-xl bg-white border border-amber-200 p-2.5 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="text-xs font-extrabold text-gray-900 truncate">${st.name}</div>
+                                <div class="text-[11px] text-amber-900 font-semibold truncate">
+                                    Solicitou: ${reqCfg.shortLabel} • PIN: <strong>${st.storePin || "—"}</strong>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <a href="${waHref}" target="_blank" rel="noopener noreferrer"
+                                   class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 transition"
+                                   title="Chamar lojista no WhatsApp">
+                                    <i class="fa-brands fa-whatsapp"></i>
+                                </a>
+                                <button type="button" onclick="approveStorePlanActivation('${st.id}', '${targetPlanId}')"
+                                        class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold transition">
+                                    Ativar
+                                </button>
+                            </div>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <a href="${buildAdminStoreWhatsappUrl(st)}" target="_blank" rel="noopener noreferrer"
-                               class="w-8 h-8 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 flex items-center justify-center transition"
-                               title="Chamar loja no WhatsApp">
-                                <i class="fa-brands fa-whatsapp text-sm"></i>
-                            </a>
-                            <button type="button" onclick="activatePendingStorePlan('${st.id}')"
-                                    class="px-2.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-sm transition">
-                                Ativar Agora
-                            </button>
-                        </div>
-                    </div>
-                `;
-            })
-            .join("");
+                    `;
+                })
+                .join("");
+        }
     }
 
-    const box = document.getElementById("adminStoresList");
-    box.innerHTML = storesData
+    if (!storesData.length) {
+        container.innerHTML = `<p class="text-xs text-gray-500 py-3">Nenhuma loja cadastrada ainda.</p>`;
+        return;
+    }
+
+    container.innerHTML = storesData
         .map((st) => {
-            const pending = isActivationPending(st);
             const effPlan = getEffectivePlanForStore(st);
-            const cfg = getPlanConfig(effPlan);
+            const pending = isActivationPending(st);
             const reqCfg = getPlanConfig(st.requestedPlan || st.plan);
-            const remDays = getTrialRemainingDays(st);
-
-            const cycleInfo = getPaidCycleInfo(st);
-            const statusLabel = pending
-                ? `⏳ Aguardando ativação (Plano ${reqCfg.shortLabel})`
-                : effPlan === "free"
-                ? remDays > 0
-                    ? `Free (${remDays}d restantes)`
-                    : "Free expirado (90d)"
-                : cycleInfo.isExpired
-                ? `⚠️ Expirado (30d) • ${cfg.shortLabel} — selecione para renovar`
-                : `${cfg.shortLabel} (${cycleInfo.remainingDays}d / 30d • ${(st.offers || []).length}/${cfg.maxActiveOffers} ofertas)`;
-
-            const maskedDoc = maskDocumentForDisplay(st.document);
-            const pinLabel = st.storePin ? ` • PIN: ${st.storePin}` : "";
-            const selectedOptionValue = pending ? reqCfg.id : effPlan;
+            const waHref = buildAdminStoreWhatsappUrl(st);
+            const cycle = getPaidCycleInfo(st);
+            const cycleBadge = cycle.isPaidPlan
+                ? cycle.isExpired
+                    ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-red-100 text-red-700">Vencido (${cycle.elapsedDays}d)</span>`
+                    : cycle.isNearExpiry
+                    ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Vence em ${cycle.remainingDays}d</span>`
+                    : `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">Ciclo: ${cycle.remainingDays}d</span>`
+                : "";
+            const renewBtn = cycle.isPaidPlan
+                ? `<button type="button" onclick="renewStorePlanCycle('${st.id}')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-bold text-emerald-800" title="Renovar ciclo de 30 dias a partir de hoje">Renovar 30d</button>`
+                : "";
 
             return `
-                <div class="py-2 flex items-center justify-between gap-2 text-xs">
+                <div class="py-2.5 flex items-center justify-between gap-2">
                     <div class="min-w-0">
-                        <div class="font-bold text-gray-900 truncate">${st.name}</div>
-                        <div class="text-[11px] ${pending ? "text-amber-800 font-semibold" : "text-gray-500"} truncate">${statusLabel}${maskedDoc ? ` • Doc: ${maskedDoc}` : ""}${pinLabel}</div>
+                        <div class="font-bold text-gray-900 text-xs sm:text-sm truncate">${st.name}</div>
+                        <div class="text-[11px] text-gray-500 flex items-center gap-1.5 flex-wrap mt-0.5">
+                            <span>${(st.offers || []).length} oferta(s)</span>
+                            <span>•</span>
+                            <span class="font-bold text-gray-700">PIN: ${st.storePin || "—"}</span>
+                            ${cycleBadge}
+                            ${
+                                pending
+                                    ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Pendente: ${reqCfg.shortLabel}</span>`
+                                    : ""
+                            }
+                        </div>
                     </div>
-                    <select onchange="changeStorePlan('${st.id}', this.value)" class="shrink-0 rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-bold max-w-[175px]">
-                        <option value="free" ${selectedOptionValue === "free" ? "selected" : ""}>Free (90d)</option>
-                        <option value="master_1" ${selectedOptionValue === "master_1" ? "selected" : ""}>Master 1 (15 ofertas • R$ 89,90)</option>
-                        <option value="master_2" ${selectedOptionValue === "master_2" ? "selected" : ""}>Master 2 (10 ofertas • R$ 59,90)</option>
-                        <option value="basico" ${selectedOptionValue === "basico" ? "selected" : ""}>Básico (05 ofertas • R$ 39,90)</option>
-                    </select>
+                    <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                        <a href="${waHref}" target="_blank" rel="noopener noreferrer"
+                           class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center transition"
+                           title="WhatsApp da loja">
+                            <i class="fa-brands fa-whatsapp"></i>
+                        </a>
+                        <select onchange="adminChangeStorePlan('${st.id}', this.value)" class="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-semibold">
+                            <option value="free" ${effPlan === "free" && !pending ? "selected" : ""}>Free (90d)</option>
+                            <option value="basico" ${effPlan === "basico" ? "selected" : ""}>Básico (05 • R$ 39,90)</option>
+                            <option value="master_2" ${effPlan === "master_2" ? "selected" : ""}>Master 2 (10 • R$ 59,90)</option>
+                            <option value="master_1" ${effPlan === "master_1" ? "selected" : ""}>Master 1 (15 • R$ 89,90)</option>
+                        </select>
+                        ${renewBtn}
+                        <button type="button" onclick="adminDeleteStore('${st.id}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold" title="Excluir loja">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
                 </div>
             `;
         })
         .join("");
 }
 
-async function activatePendingStorePlan(storeId) {
-    const st = storesData.find((s) => String(s.id) === String(storeId));
-    if (!st) return;
-    const targetPlan = normalizePlanId(st.requestedPlan || st.plan);
-    await changeStorePlan(storeId, targetPlan === "free" ? "basico" : targetPlan);
+async function approveStorePlanActivation(storeId, targetPlan) {
+    const plan = normalizePlanId(targetPlan || "master_2");
+    await adminChangeStorePlan(storeId, plan);
 }
 
-async function changeStorePlan(storeId, newPlanRaw) {
-    const st = storesData.find((s) => String(s.id) === String(storeId));
-    if (!st) return;
+async function renewStorePlanCycle(storeId) {
+    const store = storesData.find((s) => String(s.id) === String(storeId));
+    if (!store) return;
 
-    const newPlan = normalizePlanId(newPlanRaw);
-    const cfg = getPlanConfig(newPlan);
-    const isPaidSelection = cfg.isPaid;
+    const effPlan = getEffectivePlanForStore(store);
+    const cfg = getPlanConfig(effPlan);
+    if (!cfg.isPaid) {
+        showToast("Esta loja não está em plano mensal ativo.");
+        return;
+    }
+
     const nowIso = new Date().toISOString();
-    const nextCreatedAt =
-        !isPaidSelection && getTrialRemainingDays(st) <= 0 ? nowIso : st.createdAt;
-    const nextPlanStartedAt = isPaidSelection ? nowIso : null;
-
     if (supabaseClient) {
         let { error } = await supabaseClient
             .from("stores")
-            .update({
-                plan: newPlan,
-                requested_plan: newPlan,
-                pending_activation: false,
-                created_at: nextCreatedAt,
-                plan_started_at: nextPlanStartedAt
-            })
-            .eq("id", st.id);
-
-        if (error && /requested_plan|pending_activation|plan_started_at/i.test(error.message || "")) {
-            const fallbackRes = await supabaseClient
+            .update({ plan_started_at: nowIso })
+            .eq("id", store.id);
+        if (error && /plan_started_at/i.test(error.message || "")) {
+            const fallback = await supabaseClient
                 .from("stores")
-                .update({
-                    plan: newPlan,
-                    created_at: nextCreatedAt
-                })
-                .eq("id", st.id);
-            error = fallbackRes.error;
+                .update({ created_at: nowIso })
+                .eq("id", store.id);
+            error = fallback.error;
         }
-
         if (error) {
-            console.error("Supabase plan update error:", error);
-            showToast(`Erro ao atualizar plano: ${error.message}`);
+            showToast(`Erro ao renovar ciclo: ${error.message}`);
             return;
         }
     }
 
-    st.plan = newPlan;
-    st.requestedPlan = newPlan;
-    st.pendingActivation = false;
-    st.planStartedAt = nextPlanStartedAt;
-    st.featured = cfg.isPaid;
-    st.createdAt = nextCreatedAt;
+    store.planStartedAt = nowIso;
     saveCacheToStorage();
-
-    if (String(identifiedMerchantStoreId) === String(st.id)) {
-        setIdentifiedMerchantStore(st);
-    } else {
-        updateStoreLimitBanner();
-    }
     renderAdminStoresList();
     updateAppUI();
-    showToast(`Plano ativado: ${cfg.shortLabel}.`);
+    if (String(identifiedMerchantStoreId) === String(store.id)) {
+        setIdentifiedMerchantStore(store);
+    }
+    showToast(`Ciclo de 30 dias renovado para ${store.name}!`);
+}
+
+async function adminChangeStorePlan(storeId, newPlan) {
+    const store = storesData.find((s) => String(s.id) === String(storeId));
+    if (!store) return;
+
+    const normalized = normalizePlanId(newPlan);
+    const cfg = getPlanConfig(normalized);
+    const nowIso = new Date().toISOString();
+    const isPaid = cfg.isPaid;
+
+    if (!supabaseClient) {
+        showToast("Sem conexão com o Supabase para alterar o plano.");
+        return;
+    }
+
+    const fullUpdate = {
+        plan: normalized,
+        requested_plan: normalized,
+        pending_activation: false,
+        plan_started_at: isPaid ? nowIso : store.planStartedAt || store.createdAt || nowIso
+    };
+
+    let { error } = await supabaseClient.from("stores").update(fullUpdate).eq("id", store.id);
+    if (error && /requested_plan|pending_activation|plan_started_at/i.test(error.message || "")) {
+        const fallback = await supabaseClient.from("stores").update({ plan: normalized }).eq("id", store.id);
+        error = fallback.error;
+    }
+
+    if (error) {
+        console.error("Supabase plan update error:", error);
+        showToast(`Erro ao atualizar plano: ${error.message}`);
+        return;
+    }
+
+    store.plan = normalized;
+    store.requestedPlan = normalized;
+    store.pendingActivation = false;
+    if (isPaid) {
+        store.planStartedAt = nowIso;
+    }
+    store.featured = cfg.canHighlight;
+    saveCacheToStorage();
+
+    renderAdminStoresList();
+    updateAppUI();
+    if (String(identifiedMerchantStoreId) === String(store.id)) {
+        setIdentifiedMerchantStore(store);
+    }
+    showToast(`Plano de ${store.name} atualizado para ${cfg.shortLabel}!`);
+}
+
+async function adminDeleteStore(storeId) {
+    const store = storesData.find((s) => String(s.id) === String(storeId));
+    if (!store) return;
+    if (!confirm(`Excluir a loja "${store.name}" e todas as ofertas dela?`)) return;
+
+    if (!supabaseClient) {
+        showToast("Sem conexão com o Supabase para excluir a loja.");
+        return;
+    }
+
+    await supabaseClient.from("offers").delete().eq("store_id", store.id);
+    const { error } = await supabaseClient.from("stores").delete().eq("id", store.id);
+    if (error) {
+        console.error("Supabase store delete error:", error);
+        showToast(`Erro ao excluir loja: ${error.message}`);
+        return;
+    }
+
+    storesData = storesData.filter((s) => String(s.id) !== String(storeId));
+    unlockedStoreIds.delete(String(storeId));
+    if (String(identifiedMerchantStoreId) === String(storeId)) {
+        clearIdentifiedMerchant();
+    }
+    saveCacheToStorage();
+
+    closeBottomSheet();
+    renderAdminStoresList();
+    updateAppUI();
+    showToast("Loja removida!");
 }
 
 async function handleAddCity(event) {
     event.preventDefault();
-    if (!adminAuthenticated) return;
     const name = document.getElementById("newCityName").value.trim();
     const lat = parseFloat(document.getElementById("newCityLat").value);
     const lng = parseFloat(document.getElementById("newCityLng").value);
-    if (!name || isNaN(lat) || isNaN(lng)) return;
 
-    const slug =
-        name
-            .toLowerCase()
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .replace(/[^a-z0-9]+/g, "_") +
-        "_" +
-        Date.now().toString().slice(-3);
-
-    const newCity = { id: slug, name, lat, lng, zoom: 15 };
-
-    if (supabaseClient) {
-        try {
-            const { error } = await supabaseClient.from("cities").insert([
-                {
-                    id: slug,
-                    name,
-                    lat,
-                    lng,
-                    zoom: 15,
-                    sort_order: citiesData.length + 1
-                }
-            ]);
-            if (error) console.warn("Supabase cities insert:", error.message);
-        } catch (_) {}
+    if (!name || isNaN(lat) || isNaN(lng)) {
+        showToast("Preencha nome, latitude e longitude válidos.");
+        return;
     }
 
-    citiesData.push(newCity);
+    const id = name
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_|_$/g, "");
+
+    if (!id || citiesData.some((c) => c.id === id)) {
+        showToast("Cidade já existe ou nome inválido.");
+        return;
+    }
+
+    if (!supabaseClient) {
+        showToast("Sem conexão com o Supabase para adicionar cidade.");
+        return;
+    }
+
+    const { error } = await supabaseClient.from("cities").insert([
+        {
+            id,
+            name,
+            lat,
+            lng,
+            zoom: 15,
+            sort_order: citiesData.length + 1
+        }
+    ]);
+
+    if (error) {
+        console.error("Supabase cities insert error:", error);
+        showToast(`Erro ao salvar cidade: ${error.message}`);
+        return;
+    }
+
+    citiesData.push({ id, name, lat, lng, zoom: 15 });
     saveCacheToStorage();
+
     document.getElementById("newCityName").value = "";
     document.getElementById("newCityLat").value = "";
     document.getElementById("newCityLng").value = "";
-    populateCitySelects(slug);
-    closeAdminModal();
-    selectCity(slug);
-    showToast(`Cidade ${name} adicionada.`);
+
+    populateCitySelects(id);
+    selectCity(id);
+    showToast(`Cidade ${name} adicionada!`);
 }
 
-function showToast(msg) {
+function showToast(message) {
     const toast = document.getElementById("toastNotification");
-    document.getElementById("toastMessage").textContent = msg;
+    document.getElementById("toastMessage").textContent = message;
     toast.classList.remove("opacity-0");
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => {
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => {
         toast.classList.add("opacity-0");
-    }, 3400);
+    }, 3000);
 }

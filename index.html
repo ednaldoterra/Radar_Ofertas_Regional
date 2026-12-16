@@ -29,7 +29,7 @@
     <meta name="apple-mobile-web-app-title" content="OnTáBaratto" />
 
     <!-- Tailwind CSS -->
-    <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=3gqq3rwLDspf-_JvVxUG78PEVuUXCL_s6-5aekZUCn4sNxWmn8ZkZ2dhL-0vFORbrIfaFLBqMAB0vNgm3c_PCKsqGY1YlF4DjZcIHFaAbzL68ikJpOCVlmNqrHA4OLiQ8lpTLgJ7lS_YPTo8q86TwgFkZXdF8g6kUUf3WU0tF2ymvVPIunEl8c68QkmkCbVffcq61-OcUfN1ova91qStmdfJMZSTw5mi-QJUIO_AbJYC-qTa2dabRUAwPugRiAZclfxkT20HcEuka0Aug--siKw9RmfMbFmHPhTz2NXDtv2gcoR-zBta50KxjPm3Olyc" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
 
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
@@ -40,6 +40,9 @@
 
     <!-- Supabase JS v2 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Auxiliar de Timeout -->
+    <script src="main-timeout-helper.js?v=20261216-v26"></script>
 
     <style>
         :root {
@@ -1064,12 +1067,10 @@
     </div>
 
     <!-- SCRIPT PRINCIPAL -->
-    <script src="supabase-stores.js?v=20261215-v25"></script>
+    <script src="supabase-stores.js?v=20261216-v26"></script>
 
     <!-- ABAS, VITRINE, SERVICE WORKER E POP-UP DE INSTALAÇÃO -->
     <script>
-        
-        // === SEGURANÇA & RECUPERAÇÃO DO PIN ADMINISTRATIVO (SELF-CONTAINED) ===
         const ADMIN_DEFAULT_PIN_SAFE = "947825";
         const ADMIN_PIN_STORAGE_KEY_SAFE = "ontabaratto_admin_pin_v2";
         const ADMIN_SUPPORT_WA_SAFE = "5543999341218";
@@ -1501,7 +1502,7 @@
             if ("caches" in window) {
                 caches.keys().then((keys) => {
                     keys.forEach((k) => {
-                        if (!k.includes("20261215-v25")) {
+                        if (!k.includes("20261216-v26")) {
                             caches.delete(k).catch(() => {});
                         }
                     });
@@ -1509,7 +1510,7 @@
             }
 
             if ("serviceWorker" in navigator) {
-                navigator.serviceWorker.register("./sw.js?v=20261215-v25").then((reg) => {
+                navigator.serviceWorker.register("./sw.js?v=20261216-v26").then((reg) => {
                     if (reg && typeof reg.update === "function") {
                         reg.update().catch(() => {});
                     }
