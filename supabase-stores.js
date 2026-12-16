@@ -1118,6 +1118,7 @@ function initMap() {
     markersLayer = L.layerGroup().addTo(map);
 
     map.on("click", () => {
+        closeFloatingCascadePopover();
         closeBottomSheet();
     });
 
@@ -2096,6 +2097,144 @@ function updateAppUI() {
     renderListView(filteredStores);
 }
 
+function closeFloatingCascadePopover() {
+    const pop = document.getElementById("floatingPinCascadePopover");
+    if (pop) {
+        pop.remove();
+    }
+}
+
+function openFloatingCascadePopover(storeId, markerLatLng) {
+    closeFloatingCascadePopover();
+    closeBottomSheet();
+
+    const filteredStores = getFilteredStores();
+    const store =
+        filteredStores.find((s) => String(s.id) === String(storeId)) ||
+        storesData.find((s) => String(s.id) === String(storeId));
+    if (!store) return;
+
+    const nowMs = Date.now();
+    const offers = [...(store.filteredOffers || store.offers || [])]
+        .filter((o) => isOfferVisibleNow(o, nowMs))
+        .sort((a, b) => a.price - b.price);
+
+    if (offers.length === 0) return;
+
+    selectedStoreId = store.id;
+    renderMapPins(filteredStores);
+
+    const mapEl = document.getElementById("map");
+    if (!mapEl) return;
+
+    let anchorX = Math.round(mapEl.clientWidth * 0.5);
+    let anchorY = Math.round(mapEl.clientHeight * 0.42);
+    if (map && markerLatLng) {
+        const pt = map.latLngToContainerPoint(markerLatLng);
+        anchorX = Math.round(pt.x);
+        anchorY = Math.round(pt.y);
+    }
+
+    const popWidth = Math.min(290, Math.max(240, mapEl.clientWidth - 28));
+    const leftPx = Math.min(
+        Math.max(14, anchorX - Math.round(popWidth / 2)),
+        Math.max(14, mapEl.clientWidth - popWidth - 14)
+    );
+    const estHeight = Math.min(310, 56 + offers.length * 64);
+    const topPx = anchorY - estHeight - 16 >= 110
+        ? anchorY - estHeight - 16
+        : Math.min(anchorY + 28, Math.max(115, mapEl.clientHeight - estHeight - 120));
+
+    const pop = document.createElement("div");
+    pop.id = "floatingPinCascadePopover";
+    pop.className = "fixed z-[1150] rounded-2xl border border-gray-200/90 shadow-2xl p-2.5 transition-all";
+    pop.style.cssText = `
+        left: ${leftPx}px;
+        top: ${topPx}px;
+        width: ${popWidth}px;
+        max-height: 315px;
+        overflow-y: auto;
+        background: rgba(255, 255, 255, 0.90);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+    `;
+    pop.addEventListener("click", (ev) => ev.stopPropagation());
+
+    const itemsHtml = offers
+        .map((offer, idx) => {
+            const emoji = CATEGORY_EMOJI[offer.category] || "🏷️";
+            const discount =
+                offer.oldPrice && offer.oldPrice > offer.price
+                    ? Math.round(((offer.oldPrice - offer.price) / offer.oldPrice) * 100)
+                    : null;
+            const cascadeStyle = idx > 0
+                ? "margin-top: -3px; background: rgba(255, 255, 255, 0.86);"
+                : "background: rgba(255, 255, 255, 0.95);";
+
+            return `
+                <button type="button"
+                        data-cascade-offer-id="${offer.id}"
+                        style="${cascadeStyle}"
+                        class="w-full text-left rounded-xl p-2.5 border ${idx === 0 ? "border-amber-400" : "border-gray-200/80"} hover:border-emerald-500 flex items-center justify-between gap-2 shadow-xs transition">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center text-base shrink-0">
+                            ${emoji}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-gray-900 truncate">${offer.product}</div>
+                            <div class="text-[10px] text-gray-500 flex items-center gap-1 mt-0.5">
+                                <span>#${idx + 1}</span>
+                                ${discount ? `<span class="bg-red-600 text-white font-extrabold px-1 rounded">-${discount}%</span>` : ""}
+                                <span>• ${formatOfferScheduleBadge(offer)}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="text-xs sm:text-sm font-extrabold text-emerald-600">${formatBRL(offer.price)}</div>
+                        <div class="text-[10px] text-gray-400">/ ${offer.unit || "un"}</div>
+                    </div>
+                </button>
+            `;
+        })
+        .join("");
+
+    pop.innerHTML = `
+        <div class="flex items-center justify-between gap-2 pb-2 mb-1.5 border-b border-gray-200/80">
+            <div class="min-w-0">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Escolha uma oferta</div>
+                <div class="text-xs font-bold text-gray-900 truncate">${store.name} (${offers.length})</div>
+            </div>
+            <button type="button" id="closeFloatingCascadeBtn"
+                    class="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center shrink-0 transition"
+                    title="Fechar">
+                <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+        </div>
+        <div class="flex flex-col gap-1.5">
+            ${itemsHtml}
+        </div>
+    `;
+
+    document.body.appendChild(pop);
+
+    const closeBtn = pop.querySelector("#closeFloatingCascadeBtn");
+    if (closeBtn) {
+        closeBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            closeFloatingCascadePopover();
+        });
+    }
+
+    pop.querySelectorAll("[data-cascade-offer-id]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const chosenOfferId = btn.getAttribute("data-cascade-offer-id");
+            closeFloatingCascadePopover();
+            openStoreBottomSheet(store.id, chosenOfferId);
+        });
+    });
+}
+
 function renderMapPins(stores) {
     if (!markersLayer) return;
     markersLayer.clearLayers();
@@ -2125,7 +2264,7 @@ function renderMapPins(stores) {
                 ${
                     extraCount > 0
                         ? `
-                    <span class="ml-0.5 bg-red-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full shadow-sm">
+                    <span data-plus-badge="1" class="ml-0.5 bg-red-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full shadow-sm">
                         +${extraCount}
                     </span>
                 `
@@ -2144,7 +2283,19 @@ function renderMapPins(stores) {
         const marker = L.marker([store.lat, store.lng], { icon: customIcon });
         marker.on("click", (e) => {
             L.DomEvent.stopPropagation(e);
-            openStoreBottomSheet(store.id);
+            const clickedPlusBadge = Boolean(
+                e &&
+                e.originalEvent &&
+                e.originalEvent.target &&
+                e.originalEvent.target.closest &&
+                e.originalEvent.target.closest('[data-plus-badge="1"]')
+            );
+            if (extraCount > 0 && clickedPlusBadge) {
+                openFloatingCascadePopover(store.id, e.latlng || marker.getLatLng());
+            } else {
+                closeFloatingCascadePopover();
+                openStoreBottomSheet(store.id, mainOffer.id);
+            }
         });
 
         markersLayer.addLayer(marker);
@@ -2159,7 +2310,8 @@ function getStoreBadgeLabel(store) {
     return "PARCEIRO DESTAQUE";
 }
 
-function openStoreBottomSheet(storeId) {
+function openStoreBottomSheet(storeId, preferredOfferId = null) {
+    closeFloatingCascadePopover();
     selectedStoreId = storeId;
     const filteredStores = getFilteredStores();
     const store =
@@ -2168,11 +2320,21 @@ function openStoreBottomSheet(storeId) {
     if (!store) return;
 
     const nowMs = Date.now();
-    const offersToShow = (store.filteredOffers || store.offers || []).filter((o) => isOfferVisibleNow(o, nowMs));
-    if (offersToShow.length === 0) {
+    const rawOffers = (store.filteredOffers || store.offers || []).filter((o) => isOfferVisibleNow(o, nowMs));
+    if (rawOffers.length === 0) {
         closeBottomSheet();
         return;
     }
+
+    const offersToShow = [...rawOffers];
+    if (preferredOfferId) {
+        const prefIdx = offersToShow.findIndex((o) => String(o.id) === String(preferredOfferId));
+        if (prefIdx > 0) {
+            const [chosen] = offersToShow.splice(prefIdx, 1);
+            offersToShow.unshift(chosen);
+        }
+    }
+
     const paid = hasPaidPlan(store);
     const highlight = isStoreHighlighted(store, offersToShow[0]);
 
@@ -2205,9 +2367,7 @@ function openStoreBottomSheet(storeId) {
     `;
 
     const carouselEl = document.getElementById("sheetOffersCarousel");
-    carouselEl.className = "flex flex-col gap-2 max-h-[270px] overflow-y-auto no-scrollbar pb-2 pr-0.5";
-
-    const cascadeHtml = offersToShow
+    carouselEl.innerHTML = offersToShow
         .map((offer, idx) => {
             const emoji = CATEGORY_EMOJI[offer.category] || "🏷️";
             const discount =
@@ -2215,64 +2375,51 @@ function openStoreBottomSheet(storeId) {
                     ? Math.round(((offer.oldPrice - offer.price) / offer.oldPrice) * 100)
                     : null;
             const auditLabel = formatOfferAuditText(offer);
-            const cascadeOffset = idx > 0 ? "style=\"margin-top: -4px; background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);\"" : "style=\"background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);\"";
-            const safeProd = String(offer.product || "").replace(/'/g, "\\'");
-            const safePrice = formatBRL(offer.price).replace(/'/g, "\\'");
-            const safeAudit = String(auditLabel || "").replace(/'/g, "\\'");
+            const isSelectedOffer = Boolean(preferredOfferId && idx === 0);
 
             return `
-                <div ${cascadeOffset}
-                     data-cascade-index="${idx}"
-                     onclick="selectCascadeOfferCard('${store.id}', ${idx}, '${safeProd}', '${safePrice}', '${safeAudit}')"
-                     class="cascade-offer-card w-full rounded-2xl p-3 border ${idx === 0 ? "border-amber-400 ring-1 ring-amber-200" : "border-gray-200/90"} flex items-start justify-between gap-3 relative cursor-pointer transition hover:border-emerald-400 shadow-xs">
-                    <div class="flex items-start gap-2.5 min-w-0 flex-1">
-                        <div class="w-11 h-11 rounded-xl bg-white shadow-sm border border-gray-100 flex items-center justify-center text-2xl shrink-0">
+                <div class="min-w-[225px] max-w-[245px] ${isSelectedOffer ? "bg-amber-50/70 border-amber-400 ring-1 ring-amber-200" : "bg-gray-50 border-gray-200/90"} rounded-2xl p-3 border flex flex-col justify-between shrink-0 relative">
+                    ${
+                        discount
+                            ? `
+                        <span class="absolute top-2.5 right-2.5 bg-red-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-lg">
+                            -${discount}%
+                        </span>
+                    `
+                            : ""
+                    }
+                    <div>
+                        <div class="w-11 h-11 rounded-xl bg-white shadow-sm border border-gray-100 flex items-center justify-center text-2xl mb-2">
                             ${emoji}
                         </div>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">#${idx + 1}</span>
-                                ${
-                                    discount
-                                        ? `<span class="bg-red-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-lg">-${discount}%</span>`
-                                        : ""
-                                }
-                            </div>
-                            <h4 class="font-bold text-gray-900 text-xs sm:text-sm leading-snug mt-1 break-words">${offer.product}</h4>
-                            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-md">
-                                    <i class="fa-regular fa-clock"></i> ${formatOfferScheduleBadge(offer)}
-                                </span>
-                            </div>
-                            ${
-                                auditLabel
-                                    ? `
-                                <div class="mt-1 text-[10px] text-gray-500 leading-tight flex items-center gap-1">
-                                    <i class="fa-solid fa-shield-halved text-gray-400 shrink-0"></i>
-                                    <span>${auditLabel}</span>
-                                </div>
-                            `
-                                    : ""
-                            }
-                        </div>
+                        <h4 class="font-bold text-gray-900 text-xs sm:text-sm line-clamp-2 leading-snug">${offer.product}</h4>
                     </div>
-
-                    <div class="text-right shrink-0 flex flex-col items-end justify-between gap-1.5">
-                        <div>
-                            ${offer.oldPrice ? `<span class="text-[11px] text-gray-400 line-through block">De ${formatBRL(offer.oldPrice)}</span>` : ""}
-                            <div class="text-base sm:text-lg font-extrabold text-emerald-600 leading-tight">
-                                ${formatBRL(offer.price)}
-                            </div>
-                            <div class="text-[10px] font-semibold text-gray-500">/ ${offer.unit || "un"}</div>
+                    <div class="mt-2.5 pt-2 border-t border-gray-200/70">
+                        ${offer.oldPrice ? `<span class="text-[11px] text-gray-400 line-through block">De ${formatBRL(offer.oldPrice)}</span>` : ""}
+                        <div class="text-lg font-extrabold text-emerald-600 leading-tight">
+                            ${formatBRL(offer.price)} <span class="text-xs font-semibold text-gray-500">/ ${offer.unit || "un"}</span>
                         </div>
+                        <div class="mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-md">
+                            <i class="fa-regular fa-clock"></i> ${formatOfferScheduleBadge(offer)}
+                        </div>
+                        ${
+                            auditLabel
+                                ? `
+                            <div class="mt-1.5 text-[10px] text-gray-500 leading-tight flex items-start gap-1">
+                                <i class="fa-solid fa-shield-halved text-gray-400 mt-0.5 shrink-0"></i>
+                                <span>${auditLabel}</span>
+                            </div>
+                        `
+                                : ""
+                        }
                         ${
                             paid
                                 ? `
-                            <div class="flex items-center gap-1 pt-0.5" onclick="event.stopPropagation()">
-                                <button type="button" onclick="editPaidOfferPrice('${store.id}', '${offer.id}')" class="py-1 px-2 rounded-lg bg-white hover:bg-gray-100 border border-gray-200 text-[10px] font-bold text-gray-700 flex items-center gap-1 transition" title="Alterar preço (exige PIN da loja)">
-                                    <i class="fa-solid fa-lock text-amber-600 text-[9px]"></i> Preço
+                            <div class="mt-2.5 pt-2 border-t border-gray-200/70 flex items-center gap-1.5">
+                                <button type="button" onclick="editPaidOfferPrice('${store.id}', '${offer.id}')" class="flex-1 py-1.5 px-2 rounded-lg bg-white hover:bg-gray-100 border border-gray-200 text-[11px] font-bold text-gray-700 flex items-center justify-center gap-1 transition" title="Alterar preço (exige PIN da loja)">
+                                    <i class="fa-solid fa-lock text-amber-600 text-[10px]"></i> Preço
                                 </button>
-                                <button type="button" onclick="deletePaidOffer('${store.id}', '${offer.id}')" class="py-1 px-2 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-[10px] font-bold text-red-700 flex items-center justify-center transition" title="Excluir oferta (exige PIN da loja)">
+                                <button type="button" onclick="deletePaidOffer('${store.id}', '${offer.id}')" class="py-1.5 px-2.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-[11px] font-bold text-red-700 flex items-center justify-center gap-1 transition" title="Excluir oferta (exige PIN da loja)">
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
                             </div>
@@ -2284,8 +2431,6 @@ function openStoreBottomSheet(storeId) {
             `;
         })
         .join("");
-
-    carouselEl.innerHTML = cascadeHtml;
 
     const firstOffer = offersToShow[0];
     const firstAudit = firstOffer ? formatOfferAuditText(firstOffer) : "";
@@ -2313,7 +2458,7 @@ function openStoreBottomSheet(storeId) {
                         <i class="fa-brands fa-whatsapp text-base"></i>
                         <span>WhatsApp</span>
                     </a>
-                    <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\\'")}', '${firstOffer.product.replace(/'/g, "\\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\\'")}')"
+                    <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\'")}', '${firstOffer.product.replace(/'/g, "\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\'")}')"
                        class="col-span-2 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-bold py-3 rounded-xl flex items-center justify-center transition"
                        title="Compartilhar oferta">
                         <i class="fa-solid fa-share-nodes"></i>
@@ -2329,7 +2474,7 @@ function openStoreBottomSheet(storeId) {
                             <i class="fa-brands fa-whatsapp text-base"></i>
                             <span>Chamar no WhatsApp</span>
                         </a>
-                        <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\\'")}', '${firstOffer.product.replace(/'/g, "\\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\\'")}')"
+                        <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\'")}', '${firstOffer.product.replace(/'/g, "\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\'")}')"
                            class="col-span-2 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-bold py-3 rounded-xl flex items-center justify-center transition"
                            title="Compartilhar oferta">
                             <i class="fa-solid fa-share-nodes"></i>
@@ -2350,84 +2495,14 @@ function openStoreBottomSheet(storeId) {
     sheet.classList.add("open");
 }
 
-function selectCascadeOfferCard(storeId, index, product, priceStr, auditInfo) {
-    const carouselEl = document.getElementById("sheetOffersCarousel");
-    if (carouselEl) {
-        const cards = carouselEl.querySelectorAll(".cascade-offer-card");
-        cards.forEach((card, i) => {
-            const selected = i === Number(index);
-            card.classList.toggle("border-amber-400", selected);
-            card.classList.toggle("ring-1", selected);
-            card.classList.toggle("ring-amber-200", selected);
-            card.classList.toggle("border-gray-200/90", !selected);
-            card.style.background = selected
-                ? "rgba(255, 251, 235, 0.96)"
-                : (i > 0 ? "rgba(255, 255, 255, 0.88)" : "rgba(255, 255, 255, 0.94)");
-        });
-    }
-
-    const store =
-        storesData.find((s) => String(s.id) === String(storeId)) ||
-        storesData.find((s) => String(s.id) === String(selectedStoreId));
-    const actionsEl = document.getElementById("sheetActionButtons");
-    if (!store || !actionsEl) return;
-
-    const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${store.lat},${store.lng}`;
-    const phone = String(store.whatsapp || "").replace(/\D/g, "") || SUPPORT_WHATSAPP;
-    const waText = encodeURIComponent(
-        `Olá! Vi a oferta de *${product}* por *${priceStr}* (${auditInfo}) no OnTáBaratto de Centenário do Sul e gostaria de saber mais.`
-    );
-    const waUrl = `https://wa.me/${phone}?text=${waText}`;
-    const allowRoute = canStoreUseRoute(store);
-    const safeStoreName = String(store.name || "").replace(/'/g, "\\'");
-    const safeProd = String(product || "").replace(/'/g, "\\'");
-    const safePrice = String(priceStr || "").replace(/'/g, "\\'");
-    const safeAudit = String(auditInfo || "").replace(/'/g, "\\'");
-
-    if (allowRoute) {
-        actionsEl.innerHTML = `
-            <div class="grid grid-cols-12 gap-2">
-                <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer"
-                   class="col-span-5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-xs sm:text-sm py-3 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition">
-                    <i class="fa-solid fa-diamond-turn-right"></i>
-                    <span>Traçar Rota</span>
-                </a>
-                <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
-                   class="col-span-5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs sm:text-sm py-3 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition">
-                    <i class="fa-brands fa-whatsapp text-base"></i>
-                    <span>WhatsApp</span>
-                </a>
-                <button type="button" onclick="shareStoreOffer('${safeStoreName}', '${safeProd}', '${safePrice}', '${safeAudit}')"
-                   class="col-span-2 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-bold py-3 rounded-xl flex items-center justify-center transition"
-                   title="Compartilhar oferta">
-                    <i class="fa-solid fa-share-nodes"></i>
-                </button>
-            </div>
-        `;
-    } else {
-        actionsEl.innerHTML = `
-            <div class="space-y-1.5">
-                <div class="grid grid-cols-12 gap-2">
-                    <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
-                       class="col-span-10 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs sm:text-sm py-3 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition">
-                        <i class="fa-brands fa-whatsapp text-base"></i>
-                        <span>Chamar no WhatsApp</span>
-                    </a>
-                    <button type="button" onclick="shareStoreOffer('${safeStoreName}', '${safeProd}', '${safePrice}', '${safeAudit}')"
-                       class="col-span-2 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-bold py-3 rounded-xl flex items-center justify-center transition"
-                       title="Compartilhar oferta">
-                        <i class="fa-solid fa-share-nodes"></i>
-                    </button>
-                </div>
-                <div class="text-[11px] text-gray-500 text-center">
-                    Traçar Rota GPS liberado a partir do plano <strong>Básico</strong>.
-                </div>
-            </div>
-        `;
-    }
-}
-
 function closeBottomSheet() {
+    closeFloatingCascadePopover();
+    selectedStoreId = null;
+    const sheet = document.getElementById("storeBottomSheet");
+    sheet.classList.remove("open");
+    sheet.classList.add("closed");
+    renderMapPins(getFilteredStores());
+} {
     selectedStoreId = null;
     const sheet = document.getElementById("storeBottomSheet");
     sheet.classList.remove("open");
