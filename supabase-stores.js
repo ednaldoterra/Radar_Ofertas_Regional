@@ -2346,6 +2346,69 @@ function getStoreBadgeLabel(store) {
     return "PARCEIRO DESTAQUE";
 }
 
+function scrollStoreCarouselBy(direction = 1) {
+    const carouselEl = document.getElementById("sheetOffersCarousel");
+    if (!carouselEl) return;
+    const step = Math.max(200, Math.round(carouselEl.clientWidth * 0.78));
+    carouselEl.scrollBy({
+        left: direction * step,
+        behavior: "smooth"
+    });
+}
+
+function updateStoreCarouselNavState() {
+    const carouselEl = document.getElementById("sheetOffersCarousel");
+    const prevBtn = document.getElementById("sheetCarouselPrevBtn");
+    const nextBtn = document.getElementById("sheetCarouselNextBtn");
+    const counterEl = document.getElementById("sheetCarouselCounter");
+    const dotsEl = document.getElementById("sheetCarouselDots");
+    if (!carouselEl) return;
+
+    const cards = Array.from(carouselEl.querySelectorAll("[data-sheet-offer-card]"));
+    const total = cards.length;
+    const maxScroll = Math.max(0, carouselEl.scrollWidth - carouselEl.clientWidth);
+    const currentScroll = carouselEl.scrollLeft;
+
+    if (prevBtn) {
+        const atStart = currentScroll <= 6;
+        prevBtn.disabled = atStart;
+        prevBtn.classList.toggle("opacity-35", atStart);
+        prevBtn.classList.toggle("pointer-events-none", atStart);
+    }
+
+    if (nextBtn) {
+        const atEnd = maxScroll <= 6 || currentScroll >= maxScroll - 6;
+        nextBtn.disabled = atEnd;
+        nextBtn.classList.toggle("opacity-35", atEnd);
+        nextBtn.classList.toggle("pointer-events-none", atEnd);
+    }
+
+    if (total > 0) {
+        let activeIdx = 0;
+        let minDist = Infinity;
+        cards.forEach((card, idx) => {
+            const dist = Math.abs(card.offsetLeft - currentScroll);
+            if (dist < minDist) {
+                minDist = dist;
+                activeIdx = idx;
+            }
+        });
+
+        if (counterEl) {
+            counterEl.textContent = `${activeIdx + 1}/${total}`;
+        }
+
+        if (dotsEl) {
+            dotsEl.querySelectorAll("[data-sheet-dot-idx]").forEach((dot, idx) => {
+                const isCurrent = idx === activeIdx;
+                dot.className = isCurrent
+                    ? "w-4 h-1.5 rounded-full bg-emerald-600 transition-all"
+                    : "w-1.5 h-1.5 rounded-full bg-gray-300 hover:bg-gray-400 transition-all";
+            });
+        }
+    }
+}
+
 function openStoreBottomSheet(storeId, preferredOfferId = null) {
     closeFloatingCascadePopover();
     selectedStoreId = storeId;
@@ -2381,14 +2444,37 @@ function openStoreBottomSheet(storeId, preferredOfferId = null) {
 
     const headerEl = document.getElementById("sheetStoreHeader");
     headerEl.innerHTML = `
-        <div class="flex items-center gap-2 flex-wrap">
-            <h3 class="text-base sm:text-lg font-extrabold text-gray-900">${store.name}</h3>
+        <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap min-w-0">
+                <h3 class="text-base sm:text-lg font-extrabold text-gray-900 truncate">${store.name}</h3>
+                ${
+                    highlight
+                        ? `
+                    <span class="bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-extrabold px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+                        <i class="fa-solid fa-star text-amber-500"></i> ${getStoreBadgeLabel(store)}
+                    </span>
+                `
+                        : ""
+                }
+            </div>
             ${
-                highlight
+                offersToShow.length > 1
                     ? `
-                <span class="bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-extrabold px-2 py-0.5 rounded-full flex items-center gap-1">
-                    <i class="fa-solid fa-star text-amber-500"></i> ${getStoreBadgeLabel(store)}
-                </span>
+                <div class="flex items-center gap-1.5 shrink-0 mr-6">
+                    <span id="sheetCarouselCounter" class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                        1/${offersToShow.length}
+                    </span>
+                    <button type="button" id="sheetCarouselPrevBtn" onclick="scrollStoreCarouselBy(-1)"
+                            class="w-7 h-7 rounded-full border border-gray-200 bg-white hover:bg-gray-50 active:scale-95 text-gray-700 flex items-center justify-center shadow-xs transition"
+                            title="Oferta anterior">
+                        <i class="fa-solid fa-chevron-left text-[11px]"></i>
+                    </button>
+                    <button type="button" id="sheetCarouselNextBtn" onclick="scrollStoreCarouselBy(1)"
+                            class="w-7 h-7 rounded-full border border-emerald-500 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white flex items-center justify-center shadow-xs transition"
+                            title="Próxima oferta">
+                        <i class="fa-solid fa-chevron-right text-[11px]"></i>
+                    </button>
+                </div>
             `
                     : ""
             }
@@ -2403,6 +2489,7 @@ function openStoreBottomSheet(storeId, preferredOfferId = null) {
     `;
 
     const carouselEl = document.getElementById("sheetOffersCarousel");
+    carouselEl.className = "flex gap-2.5 overflow-x-auto pb-2 snap-x snap-mandatory scroll-smooth";
     carouselEl.innerHTML = offersToShow
         .map((offer, idx) => {
             const emoji = CATEGORY_EMOJI[offer.category] || "🏷️";
@@ -2414,7 +2501,8 @@ function openStoreBottomSheet(storeId, preferredOfferId = null) {
             const isSelectedOffer = Boolean(preferredOfferId && idx === 0);
 
             return `
-                <div class="min-w-[225px] max-w-[245px] ${isSelectedOffer ? "bg-amber-50/70 border-amber-400 ring-1 ring-amber-200" : "bg-gray-50 border-gray-200/90"} rounded-2xl p-3 border flex flex-col justify-between shrink-0 relative">
+                <div data-sheet-offer-card="${idx}"
+                     class="snap-start min-w-[210px] max-w-[228px] w-[72vw] sm:w-[225px] ${isSelectedOffer ? "bg-amber-50/70 border-amber-400 ring-1 ring-amber-200" : "bg-gray-50 border-gray-200/90"} rounded-2xl p-3 border flex flex-col justify-between shrink-0 relative">
                     ${
                         discount
                             ? `
@@ -2468,6 +2556,41 @@ function openStoreBottomSheet(storeId, preferredOfferId = null) {
         })
         .join("");
 
+    let navStrip = document.getElementById("sheetCarouselNavStrip");
+    if (!navStrip) {
+        navStrip = document.createElement("div");
+        navStrip.id = "sheetCarouselNavStrip";
+        navStrip.className = "mt-1.5 flex items-center justify-between gap-2 text-[11px] text-gray-500";
+        carouselEl.parentNode.insertBefore(navStrip, carouselEl.nextSibling);
+    }
+
+    if (offersToShow.length > 1) {
+        const dotsHtml = offersToShow
+            .map((_, idx) => {
+                return `<button type="button" data-sheet-dot-idx="${idx}" onclick="scrollToStoreOfferCard(${idx})" aria-label="Ir para oferta ${idx + 1}" class="${idx === 0 ? "w-4 h-1.5 rounded-full bg-emerald-600 transition-all" : "w-1.5 h-1.5 rounded-full bg-gray-300 hover:bg-gray-400 transition-all"}"></button>`;
+            })
+            .join("");
+
+        navStrip.className = "mt-1.5 flex items-center justify-between gap-2 text-[11px] text-gray-500";
+        navStrip.innerHTML = `
+            <span class="inline-flex items-center gap-1 font-semibold text-gray-600">
+                <i class="fa-solid fa-arrows-left-right text-[10px] text-emerald-600"></i>
+                <span>Arraste ou use &lt; &gt; para ver as demais</span>
+            </span>
+            <div id="sheetCarouselDots" class="flex items-center gap-1">${dotsHtml}</div>
+        `;
+    } else {
+        navStrip.className = "hidden";
+        navStrip.innerHTML = "";
+    }
+
+    carouselEl.scrollLeft = 0;
+    if (!carouselEl._navBound) {
+        carouselEl._navBound = true;
+        carouselEl.addEventListener("scroll", updateStoreCarouselNavState, { passive: true });
+    }
+    setTimeout(updateStoreCarouselNavState, 60);
+
     const firstOffer = offersToShow[0];
     const firstAudit = firstOffer ? formatOfferAuditText(firstOffer) : "";
     const actionsEl = document.getElementById("sheetActionButtons");
@@ -2494,7 +2617,7 @@ function openStoreBottomSheet(storeId, preferredOfferId = null) {
                         <i class="fa-brands fa-whatsapp text-base"></i>
                         <span>WhatsApp</span>
                     </a>
-                    <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\'")}', '${firstOffer.product.replace(/'/g, "\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\'")}')"
+                    <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "'")}', '${firstOffer.product.replace(/'/g, "'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "'")}')"
                        class="col-span-2 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-bold py-3 rounded-xl flex items-center justify-center transition"
                        title="Compartilhar oferta">
                         <i class="fa-solid fa-share-nodes"></i>
@@ -2510,7 +2633,7 @@ function openStoreBottomSheet(storeId, preferredOfferId = null) {
                             <i class="fa-brands fa-whatsapp text-base"></i>
                             <span>Chamar no WhatsApp</span>
                         </a>
-                        <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\'")}', '${firstOffer.product.replace(/'/g, "\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\'")}')"
+                        <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "'")}', '${firstOffer.product.replace(/'/g, "'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "'")}')"
                            class="col-span-2 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-bold py-3 rounded-xl flex items-center justify-center transition"
                            title="Compartilhar oferta">
                             <i class="fa-solid fa-share-nodes"></i>
@@ -2529,6 +2652,18 @@ function openStoreBottomSheet(storeId, preferredOfferId = null) {
     const sheet = document.getElementById("storeBottomSheet");
     sheet.classList.remove("closed");
     sheet.classList.add("open");
+}
+
+function scrollToStoreOfferCard(idx) {
+    const carouselEl = document.getElementById("sheetOffersCarousel");
+    if (!carouselEl) return;
+    const card = carouselEl.querySelector(`[data-sheet-offer-card="${idx}"]`);
+    if (card) {
+        carouselEl.scrollTo({
+            left: Math.max(0, card.offsetLeft - 4),
+            behavior: "smooth"
+        });
+    }
 }
 
 function closeBottomSheet() {
