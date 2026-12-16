@@ -2102,10 +2102,6 @@ function closeFloatingCascadePopover() {
     if (pop) {
         pop.remove();
     }
-    if (window._fanPointerCleanup) {
-        window._fanPointerCleanup();
-        window._fanPointerCleanup = null;
-    }
 }
 
 function openFloatingCascadePopover(storeId, markerLatLng) {
@@ -2131,245 +2127,152 @@ function openFloatingCascadePopover(storeId, markerLatLng) {
     const mapEl = document.getElementById("map");
     if (!mapEl) return;
 
-    let cx = Math.round(mapEl.clientWidth * 0.5);
-    let cy = Math.round(mapEl.clientHeight * 0.45);
+    let anchorX = Math.round(mapEl.clientWidth * 0.5);
+    let anchorY = Math.round(mapEl.clientHeight * 0.42);
     if (map && markerLatLng) {
         const pt = map.latLngToContainerPoint(markerLatLng);
-        cx = Math.round(pt.x);
-        cy = Math.round(pt.y);
+        anchorX = Math.round(pt.x);
+        anchorY = Math.round(pt.y);
     }
 
-    const useCircle = offers.length >= 6;
-    const isExpandedDefault = true;
+    const popWidth = Math.min(290, Math.max(240, mapEl.clientWidth - 28));
+    const leftPx = Math.min(
+        Math.max(14, anchorX - Math.round(popWidth / 2)),
+        Math.max(14, mapEl.clientWidth - popWidth - 14)
+    );
+    const estHeight = Math.min(310, 56 + offers.length * 64);
+    const topPx = anchorY - estHeight - 16 >= 110
+        ? anchorY - estHeight - 16
+        : Math.min(anchorY + 28, Math.max(115, mapEl.clientHeight - estHeight - 120));
 
-    // Mantém o centro dentro de margens seguras para leque ou círculo não cortarem na tela
-    const maxRadius = useCircle ? 118 : 132;
-    const safeCx = Math.min(Math.max(maxRadius + 24, cx), Math.max(maxRadius + 24, mapEl.clientWidth - maxRadius - 24));
-    const safeCy = Math.min(Math.max(150, cy), Math.max(150, mapEl.clientHeight - 165));
+    const pop = document.createElement("div");
+    pop.id = "floatingPinCascadePopover";
+    pop.className = "fixed z-[1150] rounded-2xl border border-gray-200/90 shadow-2xl p-2.5 transition-all";
+    pop.style.cssText = `
+        left: ${leftPx}px;
+        top: ${topPx}px;
+        width: ${popWidth}px;
+        max-height: 315px;
+        overflow-y: auto;
+        background: rgba(255, 255, 255, 0.90);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+    `;
+    pop.addEventListener("click", (ev) => ev.stopPropagation());
 
-    const stage = document.createElement("div");
-    stage.id = "floatingPinCascadePopover";
-    stage.className = "fixed inset-0 z-[1150] pointer-events-none select-none";
-    stage.style.touchAction = "none";
+    const itemsHtml = offers
+        .map((offer, idx) => {
+            const emoji = CATEGORY_EMOJI[offer.category] || "🏷️";
+            const discount =
+                offer.oldPrice && offer.oldPrice > offer.price
+                    ? Math.round(((offer.oldPrice - offer.price) / offer.oldPrice) * 100)
+                    : null;
+            const cascadeStyle = idx > 0
+                ? "margin-top: -3px; background: rgba(255, 255, 255, 0.86);"
+                : "background: rgba(255, 255, 255, 0.95);";
 
-    // Hub central com o nome da loja e botão fechar
-    const hub = document.createElement("div");
-    hub.className = "pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1";
-    hub.style.left = `${safeCx}px`;
-    hub.style.top = `${safeCy}px`;
-    hub.innerHTML = `
-        <div class="px-3 py-1.5 rounded-full border border-emerald-500/40 shadow-xl flex items-center gap-2 max-w-[190px]"
-             style="background: rgba(17, 24, 39, 0.88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);">
-            <span class="text-[11px] font-extrabold text-white truncate">${store.name}</span>
-            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-500 text-white shrink-0">${offers.length}</span>
+            return `
+                <button type="button"
+                        data-cascade-offer-id="${offer.id}"
+                        style="${cascadeStyle}"
+                        class="w-full text-left rounded-xl p-2.5 border ${idx === 0 ? "border-amber-400" : "border-gray-200/80"} hover:border-emerald-500 flex items-center justify-between gap-2 shadow-xs transition">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center text-base shrink-0">
+                            ${emoji}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-gray-900 truncate">${offer.product}</div>
+                            <div class="text-[10px] text-gray-500 flex items-center gap-1 mt-0.5">
+                                <span>#${idx + 1}</span>
+                                ${discount ? `<span class="bg-red-600 text-white font-extrabold px-1 rounded">-${discount}%</span>` : ""}
+                                <span>• ${formatOfferScheduleBadge(offer)}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="text-xs sm:text-sm font-extrabold text-emerald-600">${formatBRL(offer.price)}</div>
+                        <div class="text-[10px] text-gray-400">/ ${offer.unit || "un"}</div>
+                    </div>
+                </button>
+            `;
+        })
+        .join("");
+
+    pop.innerHTML = `
+        <div class="flex items-center justify-between gap-2 pb-2 mb-1.5 border-b border-gray-200/80">
+            <div class="min-w-0">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Escolha uma oferta</div>
+                <div class="text-xs font-bold text-gray-900 truncate">${store.name} (${offers.length})</div>
+            </div>
             <button type="button" id="closeFloatingCascadeBtn"
-                    class="w-5 h-5 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center shrink-0 transition"
+                    class="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center shrink-0 transition"
                     title="Fechar">
-                <i class="fa-solid fa-xmark text-[10px]"></i>
+                <i class="fa-solid fa-xmark text-xs"></i>
             </button>
         </div>
-        <div id="fanModeHint" class="text-[10px] font-bold text-gray-800 px-2 py-0.5 rounded-full shadow-xs border border-white/70"
-             style="background: rgba(255, 255, 255, 0.85);">
-            ${useCircle ? "Círculo • Arraste o dedo p/ escolher" : "Leque • Arraste o dedo p/ escolher"}
+        <div class="flex flex-col gap-1.5">
+            ${itemsHtml}
         </div>
     `;
-    stage.appendChild(hub);
 
-    function computeItemOffset(index, total, expanded) {
-        if (!expanded) {
-            // Estado reduzido / recolhido quando o dedo sai ou modo compacto
-            const jitterX = ((index % 3) - 1) * 5;
-            const jitterY = -10 - Math.min(index, 6) * 3;
-            return { x: jitterX, y: jitterY, angle: 0, scale: 0.72, opacity: 0.88 };
-        }
+    document.body.appendChild(pop);
 
-        if (useCircle) {
-            const radius = total <= 7 ? 96 : total <= 10 ? 112 : 124;
-            const angleDeg = -90 + (360 / total) * index;
-            const rad = (angleDeg * Math.PI) / 180;
-            return {
-                x: Math.round(Math.cos(rad) * radius),
-                y: Math.round(Math.sin(rad) * radius),
-                angle: 0,
-                scale: 1,
-                opacity: 0.94
-            };
-        } else {
-            // Leque aberto para cima/laterais (de -155° a -25°)
-            const span = total === 2 ? 64 : total === 3 ? 105 : 132;
-            const startDeg = -90 - span / 2;
-            const step = total > 1 ? span / (total - 1) : 0;
-            const angleDeg = startDeg + step * index;
-            const rad = (angleDeg * Math.PI) / 180;
-            const radius = total <= 3 ? 98 : 114;
-            return {
-                x: Math.round(Math.cos(rad) * radius),
-                y: Math.round(Math.sin(rad) * radius),
-                angle: Math.round((angleDeg + 90) * 0.25),
-                scale: 1,
-                opacity: 0.94
-            };
-        }
-    }
-
-    const itemNodes = [];
-
-    offers.forEach((offer, idx) => {
-        const emoji = CATEGORY_EMOJI[offer.category] || "🏷️";
-        const discount =
-            offer.oldPrice && offer.oldPrice > offer.price
-                ? Math.round(((offer.oldPrice - offer.price) / offer.oldPrice) * 100)
-                : null;
-
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.setAttribute("data-cascade-offer-id", String(offer.id));
-        btn.className =
-            "pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 rounded-2xl px-2.5 py-2 border shadow-xl flex items-center gap-2 max-w-[138px] text-left";
-        btn.style.left = `${safeCx}px`;
-        btn.style.top = `${safeCy}px`;
-        btn.style.transition = "transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, border-color 140ms ease, box-shadow 140ms ease";
-        btn.style.background = "rgba(255, 255, 255, 0.92)";
-        btn.style.backdropFilter = "blur(8px)";
-        btn.style.webkitBackdropFilter = "blur(8px)";
-        btn.style.borderColor = idx === 0 ? "rgba(245, 158, 11, 0.85)" : "rgba(209, 213, 219, 0.9)";
-        btn.style.zIndex = String(1160 + idx);
-
-        btn.innerHTML = `
-            <div class="w-7 h-7 rounded-xl bg-emerald-50 flex items-center justify-center text-sm shrink-0">
-                ${emoji}
-            </div>
-            <div class="min-w-0 leading-tight">
-                <div class="text-[11px] font-extrabold text-gray-900 truncate">${offer.product}</div>
-                <div class="flex items-center gap-1 mt-0.5">
-                    <span class="text-[11px] font-extrabold text-emerald-600">${formatBRL(offer.price)}</span>
-                    ${discount ? `<span class="text-[9px] font-extrabold bg-red-600 text-white px-1 rounded">-${discount}%</span>` : ""}
-                </div>
-            </div>
-        `;
-
-        btn.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            const chosenOfferId = btn.getAttribute("data-cascade-offer-id");
-            closeFloatingCascadePopover();
-            openStoreBottomSheet(store.id, chosenOfferId);
-        });
-
-        stage.appendChild(btn);
-        itemNodes.push({ btn, idx, offerId: String(offer.id) });
-    });
-
-    let hoveredOfferId = null;
-    let isFingerDown = false;
-    let isExpanded = isExpandedDefault;
-
-    function applyLayout(expanded, activeId = null) {
-        isExpanded = expanded;
-        itemNodes.forEach(({ btn, idx, offerId }) => {
-            const pos = computeItemOffset(idx, itemNodes.length, expanded);
-            const isHovered = Boolean(activeId && String(activeId) === String(offerId));
-            const extraScale = isHovered ? 1.14 : pos.scale;
-            const liftY = isHovered ? pos.y - 6 : pos.y;
-
-            btn.style.transform = `translate3d(${pos.x}px, ${liftY}px, 0) rotate(${isHovered ? 0 : pos.angle}deg) scale(${extraScale})`;
-            btn.style.opacity = isHovered ? "1" : String(pos.opacity);
-            btn.style.zIndex = isHovered ? "1220" : String(1160 + idx);
-            btn.style.borderColor = isHovered
-                ? "#059669"
-                : idx === 0
-                ? "rgba(245, 158, 11, 0.85)"
-                : "rgba(209, 213, 219, 0.9)";
-            btn.style.boxShadow = isHovered
-                ? "0 18px 32px -6px rgba(5, 150, 105, 0.45), 0 0 0 2px rgba(16, 185, 129, 0.45)"
-                : "0 12px 24px -6px rgba(0, 0, 0, 0.22)";
-        });
-    }
-
-    function findOfferUnderPoint(clientX, clientY) {
-        for (let i = itemNodes.length - 1; i >= 0; i--) {
-            const rect = itemNodes[i].btn.getBoundingClientRect();
-            const pad = 8;
-            if (
-                clientX >= rect.left - pad &&
-                clientX <= rect.right + pad &&
-                clientY >= rect.top - pad &&
-                clientY <= rect.bottom + pad
-            ) {
-                return itemNodes[i].offerId;
-            }
-        }
-        return null;
-    }
-
-    function onPointerDown(ev) {
-        if (ev.target && ev.target.closest && ev.target.closest("#closeFloatingCascadeBtn")) {
-            return;
-        }
-        isFingerDown = true;
-        applyLayout(true, findOfferUnderPoint(ev.clientX, ev.clientY));
-        hoveredOfferId = findOfferUnderPoint(ev.clientX, ev.clientY);
-        applyLayout(true, hoveredOfferId);
-    }
-
-    function onPointerMove(ev) {
-        if (!isFingerDown) return;
-        const hitId = findOfferUnderPoint(ev.clientX, ev.clientY);
-        if (hitId !== hoveredOfferId) {
-            hoveredOfferId = hitId;
-            applyLayout(true, hoveredOfferId);
-        }
-    }
-
-    function onPointerUp(ev) {
-        if (!isFingerDown) return;
-        isFingerDown = false;
-        const endX = ev && typeof ev.clientX === "number" ? ev.clientX : null;
-        const endY = ev && typeof ev.clientY === "number" ? ev.clientY : null;
-        const hitId = endX !== null && endY !== null ? findOfferUnderPoint(endX, endY) : hoveredOfferId;
-
-        if (hitId) {
-            closeFloatingCascadePopover();
-            openStoreBottomSheet(store.id, hitId);
-            return;
-        }
-
-        // Tirou o dedo fora de um produto específico: reduz/recolhe o círculo/leque
-        hoveredOfferId = null;
-        applyLayout(false, null);
-    }
-
-    document.addEventListener("pointerdown", onPointerDown, { passive: true });
-    document.addEventListener("pointermove", onPointerMove, { passive: true });
-    document.addEventListener("pointerup", onPointerUp, { passive: true });
-    document.addEventListener("pointercancel", onPointerUp, { passive: true });
-
-    window._fanPointerCleanup = () => {
-        document.removeEventListener("pointerdown", onPointerDown);
-        document.removeEventListener("pointermove", onPointerMove);
-        document.removeEventListener("pointerup", onPointerUp);
-        document.removeEventListener("pointercancel", onPointerUp);
-    };
-
-    document.body.appendChild(stage);
-
-    // Anima a abertura logo após inserir no DOM
-    requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-            applyLayout(true, null);
-        });
-    });
-
-    const closeBtn = stage.querySelector("#closeFloatingCascadeBtn");
+    const closeBtn = pop.querySelector("#closeFloatingCascadeBtn");
     if (closeBtn) {
         closeBtn.addEventListener("click", (ev) => {
             ev.stopPropagation();
             closeFloatingCascadePopover();
         });
     }
+
+    pop.querySelectorAll("[data-cascade-offer-id]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const chosenOfferId = btn.getAttribute("data-cascade-offer-id");
+            closeFloatingCascadePopover();
+            openStoreBottomSheet(store.id, chosenOfferId);
+        });
+    });
+}
+
+function ensurePlusBadgeOscillationStyle() {
+    if (document.getElementById("plusBadgeOscillateStyle")) return;
+    const style = document.createElement("style");
+    style.id = "plusBadgeOscillateStyle";
+    style.textContent = `
+        @keyframes plusBadgeColorShift {
+            0% {
+                background-color: #dc2626;
+                box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
+                transform: scale(1);
+            }
+            33% {
+                background-color: #ea580c;
+                box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.25);
+                transform: scale(1.06);
+            }
+            66% {
+                background-color: #d97706;
+                box-shadow: 0 0 0 5px rgba(217, 119, 6, 0.22);
+                transform: scale(1.08);
+            }
+            100% {
+                background-color: #dc2626;
+                box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
+                transform: scale(1);
+            }
+        }
+        [data-plus-badge="1"] {
+            animation: plusBadgeColorShift 2.2s ease-in-out infinite;
+            will-change: background-color, transform, box-shadow;
+        }
+    `;
+    document.head.appendChild(style);
 }
 
 function renderMapPins(stores) {
     if (!markersLayer) return;
+    ensurePlusBadgeOscillationStyle();
     markersLayer.clearLayers();
 
     stores.forEach((store) => {
@@ -2397,7 +2300,7 @@ function renderMapPins(stores) {
                 ${
                     extraCount > 0
                         ? `
-                    <span data-plus-badge="1" class="ml-0.5 bg-red-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full shadow-sm">
+                    <span data-plus-badge="1" title="Mais ofertas disponíveis" class="ml-0.5 bg-red-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full shadow-sm">
                         +${extraCount}
                     </span>
                 `
@@ -2416,7 +2319,14 @@ function renderMapPins(stores) {
         const marker = L.marker([store.lat, store.lng], { icon: customIcon });
         marker.on("click", (e) => {
             L.DomEvent.stopPropagation(e);
-            if (extraCount > 0) {
+            const clickedPlusBadge = Boolean(
+                e &&
+                e.originalEvent &&
+                e.originalEvent.target &&
+                e.originalEvent.target.closest &&
+                e.originalEvent.target.closest('[data-plus-badge="1"]')
+            );
+            if (extraCount > 0 && clickedPlusBadge) {
                 openFloatingCascadePopover(store.id, e.latlng || marker.getLatLng());
             } else {
                 closeFloatingCascadePopover();
