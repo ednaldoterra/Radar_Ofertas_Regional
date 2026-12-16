@@ -2681,38 +2681,198 @@ function closeBottomSheet() {
     renderMapPins(getFilteredStores());
 }
 
-async function shareStoreOffer(storeName, product, price, auditInfo) {
-    const appUrl = window.location.origin + window.location.pathname;
-    const stampLine = auditInfo ? `\n🕒 ${auditInfo}` : "";
-    const shareText =
-        `🔥 *OnTáBaratto* — Onde tá barato!\n` +
-        `*${product}* por apenas *${price}*\n` +
-        `📍 Local: ${storeName}${stampLine}\n` +
-        `${appUrl}`;
+let _activeSharePayload = null;
 
-    if (navigator.share && navigator.canShare) {
+function isDesktopDeviceForShare() {
+    const ua = String(navigator.userAgent || "").toLowerCase();
+    const isMobileUa = /android|iphone|ipad|ipod|windows phone|mobile/.test(ua);
+    const hasTouch = (navigator.maxTouchPoints || 0) > 1 && window.innerWidth < 900;
+    return !isMobileUa && !hasTouch;
+}
+
+function closeShareOfferModal() {
+    const modal = document.getElementById("customShareOfferModal");
+    if (modal) modal.remove();
+}
+
+async function copyCurrentShareText() {
+    if (!_activeSharePayload) return;
+    const text = _activeSharePayload.shareText;
+    let ok = false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
         try {
-            const resp = await fetch("icone-horizontal-branco-1200.jpeg");
-            const blob = await resp.blob();
-            const file = new File([blob], "icone-horizontal-branco-1200.jpeg", {
-                type: blob.type || "image/jpeg"
-            });
+            await navigator.clipboard.writeText(text);
+            ok = true;
+        } catch (_) {}
+    }
+    if (!ok) {
+        try {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            ok = document.execCommand("copy");
+            document.body.removeChild(ta);
+        } catch (_) {}
+    }
+    showToast(ok ? "Texto e link da oferta copiados!" : "Não foi possível copiar automaticamente.");
+}
 
-            if (navigator.canShare({ files: [file] })) {
-                await navigator.share({
-                    title: "OnTáBaratto",
-                    text: shareText,
-                    files: [file]
+async function triggerNativeMobileShareFromModal() {
+    if (!_activeSharePayload) return;
+    const { shareText, appUrl } = _activeSharePayload;
+    if (navigator.share) {
+        try {
+            if (navigator.canShare) {
+                const resp = await fetch("icone-horizontal-branco-1200.jpeg");
+                const blob = await resp.blob();
+                const file = new File([blob], "icone-horizontal-branco-1200.jpeg", {
+                    type: blob.type || "image/jpeg"
                 });
-                return;
+                if (navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        title: "OnTáBaratto",
+                        text: shareText,
+                        files: [file]
+                    });
+                    closeShareOfferModal();
+                    return;
+                }
             }
+            await navigator.share({
+                title: "OnTáBaratto",
+                text: shareText,
+                url: appUrl
+            });
+            closeShareOfferModal();
         } catch (err) {
-            if (err && err.name === "AbortError") return;
+            if (err && err.name !== "AbortError") {
+                showToast("Não foi possível abrir o compartilhamento do sistema.");
+            }
         }
     }
+}
 
-    const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
-    window.open(waUrl, "_blank", "noopener,noreferrer");
+function openShareOfferModal(payload) {
+    closeShareOfferModal();
+    _activeSharePayload = payload;
+
+    const { storeName, product, price, auditInfo, shareText, appUrl } = payload;
+    const encodedText = encodeURIComponent(shareText);
+    const encodedUrl = encodeURIComponent(appUrl);
+    const encodedTitle = encodeURIComponent(`${product} por ${price} em ${storeName} — OnTáBaratto`);
+
+    const waUrl = `https://api.whatsapp.com/send?text=${encodedText}`;
+    const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedText}`;
+    const tgUrl = `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`;
+    const xUrl = `https://twitter.com/intent/tweet?text=${encodedText}`;
+
+    const overlay = document.createElement("div");
+    overlay.id = "customShareOfferModal";
+    overlay.className = "fixed inset-0 z-[1300] bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-4";
+    overlay.addEventListener("click", (e) => {
+        if (e.target === overlay) closeShareOfferModal();
+    });
+
+    const hasSystemShare = Boolean(navigator.share);
+
+    overlay.innerHTML = `
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-gray-200 overflow-hidden animate-fadeIn">
+            <div class="px-4 py-3.5 border-b border-gray-100 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Compartilhar Oferta</div>
+                    <h4 class="text-sm sm:text-base font-extrabold text-gray-900 truncate">${product} • ${price}</h4>
+                </div>
+                <button type="button" onclick="closeShareOfferModal()"
+                        class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center shrink-0 transition"
+                        title="Fechar">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <div class="p-4 space-y-3.5">
+                <div class="rounded-2xl bg-gray-50 border border-gray-200/80 p-3 text-xs text-gray-700 space-y-1">
+                    <div class="font-bold text-gray-900">📍 ${storeName}</div>
+                    ${auditInfo ? `<div class="text-[11px] text-gray-500">🕒 ${auditInfo}</div>` : ""}
+                    <div class="text-[11px] text-emerald-700 truncate">${appUrl}</div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <a href="${waUrl}" target="_blank" rel="noopener noreferrer" onclick="closeShareOfferModal()"
+                       class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                        <i class="fa-brands fa-whatsapp text-base"></i>
+                        <span>WhatsApp</span>
+                    </a>
+
+                    <a href="${fbUrl}" target="_blank" rel="noopener noreferrer" onclick="closeShareOfferModal()"
+                       class="py-2.5 px-3 rounded-xl bg-[#1877F2] hover:opacity-95 active:scale-95 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                        <i class="fa-brands fa-facebook text-base"></i>
+                        <span>Facebook</span>
+                    </a>
+
+                    <a href="${tgUrl}" target="_blank" rel="noopener noreferrer" onclick="closeShareOfferModal()"
+                       class="py-2.5 px-3 rounded-xl bg-[#229ED9] hover:opacity-95 active:scale-95 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                        <i class="fa-brands fa-telegram text-base"></i>
+                        <span>Telegram</span>
+                    </a>
+
+                    <a href="${xUrl}" target="_blank" rel="noopener noreferrer" onclick="closeShareOfferModal()"
+                       class="py-2.5 px-3 rounded-xl bg-gray-900 hover:bg-black active:scale-95 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                        <i class="fa-brands fa-x-twitter text-base"></i>
+                        <span>X / Twitter</span>
+                    </a>
+                </div>
+
+                <div class="grid ${hasSystemShare ? "grid-cols-2" : "grid-cols-1"} gap-2 pt-1">
+                    <button type="button" onclick="copyCurrentShareText()"
+                            class="py-2.5 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-800 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-regular fa-copy"></i>
+                        <span>Copiar texto e link</span>
+                    </button>
+
+                    ${
+                        hasSystemShare
+                            ? `
+                        <button type="button" onclick="triggerNativeMobileShareFromModal()"
+                                class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 active:scale-95 text-amber-900 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-share-from-square"></i>
+                            <span>Mais apps (Instagram...)</span>
+                        </button>
+                    `
+                            : ""
+                    }
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(overlay);
+}
+
+async function shareStoreOffer(storeName, product, price, auditInfo) {
+    const appUrl = window.location.origin + window.location.pathname;
+    const stampLine = auditInfo ? `
+🕒 ${auditInfo}` : "";
+    const shareText =
+        `🔥 *OnTáBaratto* — Onde tá barato!
+` +
+        `*${product}* por apenas *${price}*
+` +
+        `📍 Local: ${storeName}${stampLine}
+` +
+        `${appUrl}`;
+
+    openShareOfferModal({
+        storeName,
+        product,
+        price,
+        auditInfo,
+        shareText,
+        appUrl
+    });
 }
 
 function toggleViewMode() {
