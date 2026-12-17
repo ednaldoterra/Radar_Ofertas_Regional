@@ -3693,6 +3693,7 @@ async function handlePublishOffer(event) {
 
     const basePayload = {
         store_id: store.id,
+        city_id: store.cityId || activeCityId || "centenario",
         category,
         product_name: product,
         old_price: oldPrice,
