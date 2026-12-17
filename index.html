@@ -42,7 +42,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <!-- Auxiliar de Timeout -->
-    <script src="main-timeout-helper.js?v=20261217-v29"></script>
+    <script src="main-timeout-helper.js?v=20261217-v30"></script>
 
     <style>
         :root {
@@ -1067,7 +1067,7 @@
     </div>
 
     <!-- SCRIPT PRINCIPAL -->
-    <script src="supabase-stores.js?v=20261217-v29"></script>
+    <script src="supabase-stores.js?v=20261217-v30"></script>
 
     <!-- ABAS, VITRINE, SERVICE WORKER E POP-UP DE INSTALAÇÃO -->
     <script>
@@ -1215,6 +1215,8 @@
             notifyAdminSafe("PIN Administrativo atualizado com sucesso!");
         };
 
+        const PWA_DISMISS_KEY = "ontabaratto_pwa_dismissed_until";
+        const PWA_INSTALLED_KEY = "ontabaratto_pwa_installed";
         let currentPrimaryTab = "showcase";
         let deferredPwaPrompt = null;
 
@@ -1425,41 +1427,114 @@
             }
         }
 
-        function openPwaInstallModal(forceOpen) {
+        function isPwaStandalone() {
+            return (
+                window.matchMedia("(display-mode: standalone)").matches ||
+                window.navigator.standalone === true
+            );
+        }
+
+        function isIosSafari() {
+            const ua = window.navigator.userAgent.toLowerCase();
+            const isIos = /iphone|ipad|ipod/.test(ua);
+            const isSafari = /safari/.test(ua) && !/crios|fxios|edgios/.test(ua);
+            return isIos && isSafari;
+        }
+
+        function shouldShowPwaPrompt() {
+            if (isPwaStandalone()) return false;
+            try {
+                if (localStorage.getItem(PWA_INSTALLED_KEY) === "1") return false;
+                const dismissedUntil = Number(localStorage.getItem(PWA_DISMISS_KEY) || 0);
+                if (dismissedUntil > Date.now()) return false;
+            } catch (_) {}
+            return true;
+        }
+
+        function openPwaInstallModal(forceOpen = false) {
             const modal = document.getElementById("pwaInstallModal");
             if (!modal) return;
-            if (!forceOpen && !deferredPwaPrompt) return;
+            if (!forceOpen && !shouldShowPwaPrompt()) return;
+
+            const btn = document.getElementById("pwaInstallConfirmBtn");
+            const descEl = modal.querySelector("p.text-xs.text-gray-300");
+
+            if (isIosSafari() && !deferredPwaPrompt) {
+                if (descEl) {
+                    descEl.innerHTML =
+                        'No iPhone: toque em <strong>Compartilhar</strong> <i class="fa-solid fa-arrow-up-from-bracket"></i> e depois em <strong>Adicionar à Tela de Início</strong>.';
+                }
+                if (btn) btn.style.display = "none";
+            } else if (!deferredPwaPrompt && !forceOpen) {
+                return;
+            } else {
+                if (descEl) {
+                    descEl.textContent = "Acesse as ofertas da cidade direto da tela inicial.";
+                }
+                if (btn) btn.style.display = "flex";
+            }
+
             modal.classList.remove("hidden");
         }
 
-        function dismissPwaInstallModal() {
+        function dismissPwaInstallModal(forever = false) {
             const modal = document.getElementById("pwaInstallModal");
             if (modal) modal.classList.add("hidden");
+
+            try {
+                if (forever) {
+                    localStorage.setItem(PWA_INSTALLED_KEY, "1");
+                } else {
+                    const threeDaysMs = 3 * 24 * 60 * 60 * 1000;
+                    localStorage.setItem(PWA_DISMISS_KEY, String(Date.now() + threeDaysMs));
+                }
+            } catch (_) {}
         }
 
         async function triggerPwaInstall() {
             if (!deferredPwaPrompt) {
-                dismissPwaInstallModal();
+                dismissPwaInstallModal(false);
                 return;
             }
 
             const promptEvent = deferredPwaPrompt;
             deferredPwaPrompt = null;
-            dismissPwaInstallModal();
+            const modal = document.getElementById("pwaInstallModal");
+            if (modal) modal.classList.add("hidden");
+
             promptEvent.prompt();
             try {
-                await promptEvent.userChoice;
+                const choice = await promptEvent.userChoice;
+                if (choice && choice.outcome === "accepted") {
+                    localStorage.setItem(PWA_INSTALLED_KEY, "1");
+                } else {
+                    dismissPwaInstallModal(false);
+                }
             } catch (_) {}
         }
 
         window.addEventListener("beforeinstallprompt", (e) => {
             e.preventDefault();
             deferredPwaPrompt = e;
+
+            if (shouldShowPwaPrompt()) {
+                setTimeout(() => {
+                    openPwaInstallModal(false);
+                }, 2500);
+            }
+        });
+
+        window.addEventListener("load", () => {
+            if (isIosSafari() && shouldShowPwaPrompt()) {
+                setTimeout(() => {
+                    openPwaInstallModal(false);
+                }, 3000);
+            }
         });
 
         window.addEventListener("appinstalled", () => {
             deferredPwaPrompt = null;
-            dismissPwaInstallModal();
+            dismissPwaInstallModal(true);
             if (typeof trackAppInstallEvent === "function") {
                 trackAppInstallEvent("appinstalled");
             }
@@ -1502,7 +1577,7 @@
             if ("caches" in window) {
                 caches.keys().then((keys) => {
                     keys.forEach((k) => {
-                        if (!k.includes("20261217-v29")) {
+                        if (!k.includes("20261217-v30")) {
                             caches.delete(k).catch(() => {});
                         }
                     });
@@ -1510,7 +1585,7 @@
             }
 
             if ("serviceWorker" in navigator) {
-                navigator.serviceWorker.register("./sw.js?v=20261217-v29").then((reg) => {
+                navigator.serviceWorker.register("./sw.js?v=20261217-v30").then((reg) => {
                     if (reg && typeof reg.update === "function") {
                         reg.update().catch(() => {});
                     }
