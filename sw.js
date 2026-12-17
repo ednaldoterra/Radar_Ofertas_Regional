@@ -1,4 +1,4 @@
-const CACHE_NAME = "ontabaratto-cache-20261216-v26";
+const CACHE_NAME = "ontabaratto-cache-20261217-v27";
 
 self.addEventListener("install", (event) => {
     self.skipWaiting();
