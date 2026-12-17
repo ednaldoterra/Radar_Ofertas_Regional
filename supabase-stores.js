@@ -3709,13 +3709,23 @@ async function handlePublishOffer(event) {
         expires_at: scheduleWindow.expiresAtIso
     };
 
-    let { data, error } = await supabaseClient.from("offers").insert([fullPayload]).select().single();
+    async function insertOfferWithSchemaFallback(payloadObj) {
+        let currentPayload = { ...payloadObj };
+        let res = await supabaseClient.from("offers").insert([currentPayload]).select().single();
 
-    if (error && /starts_at|expires_at/i.test(error.message || "")) {
-        const fallbackRes = await supabaseClient.from("offers").insert([basePayload]).select().single();
-        data = fallbackRes.data;
-        error = fallbackRes.error;
+        for (let attempt = 0; attempt < 6 && res.error; attempt++) {
+            const msg = String(res.error.message || "");
+            const match = msg.match(/Could not find the '([^']+)' column of 'offers'/i);
+            if (!match || !match[1]) break;
+            const missingCol = match[1];
+            if (!(missingCol in currentPayload)) break;
+            delete currentPayload[missingCol];
+            res = await supabaseClient.from("offers").insert([currentPayload]).select().single();
+        }
+        return res;
     }
+
+    let { data, error } = await insertOfferWithSchemaFallback(fullPayload);
 
     if (error) {
         console.error("Supabase offers insert error:", error);
